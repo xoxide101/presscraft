@@ -2,6 +2,7 @@
  "name": "PressCraft",
  "icon": "📰",
  "about": "Signs, cards, banners, newsletters",
+ "details": "Signs, cards, banners, calendars and newsletters in the spirit of Print Shop and The Newsroom: pick a project, lay it out with clip art and fonts, and print.",
  "group": "Make and design",
  "order": 30,
  "entry": "index.html",
