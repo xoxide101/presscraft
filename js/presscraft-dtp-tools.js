@@ -281,6 +281,93 @@
     inp.click();
   }
 
+  /* --- 4. Inline Unit Math & Conversion Engine (in / mm / cm / pt) --- */
+  function evalUnitInches(expr, defaultUnit) {
+    const def = defaultUnit || 'in';
+    const toIn = { in: 1, '"': 1, mm: 1 / 25.4, cm: 1 / 2.54, pt: 1 / 72, px: 1 / 150 };
+    const cleaned = String(expr || '').trim().toLowerCase().replace(/(\d+(?:\.\d+)?)\s*(in|mm|cm|pt|px|")/g, (_, num, u) => {
+      return `(${Number(num) * (toIn[u] || 1)})`;
+    });
+    if (!cleaned || /[^0-9+\-*/().\s]/.test(cleaned)) return null;
+    try {
+      const val = Function('"use strict";return (' + cleaned + ')')();
+      if (typeof val !== 'number' || !Number.isFinite(val)) return null;
+      // If user typed a bare number with no unit suffixes, interpret in defaultUnit
+      const hadUnit = /(in|mm|cm|pt|px|")/i.test(String(expr || ''));
+      return hadUnit ? val : val * (toIn[def] || 1);
+    } catch {
+      return null;
+    }
+  }
+
+  function openUnitMathPanel() {
+    const p = makePop('Measurements · in / mm / cm Math');
+    if (!p) return;
+
+    const note = document.createElement('div'); note.className = 'note';
+    note.textContent = 'Enter mixed-unit math (e.g. 5in + 12mm, 21cm / 3, 88.9mm) — converts live to inches, mm, cm & pt and applies directly to selected objects.';
+
+    const inp = document.createElement('input');
+    inp.type = 'text'; inp.className = 'input';
+    inp.placeholder = 'e.g. 3.5in, 120mm / 2, 5in + 12mm';
+    inp.value = '5in + 12mm';
+
+    const out = document.createElement('div');
+    out.style.cssText = 'display:grid;grid-template-columns:repeat(2,1fr);gap:4px;padding:7px 8px;background:var(--panel-2);border:1px solid var(--line);border-radius:4px;font:600 11px ui-monospace,Consolas,monospace';
+
+    let lastInches = null;
+    const recalc = () => {
+      lastInches = evalUnitInches(inp.value, 'in');
+      if (lastInches == null) {
+        out.innerHTML = '<span style="grid-column:1/-1;color:var(--muted)">Enter a valid expression (e.g. 6in, 150mm, 10cm / 2)</span>';
+        return;
+      }
+      const mm = lastInches * 25.4, cm = lastInches * 2.54, pt = lastInches * 72;
+      out.innerHTML = `<span>${lastInches.toFixed(3)} in</span><span>${mm.toFixed(2)} mm</span><span>${cm.toFixed(2)} cm</span><span>${pt.toFixed(1)} pt</span>`;
+    };
+    inp.oninput = recalc;
+    recalc();
+
+    const applyRow = document.createElement('div'); applyRow.className = 'row-g';
+    const applyDim = (mode) => {
+      const c = window.PC && window.PC.canvas;
+      const obj = activeObj();
+      if (!c || !obj || lastInches == null || lastInches <= 0) return;
+      const targetPx = lastInches * 150;
+      if (mode === 'W') {
+        if (/textbox/i.test(obj.type || '')) obj.set({ width: targetPx, scaleX: 1 });
+        else if (obj.width > 0) obj.set('scaleX', targetPx / obj.width);
+      } else if (mode === 'H') {
+        if (obj.height > 0) obj.set('scaleY', targetPx / obj.height);
+      } else if (mode === 'X') {
+        obj.set('left', targetPx);
+      } else if (mode === 'Y') {
+        obj.set('top', targetPx);
+      }
+      obj.setCoords(); c.requestRenderAll();
+      if (window.PC.changed) window.PC.changed();
+    };
+    [['Set Width', 'W'], ['Set Height', 'H'], ['Set X Pos', 'X'], ['Set Y Pos', 'Y']].forEach(([lbl, m]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pro-btn'; b.style.justifyContent = 'center';
+      b.textContent = lbl; b.onclick = () => applyDim(m);
+      applyRow.appendChild(b);
+    });
+
+    // Show currently selected object's live dimensions in ALL THREE units
+    const selBox = document.createElement('div'); selBox.className = 'note';
+    const obj = activeObj();
+    if (obj) {
+      const b = obj.getBoundingRect(true, true);
+      const wi = b.width / 150, hi = b.height / 150;
+      selBox.innerHTML = `<strong>Selected Object:</strong><br>${wi.toFixed(2)} × ${hi.toFixed(2)} in · ${(wi * 25.4).toFixed(1)} × ${(hi * 25.4).toFixed(1)} mm · ${(wi * 2.54).toFixed(2)} × ${(hi * 2.54).toFixed(2)} cm`;
+    } else {
+      selBox.textContent = 'Tip: Click the ruler corner ("in" / "mm" / "cm") to switch ruler ticks anytime.';
+    }
+
+    p.append(note, inp, out, applyRow, selBox);
+    inp.focus(); inp.select();
+  }
+
   /* Wire buttons into the 26px Control Bar once built */
   function attachButtons() {
     const bar = document.getElementById('pc-pro-bar');
@@ -291,13 +378,14 @@
       b.type = 'button'; b.id = id; b.className = 'pc-pro-btn'; b.textContent = txt; b.title = title;
       b.onclick = fn; return b;
     };
+    const bCalc = mk('pc-btn-calc', 'in/mm/cm', 'Inline unit math converter (in, mm, cm, pt) & exact object sizing', openUnitMathPanel);
     const bKern = mk('pc-btn-kern', 'Kerning & Type', 'Live tracking/kerning, leading, optical presets & auto-fit', openTypePanel);
     const bBool = mk('pc-btn-bool', 'Mask & Align', 'Boolean shape clip masks, overlap avoidance & page alignment', openBooleanPanel);
     const bImp = mk('pc-btn-imp', 'Import Doc...', 'Import real content from .docx, .rtf, .md, .html, .odt, .eml, .txt', openContentImport);
     const bFit = mk('pc-btn-fit', 'Fit Page', 'Exact zoom to fit entire page cleanly in viewport', () => { if (window.PC && window.PC.fitZoom) window.PC.fitZoom(); });
 
-    if (sp) { bar.insertBefore(bKern, sp); bar.insertBefore(bBool, sp); bar.insertBefore(bImp, sp); bar.insertBefore(bFit, sp); }
-    else bar.append(bKern, bBool, bImp, bFit);
+    if (sp) { bar.insertBefore(bCalc, sp); bar.insertBefore(bKern, sp); bar.insertBefore(bBool, sp); bar.insertBefore(bImp, sp); bar.insertBefore(bFit, sp); }
+    else bar.append(bCalc, bKern, bBool, bImp, bFit);
 
     // Re-fit page cleanly whenever Left/Right panels or Ribbon collapse state changes
     document.addEventListener('click', (e) => {
@@ -311,5 +399,5 @@
   let tries = 0;
   const iv = setInterval(() => { if (attachButtons() || ++tries > 40) clearInterval(iv); }, 200);
 
-  window.PressCraftDTP = { openTypePanel, openBooleanPanel, openContentImport, clipSelected, pushAvoidOverlap, alignSelected };
+  window.PressCraftDTP = { openTypePanel, openBooleanPanel, openContentImport, openUnitMathPanel, evalUnitInches, clipSelected, pushAvoidOverlap, alignSelected };
 })();

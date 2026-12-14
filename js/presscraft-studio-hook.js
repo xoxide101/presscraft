@@ -95,33 +95,53 @@
       frame.appendChild(guides);
     }
 
-    // 18px Precision Rulers + Live Crosshair Trackers
-    const corner = document.createElement('div'); corner.className = 'pc-ruler-corner'; corner.textContent = 'in';
-    const topR = document.createElement('div'); topR.className = 'pc-ruler-top';
-    let topTicks = '';
-    for (let i = 0; i <= 18; i++) {
-      const x = i * 96;
-      topTicks += `<line x1="${x}" y1="0" x2="${x}" y2="18" stroke="currentColor" stroke-width="1" opacity=".5"/>`
-        + `<text x="${x + 3}" y="9" fill="currentColor" font-size="8.5" font-family="Segoe UI,system-ui,sans-serif">${i}</text>`;
-      for (let q = 1; q < 4; q++) {
-        const qx = x + q * 24, h = q === 2 ? 9 : 5;
-        topTicks += `<line x1="${qx}" y1="${18 - h}" x2="${qx}" y2="18" stroke="currentColor" stroke-width="0.7" opacity=".38"/>`;
-      }
-    }
-    topR.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 18" preserveAspectRatio="none" style="color:var(--ruler-ink)">${topTicks}</svg><div class="pc-tick-x" id="pc-tick-x"></div>`;
+    // 18px Precision Rulers (click corner to cycle in -> mm -> cm) + Live Crosshair Trackers
+    let rulerUnit = 'in'; // 'in' | 'mm' | 'cm'
+    const corner = document.createElement('button');
+    corner.type = 'button'; corner.className = 'pc-ruler-corner'; corner.textContent = 'in';
+    corner.title = 'Click to switch ruler units: in / mm / cm';
+    corner.style.cssText = 'border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;padding:0';
 
+    const topR = document.createElement('div'); topR.className = 'pc-ruler-top';
     const leftR = document.createElement('div'); leftR.className = 'pc-ruler-left';
-    let leftTicks = '';
-    for (let i = 0; i <= 14; i++) {
-      const y = i * 96;
-      leftTicks += `<line x1="0" y1="${y}" x2="18" y2="${y}" stroke="currentColor" stroke-width="1" opacity=".5"/>`
-        + `<text x="2" y="${y + 9}" fill="currentColor" font-size="8" font-family="Segoe UI,system-ui,sans-serif">${i}</text>`;
-      for (let q = 1; q < 4; q++) {
-        const qy = y + q * 24, w = q === 2 ? 9 : 5;
-        leftTicks += `<line x1="${18 - w}" y1="${qy}" x2="18" y2="${qy}" stroke="currentColor" stroke-width="0.7" opacity=".38"/>`;
+
+    function drawRulers() {
+      corner.textContent = rulerUnit;
+      // 96 CSS px = 1 in = 25.4 mm = 2.54 cm
+      const stepPx = rulerUnit === 'in' ? 96 : (96 / 2.54); // 1 in or 1 cm (=10 mm)
+      const subs = rulerUnit === 'in' ? 4 : 5;
+      const maxH = Math.ceil(1800 / stepPx);
+      const maxV = Math.ceil(1400 / stepPx);
+      let topTicks = '', leftTicks = '';
+      for (let i = 0; i <= maxH; i++) {
+        const x = i * stepPx;
+        const lbl = rulerUnit === 'mm' ? i * 10 : i;
+        topTicks += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="18" stroke="currentColor" stroke-width="1" opacity=".55"/>`
+          + `<text x="${(x + 2.5).toFixed(1)}" y="9" fill="currentColor" font-size="8" font-family="Segoe UI,system-ui,sans-serif">${lbl}</text>`;
+        for (let q = 1; q < subs; q++) {
+          const qx = x + (q * stepPx) / subs, h = (subs === 4 && q === 2) ? 9 : 5;
+          topTicks += `<line x1="${qx.toFixed(1)}" y1="${18 - h}" x2="${qx.toFixed(1)}" y2="18" stroke="currentColor" stroke-width="0.7" opacity=".38"/>`;
+        }
       }
+      for (let i = 0; i <= maxV; i++) {
+        const y = i * stepPx;
+        const lbl = rulerUnit === 'mm' ? i * 10 : i;
+        leftTicks += `<line x1="0" y1="${y.toFixed(1)}" x2="18" y2="${y.toFixed(1)}" stroke="currentColor" stroke-width="1" opacity=".55"/>`
+          + `<text x="1.5" y="${(y + 9).toFixed(1)}" fill="currentColor" font-size="7.5" font-family="Segoe UI,system-ui,sans-serif">${lbl}</text>`;
+        for (let q = 1; q < subs; q++) {
+          const qy = y + (q * stepPx) / subs, w = (subs === 4 && q === 2) ? 9 : 5;
+          leftTicks += `<line x1="${18 - w}" y1="${qy.toFixed(1)}" x2="18" y2="${qy.toFixed(1)}" stroke="currentColor" stroke-width="0.7" opacity=".38"/>`;
+        }
+      }
+      topR.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 18" preserveAspectRatio="none" style="color:var(--ruler-ink)">${topTicks}</svg><div class="pc-tick-x" id="pc-tick-x"></div>`;
+      leftR.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 1400" preserveAspectRatio="none" style="color:var(--ruler-ink)">${leftTicks}</svg><div class="pc-tick-y" id="pc-tick-y"></div>`;
     }
-    leftR.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 1400" preserveAspectRatio="none" style="color:var(--ruler-ink)">${leftTicks}</svg><div class="pc-tick-y" id="pc-tick-y"></div>`;
+    drawRulers();
+    corner.onclick = () => {
+      rulerUnit = rulerUnit === 'in' ? 'mm' : rulerUnit === 'mm' ? 'cm' : 'in';
+      drawRulers();
+      updateSheetSize();
+    };
 
     // Monochrome Vector 38px Left Tool Strip
     const strip = document.createElement('div');
@@ -186,32 +206,43 @@
     bar.append(xy, sep, bTpl, b3d, sp, bRib);
     desk.prepend(leftR, topR, corner, strip, bar);
 
-    // Live X/Y & Sheet Dimension Readout
-    const tickX = document.getElementById('pc-tick-x');
-    const tickY = document.getElementById('pc-tick-y');
+    // Live Dual-Unit (in + mm/cm) X/Y & Sheet Dimension Readout
     const mx = document.getElementById('pc-mx');
     const my = document.getElementById('pc-my');
     const msz = document.getElementById('pc-msz');
 
-    const updateSheetSize = () => {
+    const fmtPair = (inches) => {
+      const mm = inches * 25.4;
+      const cm = inches * 2.54;
+      if (rulerUnit === 'cm') return `${cm.toFixed(2)} cm (${inches.toFixed(2)}")`;
+      if (rulerUnit === 'mm') return `${mm.toFixed(1)} mm (${inches.toFixed(2)}")`;
+      return `${inches.toFixed(2)}" (${mm.toFixed(1)} mm)`;
+    };
+
+    function updateSheetSize() {
       const c = document.getElementById('c');
       if (c && msz && c.width > 0) {
-        msz.textContent = `${(c.width / 150).toFixed(2)} × ${(c.height / 150).toFixed(2)} in`;
+        const wi = c.width / 150, hi = c.height / 150;
+        msz.textContent = `${wi.toFixed(2)}×${hi.toFixed(2)}" (${(wi * 25.4).toFixed(0)}×${(hi * 25.4).toFixed(0)} mm / ${(wi * 2.54).toFixed(1)}×${(hi * 2.54).toFixed(1)} cm)`;
       }
-    };
+    }
     setInterval(updateSheetSize, 1200);
     updateSheetSize();
 
     desk.addEventListener('mousemove', (e) => {
       const dr = desk.getBoundingClientRect();
-      if (tickX) tickX.style.left = Math.max(0, Math.round(e.clientX - dr.left - 56)) + 'px';
-      if (tickY) tickY.style.top = Math.max(0, Math.round(e.clientY - dr.top - 44)) + 'px';
+      const tx = document.getElementById('pc-tick-x');
+      const ty = document.getElementById('pc-tick-y');
+      if (tx) tx.style.left = Math.max(0, Math.round(e.clientX - dr.left - 56)) + 'px';
+      if (ty) ty.style.top = Math.max(0, Math.round(e.clientY - dr.top - 44)) + 'px';
       const c = document.getElementById('c');
       if (c && mx && my) {
         const cr = c.getBoundingClientRect();
         if (cr.width > 0 && cr.height > 0) {
-          mx.textContent = (((e.clientX - cr.left) / cr.width) * (c.width / 150)).toFixed(2) + ' in';
-          my.textContent = (((e.clientY - cr.top) / cr.height) * (c.height / 150)).toFixed(2) + ' in';
+          const ix = ((e.clientX - cr.left) / cr.width) * (c.width / 150);
+          const iy = ((e.clientY - cr.top) / cr.height) * (c.height / 150);
+          mx.textContent = fmtPair(ix);
+          my.textContent = fmtPair(iy);
         }
       }
     });
