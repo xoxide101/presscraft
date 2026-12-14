@@ -11,6 +11,15 @@
   let popEl = null;
   function closePop() { if (popEl) { popEl.remove(); popEl = null; } }
 
+  function notify(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.hidden = false;
+    clearTimeout(notify._t);
+    notify._t = setTimeout(() => { el.hidden = true; }, 2600);
+  }
+
   function activeObj() {
     const c = window.PC && window.PC.canvas;
     return c ? c.getActiveObject() : null;
@@ -18,31 +27,55 @@
 
   function makePop(title) {
     closePop();
-    const desk = document.getElementById('desk');
-    if (!desk) return null;
     const p = document.createElement('div');
     p.className = 'pc-dtp-pop';
     p.innerHTML = `<h4><span>${title}</span><button type="button" class="pc-pro-btn" data-x>✕</button></h4>`;
     p.querySelector('[data-x]').onclick = closePop;
-    desk.appendChild(p);
+    const bar = document.getElementById('pc-pro-bar');
+    if (bar) {
+      const r = bar.getBoundingClientRect();
+      p.style.top = Math.max(8, Math.round(r.bottom + 6)) + 'px';
+      p.style.left = Math.max(8, Math.min(window.innerWidth - 300, Math.round(r.left + 44))) + 'px';
+    }
+    document.body.appendChild(p);
     popEl = p;
     return p;
   }
 
-  /* --- 1. Typography & Kerning Lab --- */
+  /* --- 1. Typography & Kerning Lab (supports Text, Newspaper Stories, Titles, Shapes & Curved Text) --- */
   function openTypePanel() {
     const p = makePop('Typography · Kerning & Leading');
     if (!p) return;
     const c = window.PC && window.PC.canvas;
     const obj = activeObj();
-    if (!obj || !(/text|i-text|textbox/i.test(obj.type || '') || obj.kind === 'text')) {
+    const isStory = obj && obj.kind === 'art' && window.PC.doc && window.PC.doc.stories[obj.art.story];
+    const isText = obj && (/text|i-text|textbox/i.test(obj.type || '') || obj.kind === 'text');
+    const isTitle = obj && obj.kind === 'title' && obj.title;
+    if (!obj || (!isStory && !isText && !isTitle)) {
       const n = document.createElement('div'); n.className = 'note';
-      n.textContent = 'Select a text frame on the page to adjust kerning/tracking, leading, optical spacing, or auto-fit.';
+      n.textContent = 'Select any text frame, title, or newspaper story to adjust kerning/tracking, leading, optical presets, or auto-fit.';
       p.appendChild(n);
       return;
     }
 
+    const curKern = isStory ? (window.PC.doc.stories[obj.art.story].kerning || 0) : isTitle ? (obj.title.spacing || 0) : (obj.charSpacing || 0);
+    const curLead = isStory ? Number(window.PC.doc.stories[obj.art.story].lead || 1.3) : isTitle ? Number(obj.title.lead || 1.1) : Number(obj.lineHeight || 1.2);
+
     const applyProp = (k, v) => {
+      if (isStory) {
+        const st = window.PC.doc.stories[obj.art.story];
+        if (k === 'charSpacing') st.kerning = v;
+        if (k === 'lineHeight') st.lead = v;
+        window.PC.flow(c, window.PC.cur);
+        c.requestRenderAll();
+        if (window.PC.changed) window.PC.changed();
+        return;
+      }
+      if (isTitle) {
+        const next = { ...obj.title, [k === 'charSpacing' ? 'spacing' : 'lead']: v };
+        window.PC.swap(obj, window.PC.buildTitle(next));
+        return;
+      }
       obj.set(k, v);
       if (typeof obj.initDimensions === 'function') obj.initDimensions();
       obj.setCoords();
@@ -60,8 +93,8 @@
       return { r, inp, out };
     };
 
-    const kS = mkSlider('Kerning', -80, 400, 5, obj.charSpacing || 0, (v) => (v >= 0 ? '+' : '') + v, (v) => applyProp('charSpacing', v));
-    const lS = mkSlider('Leading', 0.85, 2.2, 0.05, Number(obj.lineHeight || 1.2), (v) => v.toFixed(2), (v) => applyProp('lineHeight', v));
+    const kS = mkSlider('Kerning', -80, 400, 5, curKern, (v) => (v >= 0 ? '+' : '') + v, (v) => applyProp('charSpacing', v));
+    const lS = mkSlider('Leading', 0.85, 2.2, 0.05, curLead, (v) => v.toFixed(2), (v) => applyProp('lineHeight', v));
     p.append(kS.r, lS.r);
 
     const presets = document.createElement('div'); presets.className = 'row-g';
@@ -108,7 +141,7 @@
   function clipSelected(shapeId) {
     const c = window.PC && window.PC.canvas;
     const obj = activeObj();
-    if (!c || !obj) return;
+    if (!c || !obj) { notify('Select an image or object first to apply a Boolean mask.'); return; }
     if (shapeId === 'none') {
       obj.set('clipPath', null);
       c.requestRenderAll(); window.PC.changed();
@@ -378,11 +411,11 @@
       b.type = 'button'; b.id = id; b.className = 'pc-pro-btn'; b.textContent = txt; b.title = title;
       b.onclick = fn; return b;
     };
-    const bCalc = mk('pc-btn-calc', 'in/mm/cm', 'Inline unit math converter (in, mm, cm, pt) & exact object sizing', openUnitMathPanel);
-    const bKern = mk('pc-btn-kern', 'Kerning & Type', 'Live tracking/kerning, leading, optical presets & auto-fit', openTypePanel);
-    const bBool = mk('pc-btn-bool', 'Mask & Align', 'Boolean shape clip masks, overlap avoidance & page alignment', openBooleanPanel);
-    const bImp = mk('pc-btn-imp', 'Import Doc...', 'Import real content from .docx, .rtf, .md, .html, .odt, .eml, .txt', openContentImport);
-    const bFit = mk('pc-btn-fit', 'Fit Page', 'Exact zoom to fit entire page cleanly in viewport', () => { if (window.PC && window.PC.fitZoom) window.PC.fitZoom(); });
+    const bCalc = mk('pc-btn-calc', 'in/mm', 'Inline unit math converter (in, mm, cm, pt) & exact object sizing', openUnitMathPanel);
+    const bKern = mk('pc-btn-kern', 'Kerning', 'Live tracking/kerning, leading, optical presets & auto-fit', openTypePanel);
+    const bBool = mk('pc-btn-bool', 'Mask', 'Boolean shape clip masks, overlap avoidance & page alignment', openBooleanPanel);
+    const bImp = mk('pc-btn-imp', 'Import', 'Import real content from .docx, .rtf, .md, .html, .odt, .eml, .txt', openContentImport);
+    const bFit = mk('pc-btn-fit', 'Fit', 'Exact zoom to fit entire page cleanly in viewport', () => { if (window.PC && window.PC.fitZoom) window.PC.fitZoom(); });
 
     if (sp) { bar.insertBefore(bCalc, sp); bar.insertBefore(bKern, sp); bar.insertBefore(bBool, sp); bar.insertBefore(bImp, sp); bar.insertBefore(bFit, sp); }
     else bar.append(bCalc, bKern, bBool, bImp, bFit);
@@ -402,7 +435,7 @@
   /* --- 5. QuarkXPress / InDesign / Publisher Pro Commands --- */
   function flipSelected(axis) {
     const c = window.PC && window.PC.canvas, o = activeObj();
-    if (!c || !o) return;
+    if (!c || !o) { notify('Select an object first to flip it.'); return; }
     if (axis === 'x') o.set('flipX', !o.flipX);
     else o.set('flipY', !o.flipY);
     c.requestRenderAll(); window.PC.changed();
@@ -410,34 +443,37 @@
 
   function rotateSelected(deg) {
     const c = window.PC && window.PC.canvas, o = activeObj();
-    if (!c || !o) return;
+    if (!c || !o) { notify('Select an object first to rotate it.'); return; }
     o.rotate((((o.angle || 0) + deg) % 360 + 360) % 360);
     o.setCoords(); c.requestRenderAll(); window.PC.changed();
   }
 
   function toggleLock() {
     const c = window.PC && window.PC.canvas, o = activeObj();
-    if (!c || !o) return;
+    if (!c || !o) { notify('Select an object first to lock or unlock it.'); return; }
     const locked = !o.lockMovementX;
     o.set({ lockMovementX: locked, lockMovementY: locked, lockScalingX: locked, lockScalingY: locked, lockRotation: locked, hasControls: !locked });
     c.requestRenderAll(); window.PC.changed();
+    notify(locked ? 'Object locked in place.' : 'Object unlocked.');
   }
 
   function groupSelected() {
     const c = window.PC && window.PC.canvas, o = activeObj();
-    if (!c || !o || o.type !== 'activeSelection') return;
+    if (!c || !o || o.type !== 'activeSelection') { notify('Hold Shift and select 2 or more objects to group them.'); return; }
     o.toGroup(); c.requestRenderAll(); window.PC.changed();
+    notify('Objects grouped.');
   }
 
   function ungroupSelected() {
     const c = window.PC && window.PC.canvas, o = activeObj();
-    if (!c || !o || o.type !== 'group') return;
+    if (!c || !o || o.type !== 'group') { notify('Select a grouped object first to ungroup it.'); return; }
     o.toActiveSelection(); c.requestRenderAll(); window.PC.changed();
+    notify('Group ungrouped.');
   }
 
   function distributeSelected(axis) {
     const c = window.PC && window.PC.canvas, o = activeObj();
-    if (!c || !o || o.type !== 'activeSelection') return;
+    if (!c || !o || o.type !== 'activeSelection' || o.getObjects().length < 3) { notify('Hold Shift and select 3 or more objects to distribute them evenly.'); return; }
     const items = o.getObjects().slice();
     if (items.length < 3) return;
     if (axis === 'h') {

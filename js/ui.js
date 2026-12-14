@@ -42,7 +42,12 @@
     if (!holeEl.hidden) holeEl.style.width = holeEl.style.height = px(p.hole || 41) * PC.zoom + 'px';
     canvas.requestRenderAll(); status(); if (ZB) ZB.update();
   }
-  new ResizeObserver(() => { if (autoFit) fitZoom(); }).observe(desk);
+  let fitRaf = 0;
+  new ResizeObserver(() => {
+    if (!autoFit) return;
+    cancelAnimationFrame(fitRaf);
+    fitRaf = requestAnimationFrame(() => { if (autoFit) fitZoom(); });
+  }).observe(desk);
 
   // Retro view: the page redrawn with big dots, on top of the normal drawing (selection handles stay sharp).
   let retroT = null;
@@ -830,7 +835,7 @@
         { t: 'seg', label: 'Wrap sides', buttons: [
           ['both', 'Both'], ['largest', 'Largest'], ['left', 'Left'], ['right', 'Right'], ['jump', 'Top/Bot'],
         ].map(([v, n]) => ({ label: n, pressed: mode === v, on: () => setWrap({ mode: v }) })) },
-        { t: 'range', label: 'All margins', value: avgM, min: 0, max: 16, step: 0.5, show: (v) => `${v} mm (${(v / 25.4).toFixed(2)}")`, on: (v) => setMarginLive({ t: v, r: v, b: v, l: v }) },
+        { t: 'range', label: 'All margins', value: avgM, min: 0, max: 16, step: 0.5, show: (v) => `${v} mm (${(v / 25.4).toFixed(2)}")`, on: (v) => { setMarginLive({ t: v, r: v, b: v, l: v }); showProps(); } },
         { t: 'row', items: [
           { t: 'num', label: 'Top (mm)', value: r1(wm.t ?? 2), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ t: Math.max(0, v) }) },
           { t: 'num', label: 'Bottom (mm)', value: r1(wm.b ?? 2), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ b: Math.max(0, v) }) },
@@ -1710,6 +1715,9 @@
       { label: 'Print…', key: 'Ctrl+P', run: openPrint, disabled: () => !PC.doc },
       { label: 'Save as PDF or pictures…', run: openPrint, disabled: () => !PC.doc },
       { label: 'Bring in pictures…', run: () => $('image-input').click(), disabled: () => !PC.doc },
+      { label: 'Import document content (.docx/.rtf/.md/.html)…', run: () => window.PressCraftDTP && window.PressCraftDTP.openContentImport(), disabled: () => !PC.doc },
+      { label: 'Print Preflight report…', run: () => window.PressCraftDTP && window.PressCraftDTP.runPreflight(), disabled: () => !PC.doc },
+      { label: '3D Proof Preview…', run: () => window.PressCraftLive3D && window.PressCraftLive3D(), disabled: () => !PC.doc },
       { label: 'Clip art from the library…', run: () => window.CraftClipartPicker && CraftClipartPicker.open({ app: 'PressCraft', onPick: (p) => ins.image(p.file), onSource: openKept }), disabled: () => !PC.doc },
     ]],
     ['Edit', [
@@ -1735,6 +1743,14 @@
       { label: 'Symbols and emoji…', run: () => openSymbols() },
       { label: 'Border…', run: () => showTab('borders') },
       { label: 'Border designer…', run: () => openBorderDesigner(), disabled: () => !PC.doc },
+      { label: 'Templates, Spirograph & Stationery…', run: () => window.PressCraftStudioOpen && window.PressCraftStudioOpen() },
+      { label: 'Pull Quote', run: () => window.PressCraftDTP && window.PressCraftDTP.insertPullQuote(), disabled: () => !PC.doc },
+      { label: 'Drop Cap', run: () => window.PressCraftDTP && window.PressCraftDTP.insertDropCap(), disabled: () => !PC.doc },
+      { label: 'Running Folio / Page Number', run: () => window.PressCraftDTP && window.PressCraftDTP.insertFolio(), disabled: () => !PC.doc },
+      { label: 'Step & Repeat…', run: () => window.PressCraftDTP && window.PressCraftDTP.openStepAndRepeat(), disabled: () => !PC.doc },
+      { label: 'Kerning & Leading Lab…', run: () => window.PressCraftDTP && window.PressCraftDTP.openTypePanel(), disabled: () => !PC.doc },
+      { label: 'Boolean Mask & Align…', run: () => window.PressCraftDTP && window.PressCraftDTP.openBooleanPanel(), disabled: () => !PC.doc },
+      { label: 'in / mm / cm Unit Math…', run: () => window.PressCraftDTP && window.PressCraftDTP.openUnitMathPanel(), disabled: () => !PC.doc },
       { label: 'Screen Magic…', run: () => showTab('magic') },
       '-',
       { label: 'Text box', run: () => ins.textbox() },
@@ -1968,7 +1984,7 @@
         ['Guides & Units', [{ label: 'in / mm / cm', icon: I.ruler, big: true, title: 'Inline mixed-unit math & exact sizing converter', run: () => window.PressCraftDTP && window.PressCraftDTP.openUnitMathPanel() }, { col: [{ label: 'Bleed & Safe', icon: I.safe, run: () => document.querySelector('.pc-toolstrip button[title*="Bleed"]')?.click() }, { label: '3-Col / Fold', icon: I.table, run: () => document.querySelector('.pc-toolstrip button[title*="Column"]')?.click() }, C('Fit the page', 'Fit Page', I.fit)] }]],
         ['Typography & Content', [{ label: 'Import Doc…', icon: I.import, big: true, title: 'Import .docx, .rtf, .md, .html, .odt, .eml, .txt', run: () => window.PressCraftDTP && window.PressCraftDTP.openContentImport() }, { label: 'Kerning Lab', icon: I.text, big: true, title: 'Live kerning/tracking, leading & optical presets', run: () => window.PressCraftDTP && window.PressCraftDTP.openTypePanel() }]],
         ['Editorial Elements', [{ col: [{ label: 'Pull Quote', icon: IC.story, run: () => window.PressCraftDTP && window.PressCraftDTP.insertPullQuote() }, { label: 'Drop Cap', icon: IC.title, run: () => window.PressCraftDTP && window.PressCraftDTP.insertDropCap() }, { label: 'Running Folio', icon: I.page, run: () => window.PressCraftDTP && window.PressCraftDTP.insertFolio() }] }]],
-        ['Templates & Proof', [{ label: 'Templates & 3D', icon: I.wand, big: true, title: 'Publication Templates, Spirograph Borders & Stationery Suite', run: () => window.CraftStationeryStudio && window.CraftStationeryStudio.open({ target: 'presscraft' }) }, { label: 'Preflight', icon: I.check, big: true, title: 'InDesign/Quark Preflight check (margins, fonts, DPI)', run: () => window.PressCraftDTP && window.PressCraftDTP.runPreflight() }]],
+        ['Templates & Proof', [{ label: 'Templates & 3D', icon: I.wand, big: true, title: 'Publication Templates, Spirograph Borders & Stationery Suite', run: () => (window.PressCraftStudioOpen ? window.PressCraftStudioOpen() : window.CraftStationeryStudio && window.CraftStationeryStudio.open({ target: 'presscraft' })) }, { label: 'Preflight', icon: I.check, big: true, title: 'InDesign/Quark Preflight check (margins, fonts, DPI)', run: () => window.PressCraftDTP && window.PressCraftDTP.runPreflight() }]],
       ] },
       { id: 'page', label: 'Page', hue: '#475569', groups: [
         ['Look', [C('Modern', 'Modern', I.desktop, { big: true }), C('Retro black', 'Retro B&W', IC.retro, { big: true, title: '1980s dot-matrix look' }), C('Retro colour', 'Retro colour', IC.retro, { big: true, title: 'Eight-colour ribbon look' })]],

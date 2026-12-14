@@ -185,21 +185,24 @@
     const sep = document.createElement('span'); sep.className = 'pc-pro-sep';
 
     const bTpl = document.createElement('button');
-    bTpl.type = 'button'; bTpl.className = 'pc-pro-btn pri'; bTpl.textContent = 'Templates & Frames';
+    bTpl.type = 'button'; bTpl.className = 'pc-pro-btn pri'; bTpl.textContent = 'Templates';
+    bTpl.title = 'Open Publication Templates, Spirograph Borders & Stationery Suite';
     bTpl.onclick = () => openStudio();
 
     const b3d = document.createElement('button');
-    b3d.type = 'button'; b3d.className = 'pc-pro-btn'; b3d.textContent = '3D Proof';
+    b3d.type = 'button'; b3d.className = 'pc-pro-btn'; b3d.textContent = '3D';
+    b3d.title = '3D Proof Preview';
     b3d.onclick = openLive3DPreview;
 
     const sp = document.createElement('div'); sp.className = 'pc-pro-sp';
 
     const bRib = document.createElement('button');
-    bRib.type = 'button'; bRib.className = 'pc-pro-btn'; bRib.textContent = 'Collapse Ribbon';
+    bRib.type = 'button'; bRib.className = 'pc-pro-btn'; bRib.textContent = 'Ribbon ▴';
+    bRib.title = 'Collapse or expand top ribbon';
     bRib.onclick = () => {
       if (!app) return;
       const c = app.classList.toggle('pc-compact-ribbon');
-      bRib.textContent = c ? 'Expand Ribbon' : 'Collapse Ribbon';
+      bRib.textContent = c ? 'Ribbon ▾' : 'Ribbon ▴';
       bRib.classList.toggle('on', c);
     };
 
@@ -214,16 +217,16 @@
     const fmtPair = (inches) => {
       const mm = inches * 25.4;
       const cm = inches * 2.54;
-      if (rulerUnit === 'cm') return `${cm.toFixed(2)} cm (${inches.toFixed(2)}")`;
-      if (rulerUnit === 'mm') return `${mm.toFixed(1)} mm (${inches.toFixed(2)}")`;
-      return `${inches.toFixed(2)}" (${mm.toFixed(1)} mm)`;
+      if (rulerUnit === 'cm') return `${cm.toFixed(1)}cm`;
+      if (rulerUnit === 'mm') return `${mm.toFixed(0)}mm`;
+      return `${inches.toFixed(2)}"(${mm.toFixed(0)}mm)`;
     };
 
     function updateSheetSize() {
       const c = document.getElementById('c');
       if (c && msz && c.width > 0) {
         const wi = c.width / 150, hi = c.height / 150;
-        msz.textContent = `${wi.toFixed(2)}×${hi.toFixed(2)}" (${(wi * 25.4).toFixed(0)}×${(hi * 25.4).toFixed(0)} mm / ${(wi * 2.54).toFixed(1)}×${(hi * 2.54).toFixed(1)} cm)`;
+        msz.textContent = `${wi.toFixed(1)}×${hi.toFixed(1)}" (${(wi * 25.4).toFixed(0)}×${(hi * 25.4).toFixed(0)}mm)`;
       }
     }
     setInterval(updateSheetSize, 1200);
@@ -463,6 +466,9 @@
     buildPrecisionChrome();
     wireStartAndBorders();
   }
+
+  window.PressCraftStudioOpen = openStudio;
+  window.PressCraftLive3D = openLive3DPreview;
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init);
   else init();

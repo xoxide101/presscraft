@@ -407,11 +407,14 @@
       ];
       cols.forEach((col, i) => {
         const cx = i * pw + pw / 2;
-        const lines = wrapLines(col.b, 26).slice(0, 9);
-        inner += `<text x="${cx}" y="72" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="9.5" letter-spacing="2" font-weight="700">${esc(col.k)}</text>
-          <text x="${cx}" y="${i === 2 ? 230 : 126}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="${i === 2 ? 26 : 19}" font-weight="700">${esc(col.t)}</text>
-          ${dividerSvg(cx, i === 2 ? 255 : 148, 120, accent, accent2, border, spiro)}
-          ${lines.map((ln, li) => `<text x="${cx}" y="${(i === 2 ? 295 : 185) + li * 22}" text-anchor="middle" fill="${ink}" opacity=".85" font-family="${esc(font)}" font-size="12.5">${esc(ln)}</text>`).join('')}`;
+        const tLines = wrapLines(col.t, 16).slice(0, 2);
+        const lines = wrapLines(col.b, 24).slice(0, 8);
+        const tBase = i === 2 ? 220 : 122;
+        const divY = tBase + tLines.length * 24 + 8;
+        inner += `<text x="${cx}" y="72" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="9.5" letter-spacing="1.6" font-weight="700">${esc(col.k)}</text>
+          ${tLines.map((tl, ti) => `<text x="${cx}" y="${tBase + ti * 24}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="${i === 2 ? 22 : 16}" font-weight="700">${esc(tl)}</text>`).join('')}
+          ${dividerSvg(cx, divY, 120, accent, accent2, border, spiro)}
+          ${lines.map((ln, li) => `<text x="${cx}" y="${divY + 32 + li * 21}" text-anchor="middle" fill="${ink}" opacity=".85" font-family="${esc(font)}" font-size="12">${esc(ln)}</text>`).join('')}`;
       });
     } else if (fmt.id === 'newsletter') {
       const colLines = wrapLines(cfg.body + ' ' + cfg.body, 36);
