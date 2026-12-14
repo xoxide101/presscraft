@@ -1,0 +1,107 @@
+/* PressCraft Pro Studio Layer (css/presscraft-pro.css)
+ * Visio / FlowCraft-inspired space-efficient workspace unifying:
+ * DesignCraft / QuarkXPress · OfficeCraft · News Studio · Hallmark Studio · Retro 1980s */
+
+/* Sleeker, space-saving default dimensions + collapsible panels */
+.work {
+  grid-template-columns: 224px minmax(0, 1fr) 258px !important;
+  transition: grid-template-columns 0.16s ease;
+}
+.work.pc-hide-left { grid-template-columns: 0px minmax(0, 1fr) 258px !important; }
+.work.pc-hide-right { grid-template-columns: 224px minmax(0, 1fr) 0px !important; }
+.work.pc-hide-left.pc-hide-right { grid-template-columns: 0px minmax(0, 1fr) 0px !important; }
+.work.pc-hide-left .side.left,
+.work.pc-hide-right .side.right { overflow: hidden; border: 0; padding: 0; }
+
+/* Studio Mode Themes (data-studio on <html>) */
+:root[data-studio="design"] {
+  --bg: #0f172a; --panel: #111827; --panel-2: #1e293b; --line: #263248;
+  --fg: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --accent-ink: #0b1120; --accent-soft: #38bdf822;
+  --desk: #0b1120; color-scheme: dark;
+}
+:root[data-studio="office"] {
+  --bg: #f3f6fb; --panel: #ffffff; --panel-2: #eef2f7; --line: #d4dce8;
+  --fg: #0f172a; --muted: #475569; --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #2563eb1a;
+  --desk: #e2e8f0; color-scheme: light;
+}
+:root[data-studio="news"] {
+  --bg: #f6f4ef; --panel: #fffdf9; --panel-2: #ede9df; --line: #cfc8b8;
+  --fg: #1c1917; --muted: #57534e; --accent: #991b1b; --accent-ink: #ffffff; --accent-soft: #991b1b1a;
+  --desk: #dfd9cb; color-scheme: light;
+}
+:root[data-studio="hallmark"] {
+  --bg: #fdf8f6; --panel: #ffffff; --panel-2: #f9eff2; --line: #ead5dc;
+  --fg: #2b1d22; --muted: #7c5c67; --accent: #be185d; --accent-ink: #ffffff; --accent-soft: #be185d1a;
+  --desk: #f3e4e9; color-scheme: light;
+}
+
+/* Visio-style Drafting Dot Grid on the Center Desk */
+.desk {
+  padding: 46px 24px 24px !important;
+  background-image: radial-gradient(color-mix(in srgb, var(--fg) 16%, transparent) 1px, transparent 1px);
+  background-size: 18px 18px;
+}
+
+/* Floating Compact Studio Command Bar inside .desk (zero extra vertical chrome) */
+.pc-pro-bar {
+  position: sticky; top: 0; left: 0; right: 0; z-index: 30;
+  width: 100%; max-width: 1100px; margin: -36px auto 14px;
+  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
+  padding: 5px 8px; border-radius: 10px;
+  background: color-mix(in srgb, var(--panel) 92%, transparent);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--line);
+  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.14);
+}
+.pc-pro-seg {
+  display: inline-flex; gap: 2px; padding: 2px;
+  background: var(--panel-2); border: 1px solid var(--line); border-radius: 7px;
+}
+.pc-pro-seg button, .pc-pro-btn {
+  border: 0; background: transparent; color: var(--fg);
+  height: 25px; padding: 0 8px; border-radius: 5px;
+  font: 600 11.5px/1 var(--font-ui); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+}
+.pc-pro-btn { border: 1px solid var(--line); background: var(--panel); }
+.pc-pro-seg button:hover, .pc-pro-btn:hover { background: var(--accent-soft); color: var(--accent); }
+.pc-pro-seg button.on, .pc-pro-btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pc-pro-sp { flex: 1; min-width: 8px; }
+
+/* Live QuarkXPress / DesignCraft Print Guides Overlay on the Active Sheet */
+.pc-guides-overlay {
+  position: absolute; inset: 0; pointer-events: none; z-index: 12;
+  display: none;
+}
+.pc-guides-overlay.show-bleed,
+.pc-guides-overlay.show-cols { display: block; }
+.pc-guide-bleed {
+  display: none; position: absolute; inset: 3.5%;
+  border: 1px dashed #0ea5e9; box-shadow: 0 0 0 1px rgba(14,165,233,0.18);
+}
+.pc-guides-overlay.show-bleed .pc-guide-bleed { display: block; }
+.pc-guide-cols {
+  display: none; position: absolute; inset: 3.5%;
+  grid-template-columns: repeat(3, 1fr); gap: 3%;
+}
+.pc-guides-overlay.show-cols .pc-guide-cols { display: grid; }
+.pc-guide-cols span {
+  border-left: 1px dashed rgba(239, 68, 68, 0.55);
+  border-right: 1px dashed rgba(239, 68, 68, 0.55);
+  background: rgba(239, 68, 68, 0.03);
+}
+
+/* Tighter, richer Start Screen Studio Quick-Launch Strip */
+.pc-start-hero {
+  margin: 0 0 20px; padding: 14px 16px; border-radius: 12px;
+  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 14%, var(--panel)), var(--panel));
+  border: 1px solid var(--line);
+}
+.pc-start-hero h3 { margin: 0 0 8px; font-size: 13px; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.pc-start-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+.pc-start-pills button {
+  padding: 6px 11px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--panel); color: var(--fg); font: 600 12px var(--font-ui);
+  cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
+}
+.pc-start-pills button:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
