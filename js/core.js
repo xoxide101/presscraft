@@ -645,8 +645,28 @@
   // (in page order, then frame order) and goes around pictures that have "wrap" switched on.
   const measure = document.createElement('canvas').getContext('2d');
   const widthCache = new Map();
-  function wordWidth(font, w) { const k = font + '|' + w; let v = widthCache.get(k); if (v == null) { measure.font = font; v = measure.measureText(w).width; widthCache.set(k, v); } return v; }
-  PC.defaultStory = (o = {}) => ({ text: '', font: 'Libre Baskerville', size: 10, lead: 1.35, align: 'justify', color: '#222222', indent: 4, gap: 1.5, ...o });
+  function wordWidth(font, w, kernPx) {
+    const k = font + '|' + w;
+    let v = widthCache.get(k);
+    if (v == null) { measure.font = font; v = measure.measureText(w).width; widthCache.set(k, v); }
+    return v + (kernPx ? Math.max(0, w.length - 1) * kernPx : 0);
+  }
+  function splitHyphen(word, avail, font, kernPx) {
+    if (!word || word.length < 7 || !/^[A-Za-z]+$/.test(word)) return null;
+    const hyW = wordWidth(font, '-', kernPx);
+    // Find best syllable break (vowel followed by consonant, leaving >=3 chars on left and >=2 on right)
+    let best = -1;
+    for (let k = 3; k <= word.length - 3; k++) {
+      const prev = word[k - 1], cur = word[k];
+      const isBreak = /[aeiouy]/i.test(prev) && !/[aeiouy]/i.test(cur);
+      if (!isBreak) continue;
+      const partW = wordWidth(font, word.slice(0, k), kernPx) + hyW;
+      if (partW <= avail) best = k;
+    }
+    if (best < 3) return null;
+    return [word.slice(0, best) + '-', word.slice(best)];
+  }
+  PC.defaultStory = (o = {}) => ({ text: '', font: 'Libre Baskerville', size: 10, lead: 1.35, align: 'justify', color: '#222222', indent: 4, gap: 1.5, typeset: 'newspaper', kerning: 0, hyphenate: true, ...o });
   function tokens(text) {
     const out = [];
     String(text || '').replace(/\r/g, '').split('\n').forEach((para, i, all) => {
@@ -680,14 +700,17 @@
   function layoutFrame(box, art, st, toks, start, obstacles) {
     const size = ptPx(st.size), lh = size * (st.lead || 1.3), cols = Math.max(1, art.cols || 1), gut = px(art.gutter ?? 4);
     const colW = (box.w - gut * (cols - 1)) / cols, font = `${st.italic ? 'italic ' : ''}${st.bold ? 'bold ' : ''}${size}px ${fam(st.font)}`;
-    const space = wordWidth(font, ' '), indent = px(st.indent || 0), pgap = px(st.gap || 0);
+    const kern = Number(st.kerning || 0), kernPx = (kern / 1000) * size;
+    const space = wordWidth(font, ' ', 0), indent = px(st.indent || 0), pgap = px(st.gap || 0);
     const minSegW = Math.max(px(8), colW * 0.16);
+    const hyphOn = st.hyphenate !== false && (st.typeset || 'newspaper') === 'newspaper';
+    const workToks = toks.map((t) => ({ ...t }));
     const lines = [];
-    let i = start, paraStart = start === 0 || (toks[start - 1] && toks[start - 1].p);
-    for (let c = 0; c < cols && i < toks.length; c++) {
+    let i = start, paraStart = start === 0 || (workToks[start - 1] && workToks[start - 1].p);
+    for (let c = 0; c < cols && i < workToks.length; c++) {
       const cx0 = box.x + c * (colW + gut), cx1 = cx0 + colW;
       let y = box.y;
-      while (i < toks.length && y + lh <= box.y + box.h + 0.5) {
+      while (i < workToks.length && y + lh <= box.y + box.h + 0.5) {
         let free = [[cx0, cx1]];
         let pickMode = 'both';
         obstacles.forEach((b) => {
@@ -703,25 +726,37 @@
         if (!valid.length) { y += lh * 0.5; continue; }
         const segs = pickMode === 'largest' ? [valid.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0]] : valid.sort((p, q) => p[0] - q[0]);
         let paraEndedOnRow = false;
-        for (let si = 0; si < segs.length && i < toks.length; si++) {
+        for (let si = 0; si < segs.length && i < workToks.length; si++) {
           const seg = segs[si];
           const x0 = seg[0] + (paraStart ? indent : 0), avail = seg[1] - x0, words = [];
           let used = 0, ended = false;
-          while (i < toks.length) {
-            const t = toks[i];
+          while (i < workToks.length) {
+            const t = workToks[i];
             if (t.p) { i++; ended = true; break; }
-            const w = wordWidth(font, t.w), need = words.length ? used + space + w : w;
-            if (need > avail && words.length) break;
+            const w = wordWidth(font, t.w, kernPx), need = words.length ? used + space + w : w;
+            if (need > avail && words.length) {
+              if (hyphOn) {
+                const rem = avail - used - space;
+                const sp2 = rem > px(6) ? splitHyphen(t.w, rem, font, kernPx) : null;
+                if (sp2) {
+                  const pw = wordWidth(font, sp2[0], kernPx);
+                  words.push({ t: sp2[0], w: pw });
+                  used += space + pw;
+                  workToks[i] = { w: sp2[1] };
+                }
+              }
+              break;
+            }
             words.push({ t: t.w, w }); used = need; i++;
           }
-          if (words.length) lines.push({ x: x0, y, avail, used, words, last: ended || i >= toks.length });
+          if (words.length) lines.push({ x: x0, y, avail, used, words, last: ended || i >= workToks.length });
           paraStart = ended;
           if (ended) { paraEndedOnRow = true; break; }
         }
         y += lh + (paraEndedOnRow ? pgap : 0);
       }
     }
-    return { lines, next: i, font, size };
+    return { lines, next: i, font, size, kern };
   }
   // Rebuild the frames shown on canvas `cv` (panel `pi`); frames on other pages are only measured.
   PC.flow = function (cv, pi) {
@@ -755,14 +790,24 @@
   };
   function buildFrame(art, st, box, lay) {
     const parts = [new fabric.Rect({ left: box.x, top: box.y, width: box.w, height: box.h, fill: 'rgba(0,0,0,0)', strokeWidth: 0 })];
-    const base = { fontFamily: fam(st.font), fontSize: lay.size, fill: st.color || '#222222', fontWeight: st.bold ? 'bold' : 'normal', fontStyle: st.italic ? 'italic' : 'normal', lineHeight: 1, objectCaching: false };
+    const base = { fontFamily: fam(st.font), fontSize: lay.size, fill: st.color || '#222222', fontWeight: st.bold ? 'bold' : 'normal', fontStyle: st.italic ? 'italic' : 'normal', lineHeight: 1, charSpacing: lay.kern || 0, objectCaching: false };
+    const isTypesetter = (st.typeset || 'newspaper') === 'newspaper';
     lay.lines.forEach((l) => {
       if (!l.words.length) return;
       if (st.align === 'justify' && !l.last && l.words.length > 1) {
-        const extra = (l.avail - l.used) / (l.words.length - 1);
+        const space = wordWidth(lay.font, ' ', 0);
+        const slack = Math.max(0, l.avail - l.used);
+        // Typesetter H&J: blend micro-kerning into wide lines to eliminate ugly whitespace rivers
+        const totalChars = l.words.reduce((s, w) => s + Math.max(0, w.t.length - 1), 0);
+        const microPx = isTypesetter && slack > space * 0.85 && totalChars > 4 ? Math.min(slack * 0.28, totalChars * lay.size * 0.035) : 0;
+        const addKern = totalChars > 0 ? Math.round((microPx / totalChars) / lay.size * 1000) : 0;
+        const extra = (slack - microPx) / (l.words.length - 1);
         let x = l.x;
-        const space = wordWidth(lay.font, ' ');
-        l.words.forEach((w) => { parts.push(new fabric.Text(w.t, { ...base, left: x, top: l.y })); x += w.w + space + extra; });
+        l.words.forEach((w) => {
+          const charBonus = Math.max(0, w.t.length - 1) * (addKern / 1000) * lay.size;
+          parts.push(new fabric.Text(w.t, { ...base, charSpacing: (lay.kern || 0) + addKern, left: x, top: l.y }));
+          x += w.w + charBonus + space + extra;
+        });
       } else {
         const text = l.words.map((w) => w.t).join(' ');
         const off = st.align === 'center' ? (l.avail - l.used) / 2 : st.align === 'right' ? l.avail - l.used : 0;

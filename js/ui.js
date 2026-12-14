@@ -1033,11 +1033,17 @@
           { t: 'note', id: 'p-fit', html: left ? `${left} words do not fit yet: make the frame bigger, the type smaller, or continue the story in another frame.` : 'All of the story fits.', cls: left ? 'note-warn' : 'note-ok' },
           { t: 'btns', buttons: [{ label: 'Continue on this page', title: 'Add another frame for this story on this page', on: () => continueStory('here') }, { label: 'Continue on next page', on: () => continueStory('next') }] },
         ] },
-        { title: 'Type', items: [
+        { title: 'Typesetting & Kerning', items: [
+          { t: 'seg', label: 'Section Mode', buttons: [
+            { label: 'Typesetter (News)', title: 'Classic print newspaper: tight kerning, hyphenation, justified H&J, indented paragraphs', pressed: (st.typeset || 'newspaper') === 'newspaper', on: () => { reStory({ typeset: 'newspaper', kerning: -12, lead: 1.24, align: 'justify', indent: 4, gap: 0, hyphenate: true }); showProps(); } },
+            { label: 'Modern Digital', title: 'Airy modern layout: open kerning, ragged-right, paragraph gaps, no hyphenation', pressed: st.typeset === 'digital', on: () => { reStory({ typeset: 'digital', kerning: 12, lead: 1.48, align: 'left', indent: 0, gap: 2.5, hyphenate: false }); showProps(); } },
+          ] },
           { t: 'font', label: 'Font', value: st.font, on: (v) => reStory({ font: v }) },
-          { t: 'row', items: [{ t: 'num', label: 'Size (pt)', value: st.size, step: 0.5, min: 5, on: (v) => reStory({ size: Math.max(5, v || 10) }) }, { t: 'num', label: 'Line spacing', value: st.lead, step: 0.05, min: 0.9, on: (v) => reStory({ lead: Math.max(0.9, v || 1.3) }) }] },
+          { t: 'range', label: 'Kerning / Tracking', value: st.kerning || 0, min: -80, max: 240, step: 4, show: (v) => (v >= 0 ? '+' : '') + v, on: (v) => reStory({ kerning: v }) },
+          { t: 'row', items: [{ t: 'num', label: 'Size (pt)', value: st.size, step: 0.5, min: 5, on: (v) => reStory({ size: Math.max(5, v || 10) }) }, { t: 'num', label: 'Leading', value: st.lead, step: 0.05, min: 0.9, on: (v) => reStory({ lead: Math.max(0.9, v || 1.3) }) }] },
           { t: 'seg', buttons: [['left', 'Left'], ['justify', 'Justify'], ['center', 'Centre']].map(([v, n]) => ({ label: n, pressed: st.align === v, on: () => { reStory({ align: v }); showProps(); } })) },
-          { t: 'row', items: [{ t: 'num', label: 'First-line indent (mm)', value: st.indent, step: 0.5, min: 0, on: (v) => reStory({ indent: Math.max(0, v || 0) }) }, { t: 'num', label: 'Space between paragraphs (mm)', value: st.gap, step: 0.5, min: 0, on: (v) => reStory({ gap: Math.max(0, v || 0) }) }] },
+          { t: 'check', label: 'Auto-hyphenate narrow columns', value: st.hyphenate !== false, on: (v) => reStory({ hyphenate: v }) },
+          { t: 'row', items: [{ t: 'num', label: 'First-line indent (mm)', value: st.indent, step: 0.5, min: 0, on: (v) => reStory({ indent: Math.max(0, v || 0) }) }, { t: 'num', label: 'Paragraph gap (mm)', value: st.gap, step: 0.5, min: 0, on: (v) => reStory({ gap: Math.max(0, v || 0) }) }] },
           { t: 'color', label: 'Colour', value: st.color, on: (v, live) => { if (!live) reStory({ color: v }); } },
         ] },
         { title: 'This frame', items: [
@@ -1148,7 +1154,7 @@
     }
     render('Item', [posSection(o), arrangeSection()]);
   }
-  const layoutSection = () => ({ title: 'Layout (like Print Shop)', items: [
+  const layoutSection = () => ({ title: 'Image Layout', items: [
     { t: 'btns', buttons: [{ label: 'One big', on: () => layout('big') }, { label: 'Row of three', on: () => layout('row') }] },
     { t: 'btns', buttons: [{ label: 'Tiled', on: () => layout('tiled') }, { label: 'Staggered', on: () => layout('stagger') }] },
     { t: 'btns', buttons: [{ label: 'Four corners', on: () => layout('corners') }] },
@@ -1156,13 +1162,49 @@
   function pageProps() {
     const d = PC.doc, p = panel();
     const retro = (on, mode) => { d.retro = on; if (mode) d.retroMode = mode; canvas.requestRenderAll(); drawRetro(); PC.changed(); showProps(); status(); };
+    const applyPageTypeset = (mode) => {
+      d.pageTypeset = mode;
+      const isNews = mode === 'newspaper';
+      d.pageKerning = isNews ? -12 : 12;
+      Object.values(d.stories || {}).forEach((st) => {
+        Object.assign(st, isNews
+          ? { typeset: 'newspaper', kerning: -12, lead: 1.24, align: 'justify', indent: 4, gap: 0, hyphenate: true }
+          : { typeset: 'digital', kerning: 12, lead: 1.48, align: 'left', indent: 0, gap: 2.5, hyphenate: false });
+      });
+      canvas.getObjects().forEach((o) => {
+        if (/text/i.test(o.type || '') || o.kind === 'text') {
+          o.set({ charSpacing: d.pageKerning, lineHeight: isNews ? 1.18 : 1.38 });
+          if (typeof o.initDimensions === 'function') o.initDimensions();
+        }
+      });
+      reflow(); canvas.requestRenderAll(); PC.changed(); showProps();
+    };
+    const applyPageKerning = (v) => {
+      d.pageKerning = v;
+      Object.values(d.stories || {}).forEach((st) => { st.kerning = v; });
+      canvas.getObjects().forEach((o) => {
+        if (/text/i.test(o.type || '') || o.kind === 'text') {
+          o.set('charSpacing', v);
+          if (typeof o.initDimensions === 'function') o.initDimensions();
+        }
+      });
+      reflow(); canvas.requestRenderAll(); PC.changed();
+    };
+    const typesetSec = { title: 'Page Typesetting & Kerning', items: [
+      { t: 'seg', label: 'Whole-Page Mode', buttons: [
+        { label: 'Typesetter (News)', title: 'Classic print newspaper typesetting across all sections on this page', pressed: (d.pageTypeset || 'newspaper') === 'newspaper', on: () => applyPageTypeset('newspaper') },
+        { label: 'Modern Digital', title: 'Modern open digital spacing across all sections on this page', pressed: d.pageTypeset === 'digital', on: () => applyPageTypeset('digital') },
+      ] },
+      { t: 'range', label: 'Page Kerning / Tracking', value: d.pageKerning || 0, min: -80, max: 200, step: 4, show: (v) => (v >= 0 ? '+' : '') + v, on: applyPageKerning },
+      { t: 'note', html: 'Applies across the whole page; click any individual story or text frame to fine-tune that section independently.' },
+    ] };
     const labels = d.kind === 'labels' ? { title: 'Addresses (mail merge)', items: [
       { t: 'area', label: 'One address per block; leave an empty line between addresses', value: d.addresses || '', rows: 8, on: (v) => { d.addresses = v; PC.changed(); showProps(); } },
       { t: 'note', html: `${PC.addressList().length} addresses. Each one prints on its own label in the address block. With no addresses, a whole sheet of the same label prints.` },
       { t: 'num', label: `Start at label (1 to ${(PC.LABEL_STOCK[d.stock].cols * PC.LABEL_STOCK[d.stock].rows)}), to use up a partly used sheet`, value: d.labelStart || 1, min: 1, on: (v) => { d.labelStart = Math.max(1, v || 1); PC.changed(); } },
       { t: 'btns', buttons: [{ label: 'Add an address block', on: () => ins.address() }] },
     ] } : null;
-    render(p.name, [labels,
+    render(p.name, [labels, typesetSec,
       { title: 'This page', items: [
         { t: 'note', html: `${PC.KINDS[d.kind].name} · ${d.kind === 'labels' ? PC.LABEL_STOCK[d.stock].name : d.paper + ' paper'} · ${r1(p.w)} × ${r1(p.h)} mm` },
         ...paintItems(p.paint || { type: 'solid', color: p.bg || '#ffffff' }, async (f) => { if (f.type === 'solid') { p.bg = f.color; p.paint = null; } else p.paint = f; canvas.backgroundColor = p.bg || '#ffffff'; await PC.applyBg(canvas, p, 2); canvas.requestRenderAll(); drawRetro(); PC.changed(); showProps(); }, { none: null, base: p.bg || '#ffffff', label: 'Page background' }),
