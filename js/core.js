@@ -130,7 +130,7 @@
       const sel = bd.querySelector('[aria-pressed=true]') || bd.querySelector('[data-f]'); sel.focus(); sel.scrollIntoView({ block: 'nearest' });
     });
   }
-  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
+  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapMargin', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
 
   const PC = (window.PC = {
     DPI, px, mmOf, ptPx, pxPt, PAPER, KINDS, FONTS, fam, unfam, PROPS, LABEL_STOCK, BCARD, POSTCARD, DISC, ENVELOPE, FORMS,
@@ -664,38 +664,61 @@
     const w = (o.width || 0) * (o.scaleX || 1), h = (o.height || 0) * (o.scaleY || 1);
     return { x: o.originX === 'center' ? o.left - w / 2 : o.left, y: o.originY === 'center' ? o.top - h / 2 : o.top, w, h };
   }
+  function obstacleBox(o) {
+    const b = objBox(o);
+    const wm = o.wrapMargin || {};
+    return {
+      ...b,
+      mode: o.wrapMode || 'both',
+      mt: px(wm.t ?? 2),
+      mr: px(wm.r ?? 2.5),
+      mb: px(wm.b ?? 2),
+      ml: px(wm.l ?? 2.5),
+    };
+  }
   function panelObjects(i, cv) { return cv ? cv.getObjects() : ((PC.doc.panels[i].json && PC.doc.panels[i].json.objects) || []); }
   function layoutFrame(box, art, st, toks, start, obstacles) {
     const size = ptPx(st.size), lh = size * (st.lead || 1.3), cols = Math.max(1, art.cols || 1), gut = px(art.gutter ?? 4);
     const colW = (box.w - gut * (cols - 1)) / cols, font = `${st.italic ? 'italic ' : ''}${st.bold ? 'bold ' : ''}${size}px ${fam(st.font)}`;
-    const space = wordWidth(font, ' '), indent = px(st.indent || 0), pgap = px(st.gap || 0), margin = px(1.8);
+    const space = wordWidth(font, ' '), indent = px(st.indent || 0), pgap = px(st.gap || 0);
+    const minSegW = Math.max(px(8), colW * 0.16);
     const lines = [];
     let i = start, paraStart = start === 0 || (toks[start - 1] && toks[start - 1].p);
     for (let c = 0; c < cols && i < toks.length; c++) {
       const cx0 = box.x + c * (colW + gut), cx1 = cx0 + colW;
       let y = box.y;
       while (i < toks.length && y + lh <= box.y + box.h + 0.5) {
-        // The widest gap in this line that pictures do not cover.
         let free = [[cx0, cx1]];
+        let pickMode = 'both';
         obstacles.forEach((b) => {
-          if (b.y - margin >= y + lh || b.y + b.h + margin <= y) return;
-          const a0 = b.x - margin, a1 = b.x + b.w + margin;
+          if (b.y - b.mt >= y + lh || b.y + b.h + b.mb <= y) return;
+          if (b.x + b.w + b.mr <= cx0 || b.x - b.ml >= cx1) return;
+          if (b.mode === 'jump') { free = []; return; }
+          if (b.mode === 'largest') pickMode = 'largest';
+          const a0 = b.mode === 'right' ? cx0 : (b.x - b.ml);
+          const a1 = b.mode === 'left' ? cx1 : (b.x + b.w + b.mr);
           free = free.flatMap(([f0, f1]) => (a1 <= f0 || a0 >= f1 ? [[f0, f1]] : [[f0, Math.max(f0, a0)], [Math.min(f1, a1), f1]].filter(([p, q]) => q - p > 1)));
         });
-        const seg = free.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0];
-        if (!seg || seg[1] - seg[0] < Math.max(px(10), colW * 0.22)) { y += lh * 0.5; continue; }
-        const x0 = seg[0] + (paraStart ? indent : 0), avail = seg[1] - x0, words = [];
-        let used = 0, ended = false;
-        while (i < toks.length) {
-          const t = toks[i];
-          if (t.p) { i++; ended = true; break; }
-          const w = wordWidth(font, t.w), need = words.length ? used + space + w : w;
-          if (need > avail && words.length) break;
-          words.push({ t: t.w, w }); used = need; i++;
+        const valid = free.filter(([p, q]) => q - p >= minSegW);
+        if (!valid.length) { y += lh * 0.5; continue; }
+        const segs = pickMode === 'largest' ? [valid.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0]] : valid.sort((p, q) => p[0] - q[0]);
+        let paraEndedOnRow = false;
+        for (let si = 0; si < segs.length && i < toks.length; si++) {
+          const seg = segs[si];
+          const x0 = seg[0] + (paraStart ? indent : 0), avail = seg[1] - x0, words = [];
+          let used = 0, ended = false;
+          while (i < toks.length) {
+            const t = toks[i];
+            if (t.p) { i++; ended = true; break; }
+            const w = wordWidth(font, t.w), need = words.length ? used + space + w : w;
+            if (need > avail && words.length) break;
+            words.push({ t: t.w, w }); used = need; i++;
+          }
+          if (words.length) lines.push({ x: x0, y, avail, used, words, last: ended || i >= toks.length });
+          paraStart = ended;
+          if (ended) { paraEndedOnRow = true; break; }
         }
-        lines.push({ x: x0, y, avail, used, words, last: ended || i >= toks.length });
-        y += lh + (ended ? pgap : 0);
-        paraStart = ended;
+        y += lh + (paraEndedOnRow ? pgap : 0);
       }
     }
     return { lines, next: i, font, size };
@@ -715,7 +738,7 @@
       let pos = 0;
       frames.forEach(({ i, o }) => {
         const box = frameBox(o);
-        const obstacles = panelObjects(i, i === pi ? cv : null).filter((x) => x !== o && x.wrap && x.kind !== 'art' && x.kind !== 'border' && x.visible !== false).map(objBox);
+        const obstacles = panelObjects(i, i === pi ? cv : null).filter((x) => x !== o && x.wrap && x.kind !== 'art' && x.kind !== 'border' && x.visible !== false).map(obstacleBox);
         const lay = layoutFrame(box, o.art, st, toks, pos, obstacles);
         pos = lay.next;
         if (i === pi) {

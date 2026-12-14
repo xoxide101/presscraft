@@ -734,6 +734,7 @@
       case 'seg': return (f.label ? `<span class="hint">${f.label}</span>` : '') + `<div class="seg" role="group">${f.buttons.map((b, i) => `<button class="btn" id="${id}-${i}" aria-pressed="${!!b.pressed}" title="${esc(b.title || b.label)}">${b.label}</button>`).join('')}</div>`;
       case 'btns': return `<div class="row">${f.buttons.map((b, i) => `<button class="btn ${b.cls || 'outline'}" id="${id}-${i}" title="${esc(b.title || '')}" ${b.disabled ? 'disabled' : ''}>${b.label}</button>`).join('')}</div>`;
       case 'row': { const parts = f.items.map(field).join(''); return `<div class="row">${parts}</div>`; }
+      case 'group': return `<div style="display:grid;gap:6px">${f.items.filter(Boolean).map(field).join('')}</div>`;
       case 'note': return `<p class="${f.cls || 'hint'}" ${f.id ? `id="${f.id}"` : ''}>${f.html}</p>`;
       default: return '';
     }
@@ -807,7 +808,41 @@
       { t: 'range', label: 'Distance', value: r1(mmOf(o.shadow.offsetX || 0)), min: 0, max: 5, step: 0.1, show: (v) => v + ' mm', on: (v) => { o.shadow.offsetX = o.shadow.offsetY = px(v); o.dirty = true; canvas.requestRenderAll(); PC.changed(); } }] } : null,
     o.shadow ? { t: 'color', label: 'Shadow colour', value: /^#[0-9a-f]{6}/i.test(o.shadow.color || '') ? o.shadow.color.slice(0, 7) : '#000000', on: (v, live) => { if (!live) { o.shadow.color = v + '59'; o.dirty = true; canvas.requestRenderAll(); PC.changed(); } } } : null,
   ] });
-  const wrapItem = (o) => ({ t: 'check', label: 'Newspaper text flows around this', value: !!o.wrap, on: (v) => { o.wrap = v; reflow(); PC.changed(); } });
+  const wrapItem = (o) => {
+    const wm = o.wrapMargin || { t: 2, r: 2.5, b: 2, l: 2.5 };
+    const mode = o.wrapMode || 'both';
+    const setWrap = (patch) => {
+      if (patch.wrap !== undefined) o.wrap = patch.wrap;
+      if (patch.mode !== undefined) o.wrapMode = patch.mode;
+      if (patch.margin) o.wrapMargin = { ...wm, ...patch.margin };
+      reflow(); PC.changed(); showProps();
+    };
+    const setMarginLive = (patch) => {
+      o.wrapMargin = { ...(o.wrapMargin || wm), ...patch };
+      reflow(); PC.changed();
+    };
+    const avgM = r1(((wm.t ?? 2) + (wm.r ?? 2.5) + (wm.b ?? 2) + (wm.l ?? 2.5)) / 4);
+    const items = [
+      { t: 'check', label: 'Wrap text around object', value: !!o.wrap, on: (v) => setWrap({ wrap: v }) },
+    ];
+    if (o.wrap) {
+      items.push(
+        { t: 'seg', label: 'Wrap sides', buttons: [
+          ['both', 'Both'], ['largest', 'Largest'], ['left', 'Left'], ['right', 'Right'], ['jump', 'Top/Bot'],
+        ].map(([v, n]) => ({ label: n, pressed: mode === v, on: () => setWrap({ mode: v }) })) },
+        { t: 'range', label: 'All margins', value: avgM, min: 0, max: 16, step: 0.5, show: (v) => `${v} mm (${(v / 25.4).toFixed(2)}")`, on: (v) => setMarginLive({ t: v, r: v, b: v, l: v }) },
+        { t: 'row', items: [
+          { t: 'num', label: 'Top (mm)', value: r1(wm.t ?? 2), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ t: Math.max(0, v) }) },
+          { t: 'num', label: 'Bottom (mm)', value: r1(wm.b ?? 2), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ b: Math.max(0, v) }) },
+        ] },
+        { t: 'row', items: [
+          { t: 'num', label: 'Left (mm)', value: r1(wm.l ?? 2.5), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ l: Math.max(0, v) }) },
+          { t: 'num', label: 'Right (mm)', value: r1(wm.r ?? 2.5), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ r: Math.max(0, v) }) },
+        ] },
+      );
+    }
+    return { t: 'group', items };
+  };
   const arrangeSection = () => ({ title: 'Arrange', items: [
     { t: 'btns', buttons: [{ label: 'Bring forward', title: 'One layer up', on: () => step(true) }, { label: 'Send backward', title: 'One layer down (for example just behind a calendar)', on: () => step(false) }] },
     { t: 'btns', buttons: [{ label: 'Bring to front', on: () => order(true) }, { label: 'Send to back', on: () => order(false) }] },
