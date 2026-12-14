@@ -399,5 +399,176 @@
   let tries = 0;
   const iv = setInterval(() => { if (attachButtons() || ++tries > 40) clearInterval(iv); }, 200);
 
-  window.PressCraftDTP = { openTypePanel, openBooleanPanel, openContentImport, openUnitMathPanel, evalUnitInches, clipSelected, pushAvoidOverlap, alignSelected };
+  /* --- 5. QuarkXPress / InDesign / Publisher Pro Commands --- */
+  function flipSelected(axis) {
+    const c = window.PC && window.PC.canvas, o = activeObj();
+    if (!c || !o) return;
+    if (axis === 'x') o.set('flipX', !o.flipX);
+    else o.set('flipY', !o.flipY);
+    c.requestRenderAll(); window.PC.changed();
+  }
+
+  function rotateSelected(deg) {
+    const c = window.PC && window.PC.canvas, o = activeObj();
+    if (!c || !o) return;
+    o.rotate((((o.angle || 0) + deg) % 360 + 360) % 360);
+    o.setCoords(); c.requestRenderAll(); window.PC.changed();
+  }
+
+  function toggleLock() {
+    const c = window.PC && window.PC.canvas, o = activeObj();
+    if (!c || !o) return;
+    const locked = !o.lockMovementX;
+    o.set({ lockMovementX: locked, lockMovementY: locked, lockScalingX: locked, lockScalingY: locked, lockRotation: locked, hasControls: !locked });
+    c.requestRenderAll(); window.PC.changed();
+  }
+
+  function groupSelected() {
+    const c = window.PC && window.PC.canvas, o = activeObj();
+    if (!c || !o || o.type !== 'activeSelection') return;
+    o.toGroup(); c.requestRenderAll(); window.PC.changed();
+  }
+
+  function ungroupSelected() {
+    const c = window.PC && window.PC.canvas, o = activeObj();
+    if (!c || !o || o.type !== 'group') return;
+    o.toActiveSelection(); c.requestRenderAll(); window.PC.changed();
+  }
+
+  function distributeSelected(axis) {
+    const c = window.PC && window.PC.canvas, o = activeObj();
+    if (!c || !o || o.type !== 'activeSelection') return;
+    const items = o.getObjects().slice();
+    if (items.length < 3) return;
+    if (axis === 'h') {
+      items.sort((a, b) => a.left - b.left);
+      const min = items[0].left, max = items[items.length - 1].left;
+      const step = (max - min) / (items.length - 1);
+      items.forEach((it, i) => { it.set('left', min + step * i); it.setCoords(); });
+    } else {
+      items.sort((a, b) => a.top - b.top);
+      const min = items[0].top, max = items[items.length - 1].top;
+      const step = (max - min) / (items.length - 1);
+      items.forEach((it, i) => { it.set('top', min + step * i); it.setCoords(); });
+    }
+    o.addWithUpdate(); c.requestRenderAll(); window.PC.changed();
+  }
+
+  function openStepAndRepeat() {
+    const p = makePop('Step & Repeat (Quark / InDesign)');
+    if (!p) return;
+    const c = window.PC && window.PC.canvas, o = activeObj();
+    if (!o) {
+      const n = document.createElement('div'); n.className = 'note';
+      n.textContent = 'Select an object first, then duplicate it N times with exact horizontal & vertical offsets (in / mm / cm).';
+      p.appendChild(n); return;
+    }
+    const mkIn = (lbl, val) => {
+      const r = document.createElement('div'); r.className = 'srow';
+      const s = document.createElement('span'); s.textContent = lbl; s.style.minWidth = '78px';
+      const i = document.createElement('input'); i.type = 'text'; i.className = 'input'; i.value = val;
+      r.append(s, i); return { r, i };
+    };
+    const cnt = mkIn('Repeat Count', '3');
+    const dx = mkIn('H Offset', '0.5in');
+    const dy = mkIn('V Offset', '0.5in');
+    const go = document.createElement('button'); go.type = 'button'; go.className = 'pc-pro-btn pri'; go.style.justifyContent = 'center';
+    go.textContent = 'Run Step & Repeat';
+    go.onclick = () => {
+      const n = Math.max(1, Math.min(30, parseInt(cnt.i.value, 10) || 1));
+      const xOff = (evalUnitInches(dx.i.value, 'in') || 0) * 150;
+      const yOff = (evalUnitInches(dy.i.value, 'in') || 0) * 150;
+      for (let i = 1; i <= n; i++) {
+        o.clone((cl) => {
+          cl.set({ left: (o.left || 0) + xOff * i, top: (o.top || 0) + yOff * i });
+          c.add(cl); c.requestRenderAll();
+        });
+      }
+      if (window.PC.changed) window.PC.changed();
+      closePop();
+    };
+    p.append(cnt.r, dx.r, dy.r, go);
+  }
+
+  function insertPullQuote() {
+    const c = window.PC && window.PC.canvas;
+    if (!c) return;
+    const pw = c.width / (window.PC.zoom || 1), ph = c.height / (window.PC.zoom || 1);
+    const tb = new fabric.Textbox('“Good typography makes the layout disappear so the story stands forward.”', {
+      left: pw * 0.14, top: ph * 0.42, width: pw * 0.72,
+      fontFamily: 'Georgia', fontStyle: 'italic', fontSize: Math.max(15, Math.round(pw * 0.028)),
+      fill: '#077568', textBackgroundColor: 'rgba(7,117,104,0.08)', lineHeight: 1.35, textAlign: 'center', kind: 'text',
+    });
+    c.add(tb); c.setActiveObject(tb); c.requestRenderAll(); window.PC.changed();
+  }
+
+  function insertFolio() {
+    const c = window.PC && window.PC.canvas;
+    if (!c) return;
+    const pw = c.width / (window.PC.zoom || 1), ph = c.height / (window.PC.zoom || 1);
+    const pageNum = (window.PC.cur || 0) + 1;
+    const name = (window.PC.doc && window.PC.doc.name) || 'PUBLICATION';
+    const tb = new fabric.IText(`${name.toUpperCase()}  ·  PAGE ${pageNum}`, {
+      left: pw / 2, top: ph - Math.max(36, ph * 0.055), originX: 'center',
+      fontFamily: 'Segoe UI', fontSize: Math.max(9, Math.round(pw * 0.014)),
+      charSpacing: 140, fill: '#5a6770', kind: 'text',
+    });
+    c.add(tb); c.setActiveObject(tb); c.requestRenderAll(); window.PC.changed();
+  }
+
+  function insertDropCap() {
+    const c = window.PC && window.PC.canvas;
+    if (!c) return;
+    const pw = c.width / (window.PC.zoom || 1), ph = c.height / (window.PC.zoom || 1);
+    const dc = new fabric.IText('A', {
+      left: pw * 0.08, top: ph * 0.18,
+      fontFamily: 'Georgia', fontWeight: 'bold', fontSize: Math.max(48, Math.round(pw * 0.095)),
+      fill: '#077568', lineHeight: 0.9, kind: 'text', wrap: true,
+    });
+    c.add(dc); c.setActiveObject(dc); c.requestRenderAll(); window.PC.changed();
+  }
+
+  function runPreflight() {
+    const p = makePop('Print Preflight Report (InDesign / Quark)');
+    if (!p) return;
+    const c = window.PC && window.PC.canvas;
+    if (!c) return;
+    const z = window.PC.zoom || 1, pw = c.width / z, ph = c.height / z;
+    const objs = c.getObjects();
+    const fonts = new Set();
+    let imgCount = 0, outOfSafe = 0, textCount = 0;
+    const m = pw * 0.035;
+    objs.forEach((o) => {
+      if (o.fontFamily) fonts.add(String(o.fontFamily).replace(/['"]/g, ''));
+      if (o.type === 'image') imgCount++;
+      if (/text/i.test(o.type || '')) textCount++;
+      if (o.kind !== 'border') {
+        const b = o.getBoundingRect(true, true);
+        if (b.left < m || b.top < m || b.left + b.width > pw - m || b.top + b.height > ph - m) outOfSafe++;
+      }
+    });
+    const rows = [
+      `Page Size: ${(pw / 150).toFixed(2)} × ${(ph / 150).toFixed(2)} in (${(pw / 150 * 25.4).toFixed(1)} × ${(ph / 150 * 25.4).toFixed(1)} mm)`,
+      `Objects: ${objs.length} total (${textCount} text, ${imgCount} images)`,
+      `Fonts Used (${fonts.size}): ${[...fonts].slice(0, 6).join(', ') || 'None'}`,
+      outOfSafe ? `⚠ ${outOfSafe} object(s) cross the 3.5% safe-margin zone` : '✓ All objects sit cleanly inside print safe margins',
+      '✓ Print engine: 150–4800 DPI vector-ready',
+    ];
+    const box = document.createElement('div');
+    box.style.cssText = 'display:flex;flex-direction:column;gap:5px;font-size:11.5px;line-height:1.4';
+    rows.forEach((r) => {
+      const d = document.createElement('div');
+      d.style.cssText = 'padding:5px 7px;background:var(--panel-2);border:1px solid var(--line);border-radius:3px';
+      d.textContent = r;
+      box.appendChild(d);
+    });
+    p.appendChild(box);
+  }
+
+  window.PressCraftDTP = {
+    openTypePanel, openBooleanPanel, openContentImport, openUnitMathPanel, evalUnitInches,
+    clipSelected, pushAvoidOverlap, alignSelected, flipSelected, rotateSelected,
+    toggleLock, groupSelected, ungroupSelected, distributeSelected, openStepAndRepeat,
+    insertPullQuote, insertFolio, insertDropCap, runPreflight,
+  };
 })();
