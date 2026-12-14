@@ -40,31 +40,130 @@
 
 body { font-size: 12px !important; }
 
-/* Compact Top Titlebar & Ribbon Density */
-.ctb-bar, .crb-titlebar {
-  background: #1a1a1c !important;
-  color: #e5e5e5 !important;
-  border-bottom: 1px solid #333337 !important;
-  min-height: 28px !important;
+/* Compact Modern Titlebar (.ctb) & Visual Simplified Ribbon (.crb) — saves ~60px vertical space */
+.ctb {
+  height: 30px !important;
+  padding: 0 8px !important;
+  gap: 8px !important;
+  background: linear-gradient(90deg, #122628, #1b1f23) !important;
+  border-bottom: 1px solid #0d948855 !important;
+  font-size: 12px !important;
 }
-.ctb-bar button, .crb-titlebar button { color: #d8d8dc !important; font-size: 11.5px !important; }
-.ctb-bar button:hover, .crb-titlebar button:hover { background: rgba(255, 255, 255, 0.1) !important; }
-.app.pc-compact-ribbon .crb-body,
-.app.pc-compact-ribbon .ribbon-body { display: none !important; }
+.ctb-logo { width: 24px !important; height: 24px !important; border-radius: 5px !important; }
+.ctb-logo svg { width: 24px !important; height: 24px !important; border-radius: 5px !important; }
+.ctb-q, .ctb-icon { min-width: 24px !important; height: 22px !important; border-radius: 4px !important; padding: 0 5px !important; }
+.ctb-q svg, .ctb-icon svg { width: 14px !important; height: 14px !important; }
+.ctb-search input { height: 22px !important; border-radius: 4px !important; font-size: 11.5px !important; background: rgba(255, 255, 255, 0.12) !important; }
+.ctb-chip { font-size: 10.5px !important; padding: 1px 7px !important; border-radius: 3px !important; }
 
-/* Tight, Crisp DTP Controls */
-.btn, .input, select.input, textarea.input, .seg { border-radius: 2px !important; }
+.crb {
+  background: var(--panel) !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.crb-tabs {
+  padding: 2px 8px 0 !important;
+  gap: 1px !important;
+  background: #1c1c1e !important;
+  border-bottom: 1px solid var(--line) !important;
+}
+.crb-tab {
+  padding: 4px 11px 5px !important;
+  border-radius: 3px 3px 0 0 !important;
+  font-size: 11.5px !important;
+  font-weight: 600 !important;
+  letter-spacing: 0.01em;
+}
+.crb-tab[aria-selected="true"]::after {
+  left: 6px !important; right: 6px !important; height: 2px !important; border-radius: 0 !important;
+}
+.crb-body {
+  height: 62px !important;
+  padding: 3px 6px 2px !important;
+  align-items: stretch !important;
+}
+.crb-group { padding: 0 7px !important; }
+.crb-gbody { gap: 2px !important; align-items: center !important; }
+.crb-col { gap: 1px !important; }
+.crb-row { min-height: 20px !important; gap: 2px !important; }
+.crb-big {
+  min-width: 44px !important;
+  max-width: 68px !important;
+  padding: 3px 5px 2px !important;
+  gap: 2px !important;
+  border-radius: 4px !important;
+  font-size: 10.5px !important;
+  line-height: 1.08 !important;
+}
+.crb-big svg { width: 20px !important; height: 20px !important; stroke-width: 1.8 !important; }
+.crb-small {
+  height: 20px !important;
+  padding: 0 6px 0 4px !important;
+  gap: 4px !important;
+  border-radius: 3px !important;
+  font-size: 11px !important;
+}
+.crb-small svg { width: 14px !important; height: 14px !important; }
+.crb-icon { width: 22px !important; height: 20px !important; }
+.crb-label {
+  font-size: 9px !important;
+  text-transform: uppercase !important;
+  letter-spacing: 0.07em !important;
+  padding: 1px 0 0 !important;
+  opacity: 0.72;
+}
+.app.pc-compact-ribbon .crb-body { display: none !important; }
+
+/* Tight, Crisp DTP Controls & Visual Left Components Panel */
+.btn, .input, select.input, textarea.input, .seg { border-radius: 3px !important; }
 .btn { height: 24px !important; padding: 0 7px !important; font-size: 11.5px !important; }
 .input, select.input { height: 24px !important; padding: 0 6px !important; font-size: 11.5px !important; }
-.tabs .tab { font-size: 11px !important; padding: 6px 3px !important; text-transform: uppercase; letter-spacing: 0.04em; }
+.tabs { background: #1e1e20 !important; padding: 0 2px; gap: 1px; }
+.tabs .tab { font-size: 10.5px !important; padding: 6px 2px !important; text-transform: uppercase; letter-spacing: 0.04em; border-bottom-width: 2px !important; }
+.tabs .tab:hover { color: var(--fg); background: rgba(255, 255, 255, 0.04); }
 .props-head { padding: 7px 10px 4px !important; font-size: 9.5px !important; letter-spacing: 0.09em !important; }
 .sec { gap: 5px !important; padding: 7px 10px 9px !important; }
 .sec h3 { font-size: 9.5px !important; margin: 2px 0 0 !important; }
 .field { gap: 2px !important; }
 .field > span { font-size: 10.5px !important; }
-.pad { padding: 7px 9px !important; }
+.pad { padding: 7px 8px !important; }
+.libtools { padding: 7px 8px 4px !important; gap: 4px !important; }
+.libmore { display: grid !important; grid-template-columns: repeat(3, 1fr); gap: 4px !important; padding: 0 8px 6px !important; }
+.libmore .btn { font-size: 10px !important; padding: 0 4px !important; height: 22px !important; overflow: hidden; text-overflow: ellipsis; }
+
+/* Visual Modern Component Cards in Left Panel (Pages, Pictures, Borders, Magic, Symbols) */
 .pages { gap: 6px !important; padding: 8px !important; }
-.grid { gap: 4px !important; padding: 4px 8px !important; }
+.page-btn {
+  background: var(--panel-2) !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 4px !important;
+  padding: 6px !important;
+  transition: border-color 0.12s, transform 0.12s;
+}
+.page-btn:hover { border-color: var(--accent) !important; transform: translateY(-1px); }
+.page-btn[aria-current="true"] { border-color: var(--accent) !important; box-shadow: 0 0 0 1px var(--accent) inset; background: var(--accent-soft) !important; }
+.page-btn img { border-radius: 2px; max-height: 124px !important; }
+.page-btn span { font-size: 10.5px !important; letter-spacing: 0.02em; color: var(--fg); }
+
+.grid { gap: 5px !important; padding: 5px 8px !important; }
+.grid button {
+  background: #f4f4f6 !important;
+  border: 1px solid var(--line) !important;
+  border-radius: 4px !important;
+  padding: 4px !important;
+  transition: transform 0.1s, border-color 0.1s, box-shadow 0.1s;
+}
+.grid button:hover {
+  outline: none !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 0 0 1.5px var(--accent);
+  transform: translateY(-1px);
+}
+.grid.borders { grid-template-columns: repeat(2, 1fr) !important; gap: 6px !important; }
+.grid.borders button { padding: 5px 4px 4px !important; }
+.grid.borders button span { font-size: 10px !important; font-weight: 600; color: #222 !important; }
+.grid.ding button { background: var(--panel-2) !important; color: var(--fg) !important; font-size: 18px !important; }
+.grid.ding button:hover { background: var(--accent-soft) !important; color: var(--accent) !important; }
+.magic-prev { margin: 8px !important; border-radius: 4px !important; border: 1px solid var(--line) !important; }
 
 /* Slim 22px Statusbar */
 .statusbar {
