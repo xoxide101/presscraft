@@ -27,6 +27,7 @@
     banner: { name: 'Banner', icon: 'banner', group: 'Promote' },
     newsletter: { name: 'Newsletter', icon: 'news', group: 'Promote' },
     broadsheet: { name: 'Folding Newspaper (4-Pane)', icon: 'news', group: 'Promote' },
+    magazine: { name: 'Magazine', icon: 'news', group: 'Promote' },
     stationery: { name: 'Stationery set', icon: 'stationery', group: 'Business' },
     letterhead: { name: 'Letterhead', icon: 'letter', group: 'Business' },
     businesscard: { name: 'Business cards', icon: 'bcard', group: 'Business' },
@@ -329,6 +330,16 @@
         // 4-pane folding newspaper signature (Tabloid 11x17 -> 4x 8.5x11 panes; Broadsheet 17x22 -> 4x 11x17 panes)
         const paneW = ph / 2, paneH = pw;
         return named(['Pane 1 · Front Page', 'Pane 2 · Inside Left', 'Pane 3 · Inside Right', 'Pane 4 · Back Page'], paneW, paneH);
+      }
+      case 'magazine': {
+        const n = Math.max(4, Math.ceil((d.pages || 4) / 4) * 4);
+        const names = Array.from({ length: n }, (_, i) => (
+          i === 0 ? 'Cover (p.1)'
+            : i === 1 ? 'Inside Front / TOC (p.2)'
+            : i === n - 1 ? `Back Cover (p.${n})`
+            : `Feature Page ${i + 1}`
+        ));
+        return named(names, pw, ph);
       }
       case 'calendar': return [{ name: 'Calendar', w: page[0], h: page[1] }];
       case 'letterhead': return [{ name: 'Letterhead', w: pw, h: ph }];

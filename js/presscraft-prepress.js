@@ -1,0 +1,490 @@
+/* PressCraft Commercial Prepress Engine (js/presscraft-prepress.js)
+ * Authentic commercial print production features:
+ * - Color Output Modes: Full Color (Composite), B&W / Grayscale (K-Only),
+ *   4-Color CMYK Separations (Tinted Process Plates & Pressroom Film Density Plates)
+ * - Commercial Edge Marks & Separation Tests around ALL 4 edges:
+ *   Crop & Bleed marks, 4-edge Registration targets (all plates),
+ *   CMYK Progressive Color Control Bar + Overprint Traps + 25/50/75/100% Tint Ramps,
+ *   11-Step Grayscale Densitometer Wedge (B&W + Color gray balance),
+ *   Star Target / Slur & Resolution Bars, and Press Slug metadata
+ * - Live Interactive CMYK / B&W Separations Inspector with real-time TAC% ink coverage */
+(function () {
+  'use strict';
+
+  const COLOR_MODES = [
+    ['color', 'Full Color (Composite CMYK / RGB)'],
+    ['bw', 'Black & White / Grayscale (K-Only Plate)'],
+    ['cmyk-tinted', '4-Color CMYK Separations (Tinted Process Plates: C, M, Y, K)'],
+    ['cmyk-film', '4-Color CMYK Separations (Press Film K-Density: C, M, Y, K)'],
+  ];
+
+  const PLATES = [
+    { key: 'c', name: 'CYAN PLATE (C)', short: 'C', angle: '15°', ink: [0, 174, 239], hex: '#00aeef' },
+    { key: 'm', name: 'MAGENTA PLATE (M)', short: 'M', angle: '75°', ink: [236, 0, 140], hex: '#ec008c' },
+    { key: 'y', name: 'YELLOW PLATE (Y)', short: 'Y', angle: '0°', ink: [255, 242, 0], hex: '#fff200' },
+    { key: 'k', name: 'BLACK / KEY PLATE (K)', short: 'K', angle: '45°', ink: [17, 17, 17], hex: '#111111' },
+  ];
+
+  const MARGIN_MM = 14; // commercial prepress slug & marks margin around all 4 edges
+
+  // Standard RGB [0..255] -> CMYK [0..1] with UCR/GCR neutral black generation
+  function rgbToCmyk(r, g, b) {
+    const rn = r / 255, gn = g / 255, bn = b / 255;
+    const k = 1 - Math.max(rn, gn, bn);
+    if (k >= 0.999) return [0, 0, 0, 1];
+    const inv = 1 / (1 - k);
+    return [(1 - rn - k) * inv, (1 - gn - k) * inv, (1 - bn - k) * inv, k];
+  }
+
+  // Draw Registration Target (crosshair + circle) at (cx, cy) with radius r
+  function drawRegTarget(ctx, cx, cy, r, lw) {
+    ctx.save();
+    ctx.strokeStyle = '#000000';
+    ctx.fillStyle = '#000000';
+    ctx.lineWidth = lw;
+    ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.45, 0, Math.PI * 2); ctx.stroke();
+    ctx.beginPath();
+    ctx.moveTo(cx - r * 1.55, cy); ctx.lineTo(cx + r * 1.55, cy);
+    ctx.moveTo(cx, cy - r * 1.55); ctx.lineTo(cx, cy + r * 1.55);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // Draw Star Target (slur / dot-gain radial test) at (cx, cy)
+  function drawStarTarget(ctx, cx, cy, r) {
+    ctx.save();
+    ctx.fillStyle = '#000000';
+    const wedges = 18;
+    for (let i = 0; i < wedges; i++) {
+      const a0 = (i * 2 * Math.PI) / wedges;
+      const a1 = a0 + Math.PI / wedges;
+      ctx.beginPath();
+      ctx.moveTo(cx, cy);
+      ctx.arc(cx, cy, r, a0, a1);
+      ctx.closePath();
+      ctx.fill();
+    }
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.arc(cx, cy, r * 0.16, 0, Math.PI * 2); ctx.fill();
+    ctx.restore();
+  }
+
+  // Draw color calibration strips BEFORE separation so C/M/Y/K swatches separate authentically per plate!
+  function drawColorCalibrationStrips(ctx, W, H, m, k, isBW) {
+    ctx.save();
+    const trimW = W - 2 * m, trimH = H - 2 * m;
+    const patchH = Math.max(4, 4.6 * k);
+    const barY = Math.max(2, (m - patchH) * 0.45);
+    const lw = Math.max(0.7, 0.18 * k);
+
+    // 1. TOP EDGE: CMYK Progressive Color Control Bar + Overprint Traps + Tint Ramps (25/50/75/100%)
+    const swatches = isBW
+      ? [
+          ['K100', '#000000'], ['K90', '#1a1a1a'], ['K80', '#333333'], ['K70', '#4d4d4d'],
+          ['K60', '#666666'], ['K50', '#808080'], ['K40', '#999999'], ['K30', '#b3b3b3'],
+          ['K20', '#cccccc'], ['K10', '#e6e6e6'], ['K5', '#f2f2f2'], ['0%', '#ffffff'],
+        ]
+      : [
+          ['C100', '#00aeef'], ['C75', '#40c2f3'], ['C50', '#80d6f7'], ['C25', '#bfeafb'],
+          ['M100', '#ec008c'], ['M75', '#f140a9'], ['M50', '#f580c5'], ['M25', '#fabfe2'],
+          ['Y100', '#fff200'], ['Y75', '#fff540'], ['Y50', '#fff880'], ['Y25', '#fffcbf'],
+          ['K100', '#000000'], ['K75', '#404040'], ['K50', '#808080'], ['K25', '#bfbfbf'],
+          ['R(MY)', '#ed1c24'], ['G(CY)', '#00a651'], ['B(CM)', '#2e3192'], ['3C', '#231f20'],
+        ];
+    const barW = Math.min(trimW * 0.72, swatches.length * 6.5 * k);
+    const barX = m + (trimW - barW) / 2;
+    const swW = barW / swatches.length;
+    ctx.strokeStyle = '#64748b';
+    ctx.lineWidth = lw;
+    swatches.forEach(([, col], idx) => {
+      const sx = barX + idx * swW;
+      ctx.fillStyle = col;
+      ctx.fillRect(sx, barY, swW, patchH);
+      ctx.strokeRect(sx, barY, swW, patchH);
+    });
+
+    // 2. RIGHT EDGE: 11-Step Grayscale Densitometer Step Wedge (0% -> 100% K)
+    const wedgeW = Math.max(4, 4.6 * k);
+    const wedgeX = W - m + (m - wedgeW) * 0.55;
+    const steps = 11;
+    const wedgeH = Math.min(trimH * 0.58, steps * 7.5 * k);
+    const wedgeY = m + (trimH - wedgeH) / 2;
+    const stepH = wedgeH / steps;
+    for (let i = 0; i < steps; i++) {
+      const v = Math.round(255 * (1 - i / (steps - 1)));
+      ctx.fillStyle = `rgb(${v},${v},${v})`;
+      ctx.fillRect(wedgeX, wedgeY + i * stepH, wedgeW, stepH);
+      ctx.strokeRect(wedgeX, wedgeY + i * stepH, wedgeW, stepH);
+    }
+
+    // 3. LEFT EDGE: Gray Balance Pair (CMY neutral vs 50%K) + Resolution Line-Pairs + Star Target
+    const leftCx = m * 0.5;
+    const patchS = Math.max(4, 4.6 * k);
+    const balY = m + trimH * 0.25;
+    // 50C 40M 40Y neutral gray balance patch vs 50K reference
+    ctx.fillStyle = isBW ? '#808080' : '#7f8080';
+    ctx.fillRect(leftCx - patchS / 2, balY, patchS, patchS);
+    ctx.strokeRect(leftCx - patchS / 2, balY, patchS, patchS);
+    ctx.fillStyle = '#808080';
+    ctx.fillRect(leftCx - patchS / 2, balY + patchS, patchS, patchS);
+    ctx.strokeRect(leftCx - patchS / 2, balY + patchS, patchS, patchS);
+
+    // Line-pair slur/resolution bars (horizontal & vertical)
+    const resY = m + trimH * 0.68;
+    const barLen = patchS;
+    const pitch = Math.max(1.2, 0.65 * k);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = Math.max(0.6, 0.25 * k);
+    for (let i = 0; i < 6; i++) {
+      const yy = resY + i * pitch;
+      ctx.beginPath(); ctx.moveTo(leftCx - barLen / 2, yy); ctx.lineTo(leftCx + barLen / 2, yy); ctx.stroke();
+      const xx = leftCx - barLen / 2 + i * pitch;
+      ctx.beginPath(); ctx.moveTo(xx, resY + barLen + 2 * k); ctx.lineTo(xx, resY + barLen * 2 + 2 * k); ctx.stroke();
+    }
+    ctx.restore();
+  }
+
+  // Draw Registration Marks, Crop/Bleed Marks, Star Target & Slug AFTER separation so they appear on ALL plates!
+  function drawRegistrationAndSlug(ctx, W, H, m, k, slugText) {
+    ctx.save();
+    const trimW = W - 2 * m, trimH = H - 2 * m;
+    const lw = Math.max(0.8, 0.22 * k);
+    ctx.strokeStyle = '#000000';
+    ctx.lineWidth = lw;
+
+    // 4-Corner Crop Marks + Outer Bleed Marks
+    const gap = 2.5 * k, len = 7.5 * k, bleed = 3 * k;
+    const corners = [
+      [m, m, -1, -1],
+      [W - m, m, 1, -1],
+      [m, H - m, -1, 1],
+      [W - m, H - m, 1, 1],
+    ];
+    corners.forEach(([cx, cy, sx, sy]) => {
+      // Trim crop lines
+      ctx.beginPath();
+      ctx.moveTo(cx + sx * gap, cy); ctx.lineTo(cx + sx * (gap + len), cy);
+      ctx.moveTo(cx, cy + sy * gap); ctx.lineTo(cx, cy + sy * (gap + len));
+      ctx.stroke();
+      // Bleed ticks (3mm outside trim)
+      ctx.beginPath();
+      ctx.moveTo(cx + sx * bleed, cy + sy * (gap + 1.5 * k)); ctx.lineTo(cx + sx * bleed, cy + sy * (gap + len * 0.7));
+      ctx.moveTo(cx + sx * (gap + 1.5 * k), cy + sy * bleed); ctx.lineTo(cx + sx * (gap + len * 0.7), cy + sy * bleed);
+      ctx.stroke();
+    });
+
+    // 4-Edge Registration Targets (Top, Bottom, Left, Right)
+    const regR = Math.max(3, 2.6 * k);
+    drawRegTarget(ctx, m + trimW * 0.08, m * 0.5, regR, lw);
+    drawRegTarget(ctx, W - m - trimW * 0.08, m * 0.5, regR, lw);
+    drawRegTarget(ctx, m * 0.5, H / 2, regR, lw);
+    drawRegTarget(ctx, W - m * 0.5, H / 2, regR, lw);
+    drawRegTarget(ctx, m + trimW * 0.08, H - m * 0.5, regR, lw);
+    drawRegTarget(ctx, W - m - trimW * 0.08, H - m * 0.5, regR, lw);
+
+    // Star Target (slur / doubling check) on top-left & bottom-right slug
+    drawStarTarget(ctx, m * 0.5, m + trimH * 0.14, Math.max(3, 2.4 * k));
+    drawStarTarget(ctx, W - m * 0.5, H - m - trimH * 0.14, Math.max(3, 2.4 * k));
+
+    // Bottom Edge Press Slug Info
+    const fs = Math.max(7, Math.min(13, 2.8 * k));
+    ctx.fillStyle = '#000000';
+    ctx.font = `600 ${fs}px "Segoe UI", Arial, sans-serif`;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(slugText, W / 2, H - m * 0.5);
+    ctx.restore();
+  }
+
+  // Wrap a sheet canvas in a prepress frame with optional color calibration bars
+  function wrapWithMarksBase(srcCanvas, wMm, hMm, isBW) {
+    const k = srcCanvas.width / Math.max(1, wMm); // pixels per mm
+    const m = Math.round(MARGIN_MM * k);
+    const c = document.createElement('canvas');
+    c.width = srcCanvas.width + 2 * m;
+    c.height = srcCanvas.height + 2 * m;
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, c.width, c.height);
+    ctx.drawImage(srcCanvas, m, m);
+    drawColorCalibrationStrips(ctx, c.width, c.height, m, k, isBW);
+    return { canvas: c, w: wMm + 2 * MARGIN_MM, h: hMm + 2 * MARGIN_MM, m, k };
+  }
+
+  // Convert a canvas to Grayscale (B&W K-Only)
+  function toGrayscaleCanvas(src) {
+    const c = document.createElement('canvas');
+    c.width = src.width; c.height = src.height;
+    const ctx = c.getContext('2d', { willReadFrequently: true });
+    ctx.drawImage(src, 0, 0);
+    const img = ctx.getImageData(0, 0, c.width, c.height), d = img.data;
+    for (let i = 0; i < d.length; i += 4) {
+      const lum = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+      d[i] = d[i + 1] = d[i + 2] = lum;
+    }
+    ctx.putImageData(img, 0, 0);
+    return c;
+  }
+
+  // Separate a composite canvas into 4 CMYK plate canvases (tinted or film K-density)
+  function separateCMYK(src, tinted) {
+    const w = src.width, h = src.height;
+    const sCtx = src.getContext('2d', { willReadFrequently: true });
+    const srcData = sCtx.getImageData(0, 0, w, h).data;
+    return PLATES.map((plate, pIdx) => {
+      const c = document.createElement('canvas');
+      c.width = w; c.height = h;
+      const ctx = c.getContext('2d');
+      const out = ctx.createImageData(w, h), od = out.data;
+      const [ir, ig, ib] = plate.ink;
+      for (let i = 0; i < srcData.length; i += 4) {
+        const cmyk = rgbToCmyk(srcData[i], srcData[i + 1], srcData[i + 2]);
+        const v = cmyk[pIdx]; // 0 = white/paper, 1 = 100% plate ink
+        if (tinted) {
+          od[i] = Math.round(255 - v * (255 - ir));
+          od[i + 1] = Math.round(255 - v * (255 - ig));
+          od[i + 2] = Math.round(255 - v * (255 - ib));
+        } else {
+          const g = Math.round(255 * (1 - v));
+          od[i] = od[i + 1] = od[i + 2] = g;
+        }
+        od[i + 3] = 255;
+      }
+      ctx.putImageData(out, 0, 0);
+      return { plate, canvas: c };
+    });
+  }
+
+  // Main pipeline hook called by output.js on every rendered sheet
+  function processSheets(renderedSheets, doc) {
+    const pr = (doc && doc.print) || {};
+    const mode = pr.colorMode || 'color';
+    const marks = !!pr.pressMarks;
+    if (mode === 'color' && !marks) return renderedSheets;
+
+    const jobName = (doc && doc.name) || 'PressCraft';
+    const dpi = pr.dpi || 300;
+    const stamp = new Date().toLocaleDateString();
+    const out = [];
+
+    renderedSheets.forEach((sh, idx) => {
+      const sheetNum = idx + 1;
+      const baseW = sh.w, baseH = sh.h;
+      const dimLabel = `${(baseW / 25.4).toFixed(2)}×${(baseH / 25.4).toFixed(2)}in (${baseW.toFixed(0)}×${baseH.toFixed(0)}mm)`;
+      const isBW = mode === 'bw';
+
+      const framed = marks ? wrapWithMarksBase(sh.canvas, baseW, baseH, isBW) : { canvas: sh.canvas, w: baseW, h: baseH, m: 0, k: sh.canvas.width / Math.max(1, baseW) };
+
+      if (mode === 'color') {
+        if (marks) {
+          const ctx = framed.canvas.getContext('2d');
+          drawRegistrationAndSlug(ctx, framed.canvas.width, framed.canvas.height, framed.m, framed.k,
+            `${jobName} · Sheet ${sheetNum} · COMPOSITE COLOR (CMYK) · ${dimLabel} · ${dpi} DPI · ${stamp}`);
+        }
+        out.push({ canvas: framed.canvas, w: framed.w, h: framed.h, label: sh.label || `Sheet ${sheetNum} (Color)` });
+      } else if (mode === 'bw') {
+        const bwC = toGrayscaleCanvas(framed.canvas);
+        if (marks) {
+          const ctx = bwC.getContext('2d');
+          drawRegistrationAndSlug(ctx, bwC.width, bwC.height, framed.m, framed.k,
+            `${jobName} · Sheet ${sheetNum} · B&W GRAYSCALE (K-ONLY) · ${dimLabel} · ${dpi} DPI · ${stamp}`);
+        }
+        out.push({ canvas: bwC, w: framed.w, h: framed.h, label: `Sheet ${sheetNum} · B&W (K-Only)` });
+      } else {
+        const tinted = mode === 'cmyk-tinted';
+        const plates = separateCMYK(framed.canvas, tinted);
+        plates.forEach(({ plate, canvas }) => {
+          const ctx = canvas.getContext('2d');
+          if (marks) {
+            drawRegistrationAndSlug(ctx, canvas.width, canvas.height, framed.m, framed.k,
+              `${jobName} · Sheet ${sheetNum} · ${plate.name} · Screen ${plate.angle} · ${dimLabel} · ${dpi} DPI · ${stamp}`);
+          } else {
+            // Subtle plate badge in top-left corner when marks are off
+            const fs = Math.max(9, Math.round(canvas.width * 0.014));
+            ctx.save();
+            ctx.fillStyle = 'rgba(255,255,255,0.88)';
+            ctx.fillRect(6, 6, fs * 13, fs * 1.6);
+            ctx.fillStyle = tinted ? plate.hex : '#111111';
+            ctx.font = `700 ${fs}px "Segoe UI", Arial, sans-serif`;
+            ctx.fillText(`${plate.name} · ${plate.angle}`, 10, 6 + fs * 1.15);
+            ctx.restore();
+          }
+          out.push({
+            canvas,
+            w: framed.w,
+            h: framed.h,
+            label: `Sheet ${sheetNum} · ${plate.name} (${plate.angle})`,
+          });
+        });
+      }
+    });
+    return out;
+  }
+
+  /* --- Live Interactive CMYK & B&W Separations Proof Inspector --- */
+  function openSeparationsInspector() {
+    const old = document.getElementById('pc-sep-ov');
+    if (old) old.remove();
+    const srcCanvas = document.getElementById('c');
+    if (!srcCanvas || !window.PC || !window.PC.doc) return;
+
+    const ov = document.createElement('div');
+    ov.id = 'pc-sep-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:2147483030;background:rgba(15,23,42,0.84);display:flex;flex-direction:column;align-items:center;justify-content:center;padding:18px;font:12px/1.4 "Segoe UI",system-ui,sans-serif;color:#f1f5f9';
+
+    const card = document.createElement('div');
+    card.style.cssText = 'background:#1e293b;border:1px solid #334155;border-radius:8px;box-shadow:0 24px 64px rgba(0,0,0,0.55);width:min(1040px,96vw);max-height:92vh;display:flex;flex-direction:column;overflow:hidden';
+
+    const head = document.createElement('div');
+    head.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#0f172a;border-bottom:1px solid #334155';
+    head.innerHTML = '<div><strong style="font-size:13.5px;color:#fff">Prepress Separations & Color Control Proof</strong><span style="margin-left:10px;color:#94a3b8;font-size:11px">4-Color CMYK Plates · B&amp;W K-Only · Edge Calibration &amp; TAC%</span></div>';
+    const closeBtn = document.createElement('button');
+    closeBtn.type = 'button'; closeBtn.className = 'pc-pro-btn'; closeBtn.style.cssText = 'color:#f1f5f9;background:#1e293b;border-color:#475569'; closeBtn.textContent = 'Close ✕';
+    closeBtn.onclick = () => ov.remove();
+    head.appendChild(closeBtn);
+
+    const body = document.createElement('div');
+    body.style.cssText = 'display:grid;grid-template-columns:1fr 270px;min-height:420px;flex:1;overflow:hidden';
+
+    const stage = document.createElement('div');
+    stage.style.cssText = 'background:#0b1120;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto';
+    const previewCanvas = document.createElement('canvas');
+    previewCanvas.style.cssText = 'max-width:100%;max-height:72vh;box-shadow:0 12px 36px rgba(0,0,0,0.6);background:#fff';
+    stage.appendChild(previewCanvas);
+
+    const side = document.createElement('div');
+    side.style.cssText = 'background:#1e293b;border-left:1px solid #334155;padding:12px;display:flex;flex-direction:column;gap:10px;overflow:auto';
+
+    // Capture current page at crisp preview scale
+    const p = window.PC.doc.panels[window.PC.cur] || { w: 215.9, h: 279.4 };
+    const baseSnap = document.createElement('canvas');
+    const scale = Math.min(1, 680 / Math.max(srcCanvas.width, srcCanvas.height, 1));
+    baseSnap.width = Math.max(120, Math.round(srcCanvas.width * scale));
+    baseSnap.height = Math.max(120, Math.round(srcCanvas.height * scale));
+    baseSnap.getContext('2d').drawImage(srcCanvas, 0, 0, baseSnap.width, baseSnap.height);
+
+    const state = { c: true, m: true, y: true, k: true, bw: false, film: false, marks: true };
+
+    // Calculate live channel ink coverage & Peak TAC%
+    const sData = baseSnap.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, baseSnap.width, baseSnap.height).data;
+    let sumC = 0, sumM = 0, sumY = 0, sumK = 0, peakTac = 0, nPx = sData.length / 4;
+    for (let i = 0; i < sData.length; i += 4) {
+      const [cc, mm, yy, kk] = rgbToCmyk(sData[i], sData[i + 1], sData[i + 2]);
+      sumC += cc; sumM += mm; sumY += yy; sumK += kk;
+      const tac = (cc + mm + yy + kk) * 100;
+      if (tac > peakTac) peakTac = tac;
+    }
+    const avg = (v) => ((v / Math.max(1, nPx)) * 100).toFixed(1) + '%';
+
+    function renderProof() {
+      const framed = state.marks ? wrapWithMarksBase(baseSnap, p.w, p.h, state.bw) : { canvas: baseSnap, m: 0, k: baseSnap.width / Math.max(1, p.w) };
+      const w = framed.canvas.width, h = framed.canvas.height;
+      previewCanvas.width = w; previewCanvas.height = h;
+      const pCtx = previewCanvas.getContext('2d');
+
+      if (state.bw) {
+        const bwC = toGrayscaleCanvas(framed.canvas);
+        pCtx.drawImage(bwC, 0, 0);
+      } else {
+        const fd = framed.canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
+        const out = pCtx.createImageData(w, h), od = out.data;
+        const activeCount = (state.c ? 1 : 0) + (state.m ? 1 : 0) + (state.y ? 1 : 0) + (state.k ? 1 : 0);
+        for (let i = 0; i < fd.length; i += 4) {
+          const [cc, mm, yy, kk] = rgbToCmyk(fd[i], fd[i + 1], fd[i + 2]);
+          const C = state.c ? cc : 0, M = state.m ? mm : 0, Y = state.y ? yy : 0, K = state.k ? kk : 0;
+          if (state.film && activeCount === 1) {
+            const v = C || M || Y || K;
+            const g = Math.round(255 * (1 - v));
+            od[i] = od[i + 1] = od[i + 2] = g;
+          } else {
+            od[i] = Math.round(255 * (1 - C) * (1 - K));
+            od[i + 1] = Math.round(255 * (1 - M) * (1 - K));
+            od[i + 2] = Math.round(255 * (1 - Y) * (1 - K));
+          }
+          od[i + 3] = 255;
+        }
+        pCtx.putImageData(out, 0, 0);
+      }
+      if (state.marks) {
+        const activeList = state.bw ? 'B&W (K-ONLY)' : PLATES.filter((pl) => state[pl.key]).map((pl) => pl.short).join('+') || 'NONE';
+        drawRegistrationAndSlug(pCtx, w, h, framed.m, framed.k,
+          `${window.PC.doc.name || 'PressCraft'} · LIVE PROOF: ${activeList} · ${(p.w / 25.4).toFixed(2)}×${(p.h / 25.4).toFixed(2)}in`);
+      }
+    }
+
+    const plateBox = document.createElement('div');
+    plateBox.style.cssText = 'display:grid;gap:6px;background:#0f172a;padding:9px;border-radius:6px;border:1px solid #334155';
+    plateBox.innerHTML = '<div style="font-weight:700;font-size:11px;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em">Process Plates (CMYK)</div>';
+
+    const avgs = { c: avg(sumC), m: avg(sumM), y: avg(sumY), k: avg(sumK) };
+    const plateChecks = {};
+    PLATES.forEach((pl) => {
+      const row = document.createElement('label');
+      row.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px';
+      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
+      plateChecks[pl.key] = cb;
+      cb.onchange = () => { state.bw = false; bwCb.checked = false; state[pl.key] = cb.checked; renderProof(); };
+      const sw = document.createElement('span');
+      sw.style.cssText = `width:12px;height:12px;border-radius:2px;background:${pl.hex};border:1px solid rgba(255,255,255,0.35);display:inline-block`;
+      const tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = `${pl.short} · ${pl.angle}`;
+      const pc = document.createElement('span'); pc.style.cssText = 'color:#94a3b8;font-variant-numeric:tabular-nums'; pc.textContent = avgs[pl.key];
+      const solo = document.createElement('button'); solo.type = 'button'; solo.className = 'pc-pro-btn'; solo.style.cssText = 'padding:1px 7px;font-size:10px;color:#f1f5f9;background:#1e293b;border-color:#475569'; solo.textContent = 'Solo';
+      solo.onclick = (e) => {
+        e.preventDefault(); state.bw = false; bwCb.checked = false;
+        PLATES.forEach((x) => { state[x.key] = x.key === pl.key; plateChecks[x.key].checked = state[x.key]; });
+        renderProof();
+      };
+      row.append(cb, sw, tx, pc, solo);
+      plateBox.appendChild(row);
+    });
+
+    const bAll = document.createElement('button'); bAll.type = 'button'; bAll.className = 'pc-pro-btn'; bAll.style.cssText = 'justify-content:center;color:#f1f5f9;background:#1e293b;border-color:#475569'; bAll.textContent = 'All 4 Plates (Composite CMYK)';
+    bAll.onclick = () => { state.bw = false; bwCb.checked = false; PLATES.forEach((x) => { state[x.key] = true; plateChecks[x.key].checked = true; }); renderProof(); };
+    plateBox.appendChild(bAll);
+
+    const optBox = document.createElement('div');
+    optBox.style.cssText = 'display:grid;gap:7px;background:#0f172a;padding:9px;border-radius:6px;border:1px solid #334155';
+    const mkChk = (lbl, init, fn) => {
+      const l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px';
+      const c = document.createElement('input'); c.type = 'checkbox'; c.checked = init; c.onchange = () => fn(c.checked);
+      l.append(c, document.createTextNode(lbl)); return { l, c };
+    };
+    const { l: bwL, c: bwCb } = mkChk('B&W / Grayscale (K-Only Proof)', false, (v) => { state.bw = v; renderProof(); });
+    const { l: filmL } = mkChk('Press Film Density (on Solo plate)', false, (v) => { state.film = v; renderProof(); });
+    const { l: marksL } = mkChk('Edge Marks, Color Bars & Step Wedge', true, (v) => { state.marks = v; renderProof(); });
+    optBox.append(bwL, filmL, marksL);
+
+    const tacBox = document.createElement('div');
+    tacBox.style.cssText = 'background:#0f172a;padding:9px;border-radius:6px;border:1px solid #334155;font-size:11.5px';
+    const tacWarn = peakTac > 300;
+    tacBox.innerHTML = `<div style="font-weight:700;color:${tacWarn ? '#fbbf24' : '#34d399'}">Peak Total Ink (TAC): ${peakTac.toFixed(0)}%</div>`
+      + `<div style="color:#94a3b8;margin-top:3px">${tacWarn ? 'Exceeds 300% coated offset limit — consider reducing rich blacks.' : 'Within 300% commercial offset print limit.'}</div>`;
+
+    const bPrint = document.createElement('button');
+    bPrint.type = 'button'; bPrint.className = 'pc-pro-btn pri'; bPrint.style.cssText = 'justify-content:center;padding:7px 10px';
+    bPrint.textContent = 'Export / Print Separations…';
+    bPrint.onclick = () => {
+      window.PC.doc.print = window.PC.doc.print || { dpi: 300, media: 'plain' };
+      window.PC.doc.print.pressMarks = state.marks;
+      window.PC.doc.print.colorMode = state.bw ? 'bw' : (state.film ? 'cmyk-film' : 'cmyk-tinted');
+      ov.remove();
+      if (window.PC.openPrint) window.PC.openPrint();
+    };
+
+    side.append(plateBox, optBox, tacBox, bPrint);
+    body.append(stage, side);
+    card.append(head, body);
+    ov.appendChild(card);
+    ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+    renderProof();
+  }
+
+  window.PressCraftPrepress = {
+    COLOR_MODES,
+    PLATES,
+    processSheets,
+    openSeparationsInspector,
+  };
+})();

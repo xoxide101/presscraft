@@ -1313,6 +1313,7 @@
     flyer: 'Events and offers, with tear-off tabs', sign: 'Yard sales, parties, notices and posters', brochure: 'Tri-fold or bi-fold, printed on both sides',
     banner: 'Long messages printed across several pages', newsletter: 'A newspaper with columns, headlines and pictures',
     broadsheet: '4-pane folding Tabloid (11×17) or Broadsheet (17×22) newspaper signature',
+    magazine: 'Saddle-stitched multi-page magazine with cover, TOC, feature spread, and back cover',
     stationery: 'Matching letterhead, envelope and business cards', letterhead: 'Your own writing paper with your name on top',
     businesscard: 'Ten to a sheet, front and back', forms: 'Invoices, receipts, order forms, fax covers and memos', certificate: 'Awards and thank-you certificates',
     calendar: 'A month with pictures and notes on the days',
@@ -1341,11 +1342,12 @@
     if (kind === 'forms') body += `<label class="field"><span>Which form</span><select class="input" name="form">${PC.FORMS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>`;
     if (kind === 'banner') body += `<label class="field"><span>Length</span><select class="input" name="pages">${[2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n} pages</option>`).join('')}</select></label>`;
     if (kind === 'newsletter') body += `<label class="field"><span>Pages</span><select class="input" name="pages">${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join('')}</select></label>`;
+    if (kind === 'magazine') body += `<label class="field"><span>Signature Pages (Saddle-Stitch)</span><select class="input" name="pages">${[4, 8, 12].map((n) => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n} pages (${n / 2} duplex spreads)</option>`).join('')}</select></label>`;
     if (kind === 'calendar') body += `<div class="row"><label class="field"><span>Month</span><select class="input" name="month">${Array.from({ length: 12 }, (_, i) => `<option value="${i}" ${i === now.getMonth() ? 'selected' : ''}>${new Date(2024, i, 1).toLocaleDateString(undefined, { month: 'long' })}</option>`).join('')}</select></label><label class="field"><span>Year</span><input class="input" type="number" name="year" value="${now.getFullYear()}"></label></div>`;
     if (kind === 'broadsheet') {
       body += `<div class="field"><span>Folding Newspaper Sheet Size (4 Panes)</span>${choice('paper', [['Tabloid', 'Tabloid Fold (11 × 17 in)', '4 panes · 8.5 × 11 in each'], ['Broadsheet', 'Broadsheet Fold (17 × 22 in)', '4 panes · 11 × 17 in each']], 'Tabloid')}</div>`;
     } else if (kind !== 'labels' && kind !== 'postcard') {
-      const papers = ['newsletter', 'flyer', 'sign', 'brochure', 'letterhead', 'forms', 'certificate', 'calendar'].includes(kind)
+      const papers = ['newsletter', 'magazine', 'flyer', 'sign', 'brochure', 'letterhead', 'forms', 'certificate', 'calendar'].includes(kind)
         ? [['Letter', 'Letter', '8.5 × 11 in'], ['Legal', 'Legal', '8.5 × 14 in'], ['Tabloid', 'Tabloid', '11 × 17 in'], ['A4', 'A4', '210 × 297 mm']]
         : [['Letter', 'Letter', '8.5 × 11 in'], ['A4', 'A4', '210 × 297 mm']];
       body += `<div class="field"><span>Paper</span>${choice('paper', papers, (navigator.language || '').startsWith('en-US') ? 'Letter' : 'A4')}</div>`;
@@ -1619,6 +1621,55 @@
         ins.article(PC.SAMPLE[1], { at: [12.7, 196], w: p.w - 25.4, h: p.h - 196 - 14, cols: 2 });
         await ins.clip('book', { size: 0.12, at: { x: px(p.w - 34), y: px(222) } });
         PC.flow(canvas, PC.cur);
+      });
+    } else if (kind === 'magazine') {
+      const month = new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+      const biz = window.PressCraftPublisher ? window.PressCraftPublisher.getProfile() : { org: 'Northstar Publishing Co.', phone: '(555) 014-8920', web: 'www.northstarpub.local' };
+      const sc = window.PressCraftPublisher ? window.PressCraftPublisher.getScheme() : { accent: '#077568', accent2: '#0f172a', soft: '#e6f4f1', ink: '#1e293b' };
+      // Page 1: Glossy Editorial Cover
+      await on(0, async (p) => {
+        p.bg = '#f8fafc'; canvas.backgroundColor = p.bg;
+        canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: 48, fill: sc.accent2, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+        put(fit({ text: 'NORTHSTAR', font: 'Playfair Display', size: 68, fill: '#ffffff', effect: 'solid', bold: true }, p, 0.88), p.w / 2, 23);
+        canvas.add(new fabric.IText(`QUARTERLY MAGAZINE  ·  ${month.toUpperCase()}  ·  ISSUE 14  ·  $8.95`, { fontFamily: fam('Oswald'), fontSize: ptPx(9.5), fill: '#5eead4', left: px(14), top: px(40), kind: 'text', wrap: false }));
+        // Hero feature visual frame
+        canvas.add(PC.buildShape({ type: 'rect', w: p.w - 28, h: p.h * 0.44, fill: sc.soft, stroke: sc.accent, sw: 0.8 }).set({ left: px(14), top: px(56) }));
+        await ins.clip('mountain', { size: 0.46, at: { x: px(p.w * 0.5), y: px(56 + p.h * 0.22) } });
+        // Cover lines
+        const cl1 = T({ text: 'THE NEW CRAFT\nOF PRINT DESIGN', font: 'Oswald', size: 32, fill: sc.accent2, effect: 'solid', bold: true, align: 'left' });
+        cl1.set({ left: px(14), top: px(56 + p.h * 0.47) }); canvas.add(cl1);
+        canvas.add(new fabric.IText('Inside 4-Color CMYK Press Workflows, Typesetter H&J,\nand Modern Studio Publishing Systems', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(11), fill: '#334155', left: px(14), top: px(56 + p.h * 0.62), lineHeight: 1.35, kind: 'text', wrap: false }));
+        canvas.add(PC.buildShape({ type: 'rect', w: 58, h: 24, fill: sc.accent, stroke: null, sw: 0 }).set({ left: px(p.w - 72), top: px(p.h - 36) }));
+        canvas.add(new fabric.IText('SPECIAL ISSUE\nCMYK + B&W\nPREPRESS GUIDE', { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), fill: '#ffffff', textAlign: 'center', left: px(p.w - 66), top: px(p.h - 33), lineHeight: 1.2, kind: 'text', wrap: false }));
+      });
+      // Page 2: Inside Front / Table of Contents
+      if (d.panels[1]) await on(1, async (p) => {
+        canvas.add(PC.buildShape({ type: 'rect', w: 62, h: p.h, fill: sc.soft, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+        const th = T({ text: 'CONTENTS', font: 'Oswald', size: 28, fill: sc.accent, effect: 'solid', bold: true, align: 'left' });
+        th.set({ left: px(10), top: px(16) }); canvas.add(th);
+        canvas.add(new fabric.IText('02  Editor\'s Note\n03  Feature: Modern Press\n04  Back Cover Showcase\n\nDEPARTMENTS\n· Typography & Kerning\n· CMYK Color Control\n· Saddle-Stitch Signatures\n· Studio Directory', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(9.5), fill: sc.ink, left: px(10), top: px(36), lineHeight: 1.55, kind: 'text', wrap: false }));
+        const edH = T({ text: 'From the Editor', font: 'Playfair Display', size: 22, fill: sc.accent2, effect: 'solid', bold: true, align: 'left' });
+        edH.set({ left: px(72), top: px(18) }); canvas.add(edH);
+        canvas.add(PC.buildShape({ type: 'line', w: p.w - 84, h: 0, stroke: sc.accent, sw: 0.7 }).set({ left: px(72), top: px(31) }));
+        ins.article(PC.SAMPLE[1] + '\n\n' + PC.SAMPLE[2], { at: [72, 36], w: p.w - 84, h: p.h - 54, cols: 2 });
+        PC.flow(canvas, PC.cur);
+      });
+      // Page 3: Feature Spread
+      if (d.panels[2]) await on(2, async (p) => {
+        canvas.add(new fabric.IText('FEATURE STORY  ·  PRINT & DESIGN', { fontFamily: fam('Oswald'), fontSize: ptPx(9), fill: sc.accent, left: px(14), top: px(12), kind: 'text', wrap: false }));
+        const fh = T({ text: 'Precision Color & Multi-Column Craft', font: 'Playfair Display', size: 24, fill: sc.accent2, effect: 'solid', bold: true, align: 'left' });
+        fh.set({ left: px(14), top: px(20) }); canvas.add(fh);
+        canvas.add(PC.buildShape({ type: 'line', w: p.w - 28, h: 0, stroke: sc.accent2, sw: 0.8 }).set({ left: px(14), top: px(34) }));
+        ins.article(PC.SAMPLE[0] + '\n\n' + PC.SAMPLE[2], { at: [14, 40], w: p.w - 28, h: p.h - 58, cols: 3 });
+        await ins.clip('sun', { size: 0.16, at: { x: px(p.w * 0.5), y: px(p.h * 0.48) } });
+        PC.flow(canvas, PC.cur);
+      });
+      // Last Page: Back Cover
+      const lastIdx = d.panels.length - 1;
+      if (lastIdx >= 3) await on(lastIdx, async (p) => {
+        p.bg = sc.accent2; canvas.backgroundColor = p.bg;
+        put(fit({ text: 'NORTHSTAR\nSTUDIO', font: 'Playfair Display', size: 46, fill: '#ffffff', effect: 'solid', bold: true }, p, 0.78), p.w / 2, p.h * 0.32);
+        canvas.add(new fabric.IText(`${biz.org}\n${biz.phone}  ·  ${biz.web}\nPrinted with PressCraft 4-Color Prepress`, { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(10), fill: '#cbd5e1', textAlign: 'center', left: px(p.w / 2 - 58), top: px(p.h * 0.76), lineHeight: 1.5, kind: 'text', wrap: false }));
       });
     }
   };
@@ -2056,7 +2107,7 @@
         ['Guides & Units', [{ label: 'in / mm / cm', icon: I.ruler, big: true, title: 'Inline mixed-unit math & exact sizing converter', run: () => window.PressCraftDTP && window.PressCraftDTP.openUnitMathPanel() }, { col: [{ label: 'Bleed & Safe', icon: I.safe, run: () => document.querySelector('.pc-toolstrip button[title*="Bleed"]')?.click() }, { label: '3-Col / Fold', icon: I.table, run: () => document.querySelector('.pc-toolstrip button[title*="Column"]')?.click() }, { label: 'Clear Guides', icon: I.clear, run: () => window.PressCraftPublisher && window.PressCraftPublisher.clearGuides() }] }]],
         ['Typography & Content', [{ label: 'Import Doc…', icon: I.import, big: true, title: 'Import .docx, .rtf, .md, .html, .odt, .eml, .txt', run: () => window.PressCraftDTP && window.PressCraftDTP.openContentImport() }, { label: 'Find & Count', icon: I.search, big: true, title: 'Find & Replace + Live Word/Character Count', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openFindChange() }, { label: 'Kerning Lab', icon: I.text, big: true, title: 'Live kerning/tracking, leading & optical presets', run: () => window.PressCraftDTP && window.PressCraftDTP.openTypePanel() }]],
         ['Publisher Blocks', [{ label: 'Page Parts', icon: I.table, big: true, title: 'Publisher Building Blocks (Masthead, Sidebar, RSVP, Coupon)', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openPageParts() }, { col: [{ label: 'Business Info…', icon: I.person, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBusinessInfo() }, { label: 'Pull Quote', icon: IC.story, run: () => window.PressCraftDTP && window.PressCraftDTP.insertPullQuote() }, { label: 'Drop Cap / Folio', icon: I.page, run: () => window.PressCraftDTP && (window.PressCraftDTP.insertDropCap(), window.PressCraftDTP.insertFolio()) }] }]],
-        ['Templates & Proof', [{ label: 'Templates & 3D', icon: I.wand, big: true, title: 'Publication Templates, Spirograph Borders & Stationery Suite', run: () => (window.PressCraftStudioOpen ? window.PressCraftStudioOpen() : window.CraftStationeryStudio && window.CraftStationeryStudio.open({ target: 'presscraft' })) }, { label: 'Preflight', icon: I.check, big: true, title: 'InDesign/Quark Preflight check (margins, fonts, DPI)', run: () => window.PressCraftDTP && window.PressCraftDTP.runPreflight() }]],
+        ['Templates & Proof', [{ label: 'Templates & 3D', icon: I.wand, big: true, title: 'Publication Templates, Spirograph Borders & Stationery Suite', run: () => (window.PressCraftStudioOpen ? window.PressCraftStudioOpen() : window.CraftStationeryStudio && window.CraftStationeryStudio.open({ target: 'presscraft' })) }, { label: 'CMYK / B&W Proof', icon: I.safe, big: true, title: 'Live 4-Color CMYK Separations, B&W K-Only Proof & Edge Color Control Bars', run: () => window.PressCraftPrepress && window.PressCraftPrepress.openSeparationsInspector() }, { label: 'Preflight', icon: I.check, big: true, title: 'InDesign/Quark Preflight check (margins, fonts, DPI)', run: () => window.PressCraftDTP && window.PressCraftDTP.runPreflight() }]],
       ] },
       { id: 'page', label: 'Page', hue: '#475569', groups: [
         ['Look', [C('Modern', 'Modern', I.desktop, { big: true }), C('Retro black', 'Retro B&W', IC.retro, { big: true, title: '1980s dot-matrix look' }), C('Retro colour', 'Retro colour', IC.retro, { big: true, title: 'Eight-colour ribbon look' })]],
@@ -2064,7 +2115,7 @@
         ['View', [{ col: [C('Zoom in', 'Zoom in', I.zoomIn), C('Zoom out', 'Zoom out', I.zoomOut), C('Fit the page', 'Fit the page', I.fit)] }]],
       ] },
       { id: 'output', label: 'Print', hue: '#138a9e', groups: [
-        ['Print', [C('Print', 'Print…', I.print, { big: true, title: 'See the sheets, choose quality and paper, and print' }), C('Save as PDF', 'PDF or pictures', I.exportUp, { big: true, title: 'Save as a PDF, PNG, JPEG or SVG file' }), C('Bring in pictures', 'Bring in pictures', I.import, { big: true, title: 'Add pictures from your computer (several at once)' })]],
+        ['Print', [C('Print', 'Print…', I.print, { big: true, title: 'See the sheets, choose quality, color/B&W/CMYK separations, edge marks, and print' }), { label: 'Separations & Edge Tests', icon: I.safe, big: true, title: 'Live 4-Color CMYK Separations, B&W Proof, Registration & Edge Color Bars', run: () => window.PressCraftPrepress && window.PressCraftPrepress.openSeparationsInspector() }, C('Save as PDF', 'PDF or pictures', I.exportUp, { big: true, title: 'Save as a PDF, PNG, JPEG or SVG file' }), C('Bring in pictures', 'Bring in pictures', I.import, { big: true, title: 'Add pictures from your computer (several at once)' })]],
         ['File', [C('Save', 'Save', I.save, { big: true }), { col: [C('Save as', 'Save as…', I.save), C('Open', 'Open…', I.folder)] }, { col: [C('Save to My files', 'To My files', I.save, { title: 'Save to My files (your account, in the PressCraft folder)' }), C('Open from My files', 'From My files', I.folder, { title: 'Open a project from My files' }), C('Keep in My pictures', 'Keep as picture', I.save, { title: 'Keep this page in My pictures (SVG, a picture, or the project to change again)' })] }]],
       ] },
     ],

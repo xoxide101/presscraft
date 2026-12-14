@@ -73,6 +73,24 @@
         sheet(ph, pw, [{ i: 1, x: 0, y: 0, w, h: pw }, { i: 2, x: w, y: 0, w, h: pw }], 'Inside spread: Pane 2 (Inside Left) + Pane 3 (Inside Right). Print duplex on the back of Sheet 1 and fold.', [fold(w, 0, w, 8), fold(w, pw - 8, w, pw)]);
         break;
       }
+      case 'magazine': {
+        const n = d.panels.length;
+        const total = Math.max(4, Math.ceil(n / 4) * 4);
+        const spreads = total / 4;
+        for (let s = 0; s < spreads; s++) {
+          const outL = total - 1 - 2 * s, outR = 2 * s;
+          const inL = 2 * s + 1, inR = total - 2 - 2 * s;
+          const itemsOut = [];
+          if (outL < n) itemsOut.push({ i: outL, x: 0, y: 0, w: pw, h: ph });
+          if (outR < n) itemsOut.push({ i: outR, x: pw, y: 0, w: pw, h: ph });
+          sheet(pw * 2, ph, itemsOut, `Signature ${s + 1} Outside: p.${outL + 1} left + p.${outR + 1} right. Saddle-stitch & fold at center spine.`, [fold(pw, 0, pw, 8), fold(pw, ph - 8, pw, ph)]);
+          const itemsIn = [];
+          if (inL < n) itemsIn.push({ i: inL, x: 0, y: 0, w: pw, h: ph });
+          if (inR < n) itemsIn.push({ i: inR, x: pw, y: 0, w: pw, h: ph });
+          sheet(pw * 2, ph, itemsIn, `Signature ${s + 1} Inside: p.${inL + 1} left + p.${inR + 1} right. Print duplex on back of outside spread.`, [fold(pw, 0, pw, 8), fold(pw, ph - 8, pw, ph)]);
+        }
+        break;
+      }
       case 'postcard': {
         const spec = PC.POSTCARD[d.pcSize] || PC.POSTCARD['4x6'];
         sheet(spec.page[0], spec.page[1], grid(spec, 0, { cut: true }), 'Fronts. Cut at the marks.');
@@ -149,11 +167,11 @@
         x.restore();
       }
       drawMarks(x, sh, k);
-      if (PC.doc.print && PC.doc.print.media === 'ironon') { const m = document.createElement('canvas'); m.width = c.width; m.height = c.height; const mx = m.getContext('2d'); mx.translate(c.width, 0); mx.scale(-1, 1); mx.drawImage(c, 0, 0); out.push({ canvas: m, w: sh.w, h: sh.h }); }
-      else out.push({ canvas: c, w: sh.w, h: sh.h });
+      if (PC.doc.print && PC.doc.print.media === 'ironon') { const m = document.createElement('canvas'); m.width = c.width; m.height = c.height; const mx = m.getContext('2d'); mx.translate(c.width, 0); mx.scale(-1, 1); mx.drawImage(c, 0, 0); out.push({ canvas: m, w: sh.w, h: sh.h, label: sh.note ? `Sheet ${s + 1}: ${sh.note}` : `Sheet ${s + 1}` }); }
+      else out.push({ canvas: c, w: sh.w, h: sh.h, label: sh.note ? `Sheet ${s + 1}: ${sh.note}` : `Sheet ${s + 1}` });
       onStep && onStep(s + 1, sheets.length);
     }
-    return out;
+    return window.PressCraftPrepress ? window.PressCraftPrepress.processSheets(out, PC.doc) : out;
   }
   function markLines(sh) {
     const L = [...sh.marks];
@@ -243,10 +261,12 @@
   async function preview() {
     const sheets = PC.layout();
     $('print-prev').innerHTML = '<p class="hint">Getting the sheets ready…</p>';
-    const imgs = await rasterSheets(sheets, 40, (n, of) => { $('print-prev').innerHTML = `<p class="hint">Getting the sheets ready… ${n} of ${of}</p>`; });
-    $('print-prev').innerHTML = imgs.map((s, i) => `<figure><img alt="Sheet ${i + 1}" src="${s.canvas.toDataURL('image/png')}"><figcaption>Sheet ${i + 1}${sheets[i].note ? ': ' + esc(sheets[i].note) : ''}</figcaption></figure>`).join('');
-    const sizes = [...new Set(sheets.map((s) => `${s.w}×${s.h}`))].length;
-    $('print-note').textContent = `${sheets.length} sheet${sheets.length === 1 ? '' : 's'}${sizes > 1 ? ' in different sizes' : ''}. In the print window choose margins None and scale 100% (Actual size); choose "Save as PDF" as the printer to make a PDF from there.`;
+    const imgs = await rasterSheets(sheets, 42, (n, of) => { $('print-prev').innerHTML = `<p class="hint">Getting the sheets ready… ${n} of ${of}</p>`; });
+    $('print-prev').innerHTML = imgs.map((s, i) => `<figure><img alt="${esc(s.label || `Sheet ${i + 1}`)}" src="${s.canvas.toDataURL('image/png')}"><figcaption>${esc(s.label || (`Sheet ${i + 1}` + (sheets[i] && sheets[i].note ? ': ' + sheets[i].note : '')))}</figcaption></figure>`).join('');
+    const sizes = [...new Set(imgs.map((s) => `${s.w.toFixed(1)}×${s.h.toFixed(1)}`))].length;
+    const cm = (opts().colorMode || 'color');
+    const sepNote = cm.startsWith('cmyk') ? ' (4-color CMYK plates: C, M, Y, K)' : cm === 'bw' ? ' (B&W K-only plate)' : '';
+    $('print-note').textContent = `${imgs.length} output plate${imgs.length === 1 ? '' : 's'}${sepNote}${sizes > 1 ? ' in different sizes' : ''}. In the print window choose margins None and scale 100% (Actual size); choose "Save as PDF" as the printer to make a PDF from there.`;
   }
   function showOpts() {
     const o = opts(), d = PC.doc;
@@ -262,6 +282,14 @@
     tip();
     $('pq').onchange = () => { opts().dpi = +$('pq').value; tip(); PC.changed(); };
     $('pm').onchange = () => { opts().media = $('pm').value; tip(); PC.changed(); preview(); };
+    if ($('p-color') && window.PressCraftPrepress) {
+      $('p-color').innerHTML = window.PressCraftPrepress.COLOR_MODES.map(([v, n]) => `<option value="${v}" ${v === (o.colorMode || 'color') ? 'selected' : ''}>${n}</option>`).join('');
+      $('p-color').onchange = () => { opts().colorMode = $('p-color').value; PC.changed(); preview(); };
+    }
+    if ($('px-marks')) {
+      $('px-marks').checked = !!o.pressMarks;
+      $('px-marks').onchange = () => { opts().pressMarks = $('px-marks').checked; PC.changed(); preview(); };
+    }
     $('px-what').innerHTML = '<option value="sheets">Printable sheets (as they print)</option><option value="panels">Each page or panel on its own</option>';
   }
   PC.openPrint = async function () {
@@ -278,7 +306,7 @@
   }
   const busy = (on, msg) => { $('print-note').textContent = on ? msg : ''; document.querySelectorAll('#printdlg .dialog-actions .btn, #printdlg .px-btn').forEach((b) => { b.disabled = on; }); };
   $('print-go').onclick = async () => {
-    const o = opts(), sheets = PC.layout(), vector = o.dpi > 600 && !PC.doc.retro;
+    const o = opts(), sheets = PC.layout(), needsPrepress = (o.colorMode && o.colorMode !== 'color') || !!o.pressMarks, vector = o.dpi > 600 && !PC.doc.retro && !needsPrepress;
     busy(true, 'Getting the sheets ready to print…');
     const area = $('print-area');
     const sizes = [...new Set(sheets.map((s) => `${s.w}x${s.h}`))];
@@ -291,7 +319,10 @@
         + out.map((s, k) => `<div class="sheet" style="page:${pageOf(sheets[k])};width:${s.w}mm;height:${s.h}mm;overflow:hidden">${s.svg.replace('<svg ', `<svg style="display:block;width:${s.w}mm;height:${s.h}mm" `)}</div>`).join('');
     } else {
       const out = await rasterSheets(sheets, o.dpi, (n, of) => { $('print-note').textContent = `Getting the sheets ready to print… ${n} of ${of}`; });
-      area.innerHTML = `<style>${css}</style>` + out.map((s, k) => `<img alt="" src="${s.canvas.toDataURL('image/png')}" style="page:${pageOf(sheets[k])};width:${s.w}mm;height:${s.h}mm">`).join('');
+      const outSizes = [...new Set(out.map((s) => `${s.w}x${s.h}`))];
+      const outCss = outSizes.map((sz, k) => { const [w, h] = sz.split('x'); return `@page ps${k} { size: ${w}mm ${h}mm; margin: 0; }`; }).join('\n') + `\n@page { size: ${out[0].w}mm ${out[0].h}mm; margin: 0; }`;
+      const outPageOf = (s) => 'ps' + outSizes.indexOf(`${s.w}x${s.h}`);
+      area.innerHTML = `<style>${outCss}</style>` + out.map((s) => `<img alt="" src="${s.canvas.toDataURL('image/png')}" style="page:${outPageOf(s)};width:${s.w}mm;height:${s.h}mm">`).join('');
       await Promise.all([...area.querySelectorAll('img')].map((im) => (im.complete ? 0 : new Promise((r) => { im.onload = r; }))));
     }
     busy(false);
