@@ -1312,6 +1312,7 @@
     labels: 'Address, return and shipping labels, with mail merge', cd: 'Disc label, case front and back insert with spines',
     flyer: 'Events and offers, with tear-off tabs', sign: 'Yard sales, parties, notices and posters', brochure: 'Tri-fold or bi-fold, printed on both sides',
     banner: 'Long messages printed across several pages', newsletter: 'A newspaper with columns, headlines and pictures',
+    broadsheet: '4-pane folding Tabloid (11×17) or Broadsheet (17×22) newspaper signature',
     stationery: 'Matching letterhead, envelope and business cards', letterhead: 'Your own writing paper with your name on top',
     businesscard: 'Ten to a sheet, front and back', forms: 'Invoices, receipts, order forms, fax covers and memos', certificate: 'Awards and thank-you certificates',
     calendar: 'A month with pictures and notes on the days',
@@ -1341,7 +1342,14 @@
     if (kind === 'banner') body += `<label class="field"><span>Length</span><select class="input" name="pages">${[2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n} pages</option>`).join('')}</select></label>`;
     if (kind === 'newsletter') body += `<label class="field"><span>Pages</span><select class="input" name="pages">${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join('')}</select></label>`;
     if (kind === 'calendar') body += `<div class="row"><label class="field"><span>Month</span><select class="input" name="month">${Array.from({ length: 12 }, (_, i) => `<option value="${i}" ${i === now.getMonth() ? 'selected' : ''}>${new Date(2024, i, 1).toLocaleDateString(undefined, { month: 'long' })}</option>`).join('')}</select></label><label class="field"><span>Year</span><input class="input" type="number" name="year" value="${now.getFullYear()}"></label></div>`;
-    if (kind !== 'labels' && kind !== 'postcard') body += `<div class="field"><span>Paper</span>${choice('paper', [['Letter', 'Letter', '8.5 × 11 in'], ['A4', 'A4', '210 × 297 mm']], (navigator.language || '').startsWith('en-US') ? 'Letter' : 'A4')}</div>`;
+    if (kind === 'broadsheet') {
+      body += `<div class="field"><span>Folding Newspaper Sheet Size (4 Panes)</span>${choice('paper', [['Tabloid', 'Tabloid Fold (11 × 17 in)', '4 panes · 8.5 × 11 in each'], ['Broadsheet', 'Broadsheet Fold (17 × 22 in)', '4 panes · 11 × 17 in each']], 'Tabloid')}</div>`;
+    } else if (kind !== 'labels' && kind !== 'postcard') {
+      const papers = ['newsletter', 'flyer', 'sign', 'brochure', 'letterhead', 'forms', 'certificate', 'calendar'].includes(kind)
+        ? [['Letter', 'Letter', '8.5 × 11 in'], ['Legal', 'Legal', '8.5 × 14 in'], ['Tabloid', 'Tabloid', '11 × 17 in'], ['A4', 'A4', '210 × 297 mm']]
+        : [['Letter', 'Letter', '8.5 × 11 in'], ['A4', 'A4', '210 × 297 mm']];
+      body += `<div class="field"><span>Paper</span>${choice('paper', papers, (navigator.language || '').startsWith('en-US') ? 'Letter' : 'A4')}</div>`;
+    }
     body += `<div class="field"><span>Look</span>${choice('look', [['modern', 'Modern', 'Smooth and sharp'], ['bw', 'Retro', '1980s black and white dots'], ['color', 'Retro colour', 'Eight-colour ribbon']], 'modern')}</div>`;
     body += `<div class="field"><span>Start with</span>${choice('start', [['example', 'An example', 'A ready-made design to change'], ['blank', 'A blank page', '']], 'example')}</div>`;
     $('setup-title').textContent = `New ${PC.KINDS[kind].name.toLowerCase()}`;
@@ -1451,6 +1459,62 @@
         await ins.clip('house', { size: 0.7, at: { x: px(hk * 0.45), y: px(p.h / 2) } });
         const t = new fabric.IText(PC.addressList()[0], { fontFamily: fam('Arial'), fontSize: ptPx(Math.max(6.5, Math.min(12, hk * 0.28))), fill: '#222222', lineHeight: 1.1, kind: 'text', merge: true, wrap: true });
         t.set({ left: px(hk * 0.95), top: px(p.h / 2) - t.height / 2 }); canvas.add(t);
+      });
+    } else if (kind === 'broadsheet') {
+      const biz = (window.PressCraftPublisher && window.PressCraftPublisher.getProfile) ? window.PressCraftPublisher.getProfile() : { org: 'The Daily Chronicle', tagline: 'Independent Local Edition', phone: '(555) 010-2026', web: 'presscraft.local' };
+      const scheme = (window.PressCraftPublisher && window.PressCraftPublisher.getScheme) ? window.PressCraftPublisher.getScheme() : { accent: '#077568', ink: '#1b2428' };
+      const sLead = PC.newStory(PC.SAMPLE[0] + '\n\n' + PC.SAMPLE[2], { size: 9.5, lead: 1.24, typeset: 'newspaper', kerning: -10, hyphenate: true, indent: 4, gap: 0 });
+      const sFeat = PC.newStory(PC.SAMPLE[1] + '\n\n' + PC.SAMPLE[0], { size: 9.5, lead: 1.24, typeset: 'newspaper', kerning: -10, hyphenate: true, indent: 4, gap: 0 });
+      const sBack = PC.newStory(PC.SAMPLE[2] + '\n\n' + PC.SAMPLE[1], { size: 9.5, lead: 1.24, typeset: 'newspaper', kerning: -10, hyphenate: true, indent: 4, gap: 0 });
+      // Pane 1: Front Page
+      await on(0, async (p) => {
+        const m = 12;
+        add(T({ text: biz.org || 'The Daily Chronicle', font: 'UnifrakturMaguntia', size: Math.round(38 * p.w / 215.9), fill: scheme.ink, effect: 'solid' }), p.w / 2, 19);
+        canvas.add(PC.buildShape({ type: 'line', w: p.w - 2 * m, h: 0, stroke: scheme.accent, sw: 0.9 }).set({ left: px(m), top: px(31) }));
+        add(new fabric.IText(`4-Pane Folding Edition · ${d.paper} Signature · ${new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' })} · ${biz.tagline || ''}`, { fontFamily: fam('Old Standard TT'), fontSize: ptPx(8.5), fill: '#475569', kind: 'text', wrap: false }), p.w / 2, 35.5);
+        canvas.add(PC.buildShape({ type: 'line', w: p.w - 2 * m, h: 0, stroke: '#334155', sw: 0.4 }).set({ left: px(m), top: px(39.5) }));
+        const h1 = new fabric.IText('Community Revitalization Leads Front Page', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(Math.round(18 * p.w / 215.9)), fontWeight: 'bold', fill: scheme.ink, left: px(m), top: px(43), kind: 'text', wrap: false });
+        canvas.add(h1);
+        const f1 = PC.newFrame(sLead, p.w - 2 * m, p.h - 66, 3);
+        f1.set({ left: px(m), top: px(55) }); canvas.add(f1);
+        const pic = await ins.clip('house', { size: 0.22, at: { x: px(p.w * 0.52), y: px(p.h * 0.44) } });
+        if (pic) { pic.wrap = true; pic.wrapMode = 'both'; pic.wrapMargin = { t: 2.5, r: 3, b: 2.5, l: 3 }; }
+        PC.flow(canvas, 0);
+      });
+      // Pane 2: Inside Left (Lead story continues + pull quote)
+      await on(1, async (p) => {
+        const m = 12;
+        add(new fabric.IText('PAGE 2 · INSIDE LEFT · CONTINUED FROM FRONT PAGE', { fontFamily: fam('Segoe UI'), fontSize: ptPx(8), charSpacing: 120, fill: scheme.accent, kind: 'text', wrap: false }), p.w / 2, 12);
+        canvas.add(PC.buildShape({ type: 'line', w: p.w - 2 * m, h: 0, stroke: scheme.accent, sw: 0.5 }).set({ left: px(m), top: px(16.5) }));
+        const f2 = PC.newFrame(sLead, p.w - 2 * m, p.h * 0.46, 3);
+        f2.set({ left: px(m), top: px(21) }); canvas.add(f2);
+        const pq = new fabric.Textbox('“Working together across every block turns a neighborhood into a lasting community.”', { left: px(m + 8), top: px(p.h * 0.69), width: px(p.w - 2 * m - 16), fontFamily: fam('Georgia'), fontStyle: 'italic', fontSize: ptPx(13), fill: scheme.accent, textAlign: 'center', lineHeight: 1.35, kind: 'text' });
+        canvas.add(pq);
+        PC.flow(canvas, 1);
+      });
+      // Pane 3: Inside Right (Feature Story + Wrapped Illustration)
+      await on(2, async (p) => {
+        const m = 12;
+        add(new fabric.IText('PAGE 3 · INSIDE RIGHT · FEATURES & CULTURE', { fontFamily: fam('Segoe UI'), fontSize: ptPx(8), charSpacing: 120, fill: scheme.accent, kind: 'text', wrap: false }), p.w / 2, 12);
+        canvas.add(PC.buildShape({ type: 'line', w: p.w - 2 * m, h: 0, stroke: scheme.accent, sw: 0.5 }).set({ left: px(m), top: px(16.5) }));
+        canvas.add(new fabric.IText('Summer Reading & Neighborhood Workshops', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(16), fontWeight: 'bold', fill: scheme.ink, left: px(m), top: px(21), kind: 'text', wrap: false }));
+        const f3 = PC.newFrame(sFeat, p.w - 2 * m, p.h - 46, 3);
+        f3.set({ left: px(m), top: px(33) }); canvas.add(f3);
+        const pic = await ins.clip('book', { size: 0.18, at: { x: px(p.w * 0.5), y: px(p.h * 0.52) } });
+        if (pic) { pic.wrap = true; pic.wrapMode = 'both'; pic.wrapMargin = { t: 2.5, r: 3, b: 2.5, l: 3 }; }
+        PC.flow(canvas, 2);
+      });
+      // Pane 4: Back Page (Spotlight + Publisher Business Info Footer)
+      await on(3, async (p) => {
+        const m = 12;
+        add(new fabric.IText('PAGE 4 · BACK PAGE · COMMUNITY DIRECTORY', { fontFamily: fam('Segoe UI'), fontSize: ptPx(8), charSpacing: 120, fill: scheme.accent, kind: 'text', wrap: false }), p.w / 2, 12);
+        canvas.add(PC.buildShape({ type: 'line', w: p.w - 2 * m, h: 0, stroke: scheme.accent, sw: 0.5 }).set({ left: px(m), top: px(16.5) }));
+        canvas.add(new fabric.IText('Gardens, Events & Local Makers', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(16), fontWeight: 'bold', fill: scheme.ink, left: px(m), top: px(21), kind: 'text', wrap: false }));
+        const f4 = PC.newFrame(sBack, p.w - 2 * m, p.h - 76, 2);
+        f4.set({ left: px(m), top: px(33) }); canvas.add(f4);
+        canvas.add(PC.buildShape({ type: 'rect', w: p.w - 2 * m, h: 24, fill: '#eef1f4', stroke: scheme.accent, sw: 0.5 }).set({ left: px(m), top: px(p.h - 36) }));
+        add(new fabric.IText(`${biz.org || 'PressCraft Press'} · ${biz.phone || '(555) 010-2026'} · ${biz.web || 'presscraft.local'}`, { fontFamily: fam('Segoe UI'), fontSize: ptPx(9.5), fontWeight: 'bold', fill: scheme.accent, kind: 'text', wrap: false }), p.w / 2, p.h - 24);
+        PC.flow(canvas, 3);
       });
     } else if (kind === 'cd') {
       await on(0, async (p) => {
@@ -1747,7 +1811,15 @@
       { label: 'Pull Quote', run: () => window.PressCraftDTP && window.PressCraftDTP.insertPullQuote(), disabled: () => !PC.doc },
       { label: 'Drop Cap', run: () => window.PressCraftDTP && window.PressCraftDTP.insertDropCap(), disabled: () => !PC.doc },
       { label: 'Running Folio / Page Number', run: () => window.PressCraftDTP && window.PressCraftDTP.insertFolio(), disabled: () => !PC.doc },
-      { label: 'Step & Repeat…', run: () => window.PressCraftDTP && window.PressCraftDTP.openStepAndRepeat(), disabled: () => !PC.doc },
+      { label: 'Step & Repeat…', run: () => window.PressCraftPublisher ? window.PressCraftPublisher.openSuperStepRepeat() : (window.PressCraftDTP && window.PressCraftDTP.openStepAndRepeat()), disabled: () => !PC.doc },
+      { label: 'ShapeMaker (Waves / Polygons / Spirals)…', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openShapeMaker(), disabled: () => !PC.doc },
+      { label: 'Publisher Page Parts (Building Blocks)…', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openPageParts(), disabled: () => !PC.doc },
+      { label: 'Business / Personal Info Sets…', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBusinessInfo() },
+      { label: 'Find & Change + Word Count…', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openFindChange(), disabled: () => !PC.doc },
+      { label: 'Copy Format (Format Painter)', run: () => window.PressCraftPublisher && window.PressCraftPublisher.copyFormat(), disabled: () => !PC.doc },
+      { label: 'Paste Format (Format Painter)', run: () => window.PressCraftPublisher && window.PressCraftPublisher.pasteFormat(), disabled: () => !PC.doc },
+      { label: 'Smart Box-Tagging & Style Capture…', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBoxTags(), disabled: () => !PC.doc },
+      { label: 'Clear Ruler Guides', run: () => window.PressCraftPublisher && window.PressCraftPublisher.clearGuides() },
       { label: 'Kerning & Leading Lab…', run: () => window.PressCraftDTP && window.PressCraftDTP.openTypePanel(), disabled: () => !PC.doc },
       { label: 'Boolean Mask & Align…', run: () => window.PressCraftDTP && window.PressCraftDTP.openBooleanPanel(), disabled: () => !PC.doc },
       { label: 'in / mm / cm Unit Math…', run: () => window.PressCraftDTP && window.PressCraftDTP.openUnitMathPanel(), disabled: () => !PC.doc },
@@ -1975,15 +2047,15 @@
       ] },
       { id: 'arrange', label: 'Object & Boolean', hue: '#077568', groups: [
         ['Order & Lock', [{ col: [C('Bring to front', 'Bring to front', I.front), C('Send to back', 'Send to back', I.back)] }, { col: [C('Bring forward', 'Bring forward', I.front), C('Send backward', 'Send backward', I.back)] }, { col: [{ label: 'Group', icon: I.duplicate, run: () => window.PressCraftDTP && window.PressCraftDTP.groupSelected() }, { label: 'Ungroup', icon: I.clear, run: () => window.PressCraftDTP && window.PressCraftDTP.ungroupSelected() }, { label: 'Lock / Unlock', icon: I.safe, run: () => window.PressCraftDTP && window.PressCraftDTP.toggleLock() }] }]],
-        ['Transform & Repeat', [{ label: 'Step & Repeat', icon: I.duplicate, big: true, title: 'QuarkXPress / InDesign Step & Repeat with in/mm/cm offsets', run: () => window.PressCraftDTP && window.PressCraftDTP.openStepAndRepeat() }, { col: [{ label: 'Flip Horizontal', icon: I.turn, run: () => window.PressCraftDTP && window.PressCraftDTP.flipSelected('x') }, { label: 'Flip Vertical', icon: I.turn, run: () => window.PressCraftDTP && window.PressCraftDTP.flipSelected('y') }, { label: 'Rotate 90°', icon: I.rotR, run: () => window.PressCraftDTP && window.PressCraftDTP.rotateSelected(90) }] }]],
+        ['Transform & Repeat', [{ label: 'Super Repeat', icon: I.duplicate, big: true, title: 'QuarkXPress Super Step & Repeat (offset, rotation ° & scale %)', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openSuperStepRepeat() }, { label: 'ShapeMaker', icon: SH.star, big: true, title: 'QuarkXPress ShapeMaker (Waves, Polygons, Spirals, Spirograph)', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openShapeMaker() }, { col: [{ label: 'Flip Horizontal', icon: I.turn, run: () => window.PressCraftDTP && window.PressCraftDTP.flipSelected('x') }, { label: 'Flip Vertical', icon: I.turn, run: () => window.PressCraftDTP && window.PressCraftDTP.flipSelected('y') }, { label: 'Rotate 90°', icon: I.rotR, run: () => window.PressCraftDTP && window.PressCraftDTP.rotateSelected(90) }] }, { col: [{ label: 'Copy Format', icon: I.copy, run: () => window.PressCraftPublisher && window.PressCraftPublisher.copyFormat() }, { label: 'Paste Format', icon: I.paste, run: () => window.PressCraftPublisher && window.PressCraftPublisher.pasteFormat() }, { label: 'Box-Tag', icon: I.list, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBoxTags() }] }]],
         ['Boolean Mask & Wrap', [{ label: 'Mask & Align', icon: SH.hexagon, big: true, title: 'Boolean shape clip masks (Circle, Arch, Star, Hex) & overlap avoidance', run: () => window.PressCraftDTP && window.PressCraftDTP.openBooleanPanel() }, { col: [{ label: 'Clip Circle', icon: SH.ellipse, run: () => window.PressCraftDTP && window.PressCraftDTP.clipSelected('circle') }, { label: 'Clip Arch', icon: SH.rounded, run: () => window.PressCraftDTP && window.PressCraftDTP.clipSelected('arch') }, { label: 'Clear Overlap (+Wrap)', icon: I.move, run: () => window.PressCraftDTP && window.PressCraftDTP.pushAvoidOverlap(22) }] }]],
         ['Align & Distribute', [{ col: [C('Centre across', 'Center H', IC.center), C('Centre up', 'Center V', IC.justify), { label: 'Distribute H / V', icon: I.table, run: () => window.PressCraftDTP && (window.PressCraftDTP.distributeSelected('h'), window.PressCraftDTP.distributeSelected('v')) }] }]],
         ['Picture Layouts', [C('One big', 'One big', IC.big, { big: true }), C('Row of three', 'Row', IC.rowL, { big: true }), C('Tiled', 'Tiled', IC.tiled, { big: true }), C('Staggered', 'Staggered', IC.stagger, { big: true }), C('Four corners', 'Corners', IC.corners, { big: true })]],
       ] },
       { id: 'layout', label: 'Layout & Editorial', hue: '#0f766e', groups: [
-        ['Guides & Units', [{ label: 'in / mm / cm', icon: I.ruler, big: true, title: 'Inline mixed-unit math & exact sizing converter', run: () => window.PressCraftDTP && window.PressCraftDTP.openUnitMathPanel() }, { col: [{ label: 'Bleed & Safe', icon: I.safe, run: () => document.querySelector('.pc-toolstrip button[title*="Bleed"]')?.click() }, { label: '3-Col / Fold', icon: I.table, run: () => document.querySelector('.pc-toolstrip button[title*="Column"]')?.click() }, C('Fit the page', 'Fit Page', I.fit)] }]],
-        ['Typography & Content', [{ label: 'Import Doc…', icon: I.import, big: true, title: 'Import .docx, .rtf, .md, .html, .odt, .eml, .txt', run: () => window.PressCraftDTP && window.PressCraftDTP.openContentImport() }, { label: 'Kerning Lab', icon: I.text, big: true, title: 'Live kerning/tracking, leading & optical presets', run: () => window.PressCraftDTP && window.PressCraftDTP.openTypePanel() }]],
-        ['Editorial Elements', [{ col: [{ label: 'Pull Quote', icon: IC.story, run: () => window.PressCraftDTP && window.PressCraftDTP.insertPullQuote() }, { label: 'Drop Cap', icon: IC.title, run: () => window.PressCraftDTP && window.PressCraftDTP.insertDropCap() }, { label: 'Running Folio', icon: I.page, run: () => window.PressCraftDTP && window.PressCraftDTP.insertFolio() }] }]],
+        ['Guides & Units', [{ label: 'in / mm / cm', icon: I.ruler, big: true, title: 'Inline mixed-unit math & exact sizing converter', run: () => window.PressCraftDTP && window.PressCraftDTP.openUnitMathPanel() }, { col: [{ label: 'Bleed & Safe', icon: I.safe, run: () => document.querySelector('.pc-toolstrip button[title*="Bleed"]')?.click() }, { label: '3-Col / Fold', icon: I.table, run: () => document.querySelector('.pc-toolstrip button[title*="Column"]')?.click() }, { label: 'Clear Guides', icon: I.clear, run: () => window.PressCraftPublisher && window.PressCraftPublisher.clearGuides() }] }]],
+        ['Typography & Content', [{ label: 'Import Doc…', icon: I.import, big: true, title: 'Import .docx, .rtf, .md, .html, .odt, .eml, .txt', run: () => window.PressCraftDTP && window.PressCraftDTP.openContentImport() }, { label: 'Find & Count', icon: I.search, big: true, title: 'Find & Replace + Live Word/Character Count', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openFindChange() }, { label: 'Kerning Lab', icon: I.text, big: true, title: 'Live kerning/tracking, leading & optical presets', run: () => window.PressCraftDTP && window.PressCraftDTP.openTypePanel() }]],
+        ['Publisher Blocks', [{ label: 'Page Parts', icon: I.table, big: true, title: 'Publisher Building Blocks (Masthead, Sidebar, RSVP, Coupon)', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openPageParts() }, { col: [{ label: 'Business Info…', icon: I.person, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBusinessInfo() }, { label: 'Pull Quote', icon: IC.story, run: () => window.PressCraftDTP && window.PressCraftDTP.insertPullQuote() }, { label: 'Drop Cap / Folio', icon: I.page, run: () => window.PressCraftDTP && (window.PressCraftDTP.insertDropCap(), window.PressCraftDTP.insertFolio()) }] }]],
         ['Templates & Proof', [{ label: 'Templates & 3D', icon: I.wand, big: true, title: 'Publication Templates, Spirograph Borders & Stationery Suite', run: () => (window.PressCraftStudioOpen ? window.PressCraftStudioOpen() : window.CraftStationeryStudio && window.CraftStationeryStudio.open({ target: 'presscraft' })) }, { label: 'Preflight', icon: I.check, big: true, title: 'InDesign/Quark Preflight check (margins, fonts, DPI)', run: () => window.PressCraftDTP && window.PressCraftDTP.runPreflight() }]],
       ] },
       { id: 'page', label: 'Page', hue: '#475569', groups: [

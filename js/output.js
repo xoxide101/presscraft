@@ -41,7 +41,7 @@
   PC.addressList = () => String(PC.doc.addresses || '').split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean);
   PC.layout = function () {
     PC.saveLive();
-    const d = PC.doc, [pw, ph] = PAPER[d.paper], S = [];
+    const d = PC.doc, [pw, ph] = PAPER[d.paper] || PAPER.Letter, S = [];
     const sheet = (w, h, items, note = '', marks = []) => S.push({ w, h, items, note, marks });
     const fold = (x1, y1, x2, y2) => [x1, y1, x2, y2, true];
     switch (d.kind) {
@@ -67,6 +67,12 @@
           sheet(ph, pw, [{ i: 3, x: 0, y: 0, w, h: pw }, { i: 4, x: w, y: 0, w, h: pw }, { i: 5, x: 2 * w, y: 0, w, h: pw }], 'Sheet 2 is the inside: print it on the back of sheet 1. Fold the right panel in first, then the left one over it.', f);
         }
         break;
+      case 'broadsheet': {
+        const w = ph / 2;
+        sheet(ph, pw, [{ i: 3, x: 0, y: 0, w, h: pw }, { i: 0, x: w, y: 0, w, h: pw }], 'Outside spread: Pane 4 (Back Page) left + Pane 1 (Front Page) right. Fold in half down the center spine.', [fold(w, 0, w, 8), fold(w, pw - 8, w, pw)]);
+        sheet(ph, pw, [{ i: 1, x: 0, y: 0, w, h: pw }, { i: 2, x: w, y: 0, w, h: pw }], 'Inside spread: Pane 2 (Inside Left) + Pane 3 (Inside Right). Print duplex on the back of Sheet 1 and fold.', [fold(w, 0, w, 8), fold(w, pw - 8, w, pw)]);
+        break;
+      }
       case 'postcard': {
         const spec = PC.POSTCARD[d.pcSize] || PC.POSTCARD['4x6'];
         sheet(spec.page[0], spec.page[1], grid(spec, 0, { cut: true }), 'Fronts. Cut at the marks.');
@@ -74,7 +80,7 @@
         break;
       }
       case 'businesscard': {
-        const spec = PC.BCARD[d.paper];
+        const spec = PC.BCARD[d.paper] || PC.BCARD.Letter;
         sheet(spec.page[0], spec.page[1], grid(spec, 0), 'Fronts. Use perforated business card sheets, or cut at the card edges.');
         if (hasContent(1)) sheet(spec.page[0], spec.page[1], grid(spec, 1, { mirror: true }), 'Backs: print on the other side of the fronts sheet.');
         break;
@@ -95,7 +101,7 @@
         break;
       }
       case 'cd': {
-        const spec = PC.DISC[d.paper];
+        const spec = PC.DISC[d.paper] || PC.DISC.Letter;
         sheet(spec.page[0], spec.page[1], grid(spec, 0), `${spec.name}.`);
         const fx = (pw - 120) / 2, bx = (pw - 150) / 2, by = 20 + 120 + 14;
         sheet(pw, ph, [{ i: 1, x: fx, y: 20, w: 120, h: 120, cut: true }, { i: 2, x: bx, y: by, w: 150, h: 118, cut: true }], 'Case inserts: cut at the marks and fold the back insert at the spine marks.',
@@ -103,7 +109,7 @@
         break;
       }
       case 'stationery': {
-        const e = PC.ENVELOPE[d.paper], spec = PC.BCARD[d.paper];
+        const e = PC.ENVELOPE[d.paper] || PC.ENVELOPE.Letter, spec = PC.BCARD[d.paper] || PC.BCARD.Letter;
         sheet(pw, ph, [{ i: 0, x: 0, y: 0, w: pw, h: ph }], 'Letterhead.');
         sheet(e.w, e.h, [{ i: 1, x: 0, y: 0, w: e.w, h: e.h }], `${e.name}: choose this envelope size in the print window.`);
         sheet(spec.page[0], spec.page[1], grid(spec, 2), 'Business cards.');

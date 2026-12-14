@@ -8,7 +8,13 @@
   const mmOf = (p) => (p / DPI) * 25.4;
   const ptPx = (pt) => (pt / 72) * DPI;
   const pxPt = (p) => (p * 72) / DPI;
-  const PAPER = { Letter: [215.9, 279.4], A4: [210, 297] };
+  const PAPER = {
+    Letter: [215.9, 279.4],
+    Legal: [215.9, 355.6],
+    Tabloid: [279.4, 431.8],
+    Broadsheet: [431.8, 558.8],
+    A4: [210, 297],
+  };
   // Project types, grouped like the start screen.
   const KINDS = {
     card: { name: 'Greeting card', icon: 'card', group: 'Cards and mail' },
@@ -20,6 +26,7 @@
     brochure: { name: 'Brochure', icon: 'brochure', group: 'Promote' },
     banner: { name: 'Banner', icon: 'banner', group: 'Promote' },
     newsletter: { name: 'Newsletter', icon: 'news', group: 'Promote' },
+    broadsheet: { name: 'Folding Newspaper (4-Pane)', icon: 'news', group: 'Promote' },
     stationery: { name: 'Stationery set', icon: 'stationery', group: 'Business' },
     letterhead: { name: 'Letterhead', icon: 'letter', group: 'Business' },
     businesscard: { name: 'Business cards', icon: 'bcard', group: 'Business' },
@@ -130,7 +137,7 @@
       const sel = bd.querySelector('[aria-pressed=true]') || bd.querySelector('[data-f]'); sel.focus(); sel.scrollIntoView({ block: 'nearest' });
     });
   }
-  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapMargin', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
+  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapMargin', 'boxTag', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
 
   const PC = (window.PC = {
     DPI, px, mmOf, ptPx, pxPt, PAPER, KINDS, FONTS, fam, unfam, PROPS, LABEL_STOCK, BCARD, POSTCARD, DISC, ENVELOPE, FORMS,
@@ -300,7 +307,7 @@
   // ------------------------------------------------------------------ project setup
   // Panels (the faces you design) for each kind of project, in mm.
   function panelsFor(d) {
-    const [pw, ph] = PAPER[d.paper];
+    const [pw, ph] = PAPER[d.paper] || PAPER.Letter;
     const land = d.orient === 'landscape';
     const page = land ? [ph, pw] : [pw, ph];
     const named = (names, w, h, extra = {}) => names.map((n) => ({ name: n, w, h, ...extra }));
@@ -309,15 +316,20 @@
         if (d.fold === 'half') return named(['Front', 'Inside left', 'Inside right', 'Back'], ph / 2, pw);
         return named(['Front', 'Inside left', 'Inside right', 'Back'], pw / 2, ph / 2);
       case 'postcard': { const c = POSTCARD[d.pcSize] || POSTCARD['4x6']; return named(['Front', 'Back'], c.w, c.h); }
-      case 'businesscard': { const c = BCARD[d.paper]; return named(['Front', 'Back'], c.w, c.h); }
+      case 'businesscard': { const c = BCARD[d.paper] || BCARD.Letter; return named(['Front', 'Back'], c.w, c.h); }
       case 'labels': { const l = LABEL_STOCK[d.stock] || LABEL_STOCK['5160']; return [{ name: 'Label', w: l.w, h: l.h }]; }
-      case 'cd': { const c = DISC[d.paper]; return [{ name: 'Disc', w: c.w, h: c.h, shape: 'disc', hole: c.hole }, { name: 'Case front', w: 120, h: 120 }, { name: 'Case back', w: 150, h: 118, folds: [6.5, 143.5] }]; }
+      case 'cd': { const c = DISC[d.paper] || DISC.Letter; return [{ name: 'Disc', w: c.w, h: c.h, shape: 'disc', hole: c.hole }, { name: 'Case front', w: 120, h: 120 }, { name: 'Case back', w: 150, h: 118, folds: [6.5, 143.5] }]; }
       case 'brochure':
         if (d.fold === 'bi') return named(['Front cover', 'Inside left', 'Inside right', 'Back cover'], ph / 2, pw);
         return named(['Front cover', 'Back cover', 'Inside flap', 'Inside left', 'Inside middle', 'Inside right'], ph / 3, pw);
-      case 'stationery': { const e = ENVELOPE[d.paper], c = BCARD[d.paper]; return [{ name: 'Letterhead', w: pw, h: ph }, { name: 'Envelope', w: e.w, h: e.h }, { name: 'Business card', w: c.w, h: c.h }]; }
+      case 'stationery': { const e = ENVELOPE[d.paper] || ENVELOPE.Letter, c = BCARD[d.paper] || BCARD.Letter; return [{ name: 'Letterhead', w: pw, h: ph }, { name: 'Envelope', w: e.w, h: e.h }, { name: 'Business card', w: c.w, h: c.h }]; }
       case 'banner': return [{ name: 'Banner', w: d.bannerPages * (ph - 12.7), h: pw - 25.4 }];
       case 'newsletter': return Array.from({ length: d.pages || 1 }, (_, i) => ({ name: `Page ${i + 1}`, w: pw, h: ph }));
+      case 'broadsheet': {
+        // 4-pane folding newspaper signature (Tabloid 11x17 -> 4x 8.5x11 panes; Broadsheet 17x22 -> 4x 11x17 panes)
+        const paneW = ph / 2, paneH = pw;
+        return named(['Pane 1 · Front Page', 'Pane 2 · Inside Left', 'Pane 3 · Inside Right', 'Pane 4 · Back Page'], paneW, paneH);
+      }
       case 'calendar': return [{ name: 'Calendar', w: page[0], h: page[1] }];
       case 'letterhead': return [{ name: 'Letterhead', w: pw, h: ph }];
       case 'forms': return [{ name: (FORMS.find(([v]) => v === d.form) || FORMS[0])[1], w: pw, h: ph }];

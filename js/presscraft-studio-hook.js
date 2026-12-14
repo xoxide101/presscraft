@@ -223,10 +223,18 @@
     };
 
     function updateSheetSize() {
+      if (!msz) return;
+      const p = window.PC && window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
+      if (p && p.w > 0 && p.h > 0) {
+        const wi = p.w / 25.4, hi = p.h / 25.4;
+        msz.textContent = `${wi.toFixed(2)}×${hi.toFixed(2)}" (${p.w.toFixed(0)}×${p.h.toFixed(0)}mm)`;
+        return;
+      }
       const c = document.getElementById('c');
-      if (c && msz && c.width > 0) {
-        const wi = c.width / 150, hi = c.height / 150;
-        msz.textContent = `${wi.toFixed(1)}×${hi.toFixed(1)}" (${(wi * 25.4).toFixed(0)}×${(hi * 25.4).toFixed(0)}mm)`;
+      if (c && c.width > 0) {
+        const z = (window.PC && window.PC.zoom) || 1;
+        const wi = (c.width / z) / 150, hi = (c.height / z) / 150;
+        msz.textContent = `${wi.toFixed(2)}×${hi.toFixed(2)}" (${(wi * 25.4).toFixed(0)}×${(hi * 25.4).toFixed(0)}mm)`;
       }
     }
     setInterval(updateSheetSize, 1200);
@@ -263,6 +271,8 @@
   ];
 
   const SCHEMATIC = {
+    broadsheet: '<svg viewBox="0 0 116 82"><rect x="4" y="4" width="53" height="74" rx="1.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/><rect x="59" y="4" width="53" height="74" rx="1.5" fill="#f8fafc" stroke="#0d9488" stroke-width="1.3"/><line x1="58" y1="4" x2="58" y2="78" stroke="#0d9488" stroke-dasharray="3 2" stroke-width="1.3"/><rect x="9" y="9" width="43" height="8" fill="#0d9488"/><rect x="9" y="21" width="13" height="51" fill="#e2e8f0"/><rect x="24" y="21" width="13" height="51" fill="#e2e8f0"/><rect x="39" y="21" width="13" height="51" fill="#e2e8f0"/><rect x="64" y="9" width="43" height="6" fill="#334155"/><rect x="64" y="19" width="20" height="24" fill="#cbd5e1"/><rect x="87" y="19" width="20" height="53" fill="#e2e8f0"/><rect x="64" y="47" width="20" height="25" fill="#e2e8f0"/></svg>',
+    legal: '<svg viewBox="0 0 62 96"><rect x="4" y="4" width="54" height="88" rx="1.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/><rect x="9" y="9" width="44" height="8" rx="1" fill="#0d9488"/><rect x="9" y="22" width="44" height="18" rx="1" fill="#cbd5e1"/><rect x="9" y="45" width="20" height="41" fill="#e2e8f0"/><rect x="33" y="45" width="20" height="41" fill="#e2e8f0"/></svg>',
     newsletter: '<svg viewBox="0 0 70 90"><rect x="4" y="4" width="62" height="82" rx="1.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/><rect x="9" y="9" width="52" height="9" rx="1" fill="#0d9488"/><line x1="9" y1="21" x2="61" y2="21" stroke="#94a3b8" stroke-width="1"/><rect x="9" y="25" width="32" height="19" rx="1" fill="#cbd5e1"/><rect x="44" y="25" width="17" height="3" fill="#475569"/><rect x="44" y="31" width="15" height="2" fill="#94a3b8"/><rect x="44" y="36" width="17" height="2" fill="#94a3b8"/><rect x="44" y="41" width="13" height="2" fill="#94a3b8"/><rect x="9" y="49" width="15" height="31" rx="1" fill="#e2e8f0"/><rect x="27.5" y="49" width="15" height="31" rx="1" fill="#e2e8f0"/><rect x="46" y="49" width="15" height="31" rx="1" fill="#e2e8f0"/></svg>',
     brochure: '<svg viewBox="0 0 112 80"><rect x="4" y="6" width="34" height="68" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1"/><rect x="38" y="6" width="36" height="68" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/><rect x="74" y="6" width="34" height="68" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1"/><line x1="38" y1="6" x2="38" y2="74" stroke="#0d9488" stroke-dasharray="3 2" stroke-width="1.2"/><line x1="74" y1="6" x2="74" y2="74" stroke="#0d9488" stroke-dasharray="3 2" stroke-width="1.2"/><rect x="9" y="14" width="24" height="14" rx="1" fill="#cbd5e1"/><rect x="9" y="32" width="24" height="3" fill="#94a3b8"/><rect x="9" y="38" width="18" height="3" fill="#cbd5e1"/><rect x="44" y="14" width="24" height="4" fill="#475569"/><rect x="44" y="22" width="24" height="38" rx="1" fill="#e2e8f0"/><rect x="79" y="14" width="24" height="10" rx="1" fill="#0d9488"/><rect x="79" y="29" width="24" height="24" rx="1" fill="#cbd5e1"/></svg>',
     flyer: '<svg viewBox="0 0 70 90"><rect x="4" y="4" width="62" height="82" rx="1.5" fill="#ffffff" stroke="#cbd5e1" stroke-width="1"/><rect x="9" y="9" width="52" height="16" rx="1" fill="#0d9488"/><rect x="15" y="15" width="40" height="4" fill="#ffffff" opacity=".85"/><rect x="9" y="29" width="52" height="28" rx="1" fill="#cbd5e1"/><rect x="9" y="61" width="34" height="3" fill="#64748b"/><line x1="4" y1="71" x2="66" y2="71" stroke="#94a3b8" stroke-dasharray="2 2"/><line x1="20" y1="71" x2="20" y2="86" stroke="#cbd5e1"/><line x1="35" y1="71" x2="35" y2="86" stroke="#cbd5e1"/><line x1="50" y1="71" x2="50" y2="86" stroke="#cbd5e1"/></svg>',
@@ -283,7 +293,10 @@
   };
 
   const PUBLICATIONS = [
-    { id: 'newsletter', cat: 'editorial', name: 'Newsletter / Newspaper', spec: '8.5 × 11 in · Multi-Col', mm: '215.9 × 279.4 mm', stock: 'Letter / A4', layout: '1–6 Threaded Columns + Copy Desk', desc: 'Masthead, headlines, pull quotes, and multi-column stories that flow around images.', kind: 'newsletter', studio: 'newsletter', art: 'newsletter', related: ['brochure', 'flyer', 'sign', 'banner'] },
+    { id: 'broadsheet', cat: 'editorial', name: 'Folding Newspaper (4-Pane)', spec: '11×17 / 17×22 in · 4 Panes', mm: 'Tabloid / Broadsheet Fold', stock: 'Tabloid 11×17 or Broadsheet 17×22', layout: '4 Panes: Front, Inside L/R, Back', desc: 'Classic 4-pane folding newspaper signature with masthead, threaded 3-column stories, both-sides wrap, pull quote, and directory footer.', kind: 'broadsheet', studio: null, art: 'broadsheet', related: ['newsletter', 'tabloid', 'legal', 'brochure'] },
+    { id: 'newsletter', cat: 'editorial', name: 'Newsletter / Full Page', spec: '8.5 × 11 in · Letter / A4', mm: '215.9 × 279.4 mm', stock: 'Letter / Legal / Tabloid / A4', layout: '1–6 Threaded Columns + Copy Desk', desc: 'Masthead, headlines, pull quotes, and multi-column stories that flow around images.', kind: 'newsletter', studio: 'newsletter', art: 'newsletter', related: ['broadsheet', 'legal', 'tabloid', 'brochure'] },
+    { id: 'legal', cat: 'editorial', name: 'Legal Publication / Brief', spec: '8.5 × 14 in · US Legal', mm: '215.9 × 355.6 mm', stock: 'US Legal (8.5 × 14 in)', layout: 'Tall Multi-Column Editorial / Forms', desc: 'Full US Legal format for tall newsletters, menus, programs, legal notices, and bulletins.', kind: 'newsletter', paper: 'Legal', studio: null, art: 'legal', related: ['newsletter', 'broadsheet', 'tabloid', 'forms'] },
+    { id: 'tabloid', cat: 'editorial', name: 'Tabloid Sheet / Ledger', spec: '11 × 17 in · US Tabloid', mm: '279.4 × 431.8 mm', stock: 'US Tabloid / Ledger (11 × 17 in)', layout: 'Large Format Editorial / Poster', desc: 'Full 11×17 tabloid sheet for broad-column spreads, posters, wall schedules, and folded newspapers.', kind: 'newsletter', paper: 'Tabloid', studio: null, art: 'broadsheet', related: ['broadsheet', 'newsletter', 'legal', 'sign'] },
     { id: 'brochure', cat: 'editorial', name: 'Tri-Fold / Bi-Fold Brochure', spec: '11 × 8.5 in · 3-Panel', mm: '279.4 × 215.9 mm', stock: 'Letter / A4 Landscape', layout: 'Tri-Fold (6 panels) or Bi-Fold', desc: 'Front cover, back, inside flap, and 3-panel interior with optional per-panel borders.', kind: 'brochure', studio: 'brochure', art: 'brochure', related: ['newsletter', 'flyer', 'postcard', 'stationery'] },
     { id: 'flyer', cat: 'editorial', name: 'Promotional Flyer', spec: '8.5 × 11 in · Tear-Off', mm: '215.9 × 279.4 mm', stock: 'Letter / A4', layout: 'Single Sheet + Optional Tear-Off Tabs', desc: 'Event or promotional sheet with bold display type, photo frame, QR code, and tear-off strips.', kind: 'flyer', studio: null, art: 'flyer', related: ['sign', 'brochure', 'newsletter', 'announcement'] },
     { id: 'sign', cat: 'editorial', name: 'Poster & Sign', spec: '8.5 × 11 / 11 × 8.5 in', mm: '215.9 × 279.4 mm', stock: 'Letter / A4', layout: 'Portrait or Landscape Single Page', desc: 'High-impact indoor/window signage with crisp vector borders and QR code support.', kind: 'sign', studio: null, art: 'sign', related: ['flyer', 'banner', 'announcement', 'certificate'] },
@@ -358,7 +371,16 @@
       if (pub.studio === 'borderlab') { window.open('border/border_lab.html', '_blank'); return; }
       if (pub.kind) {
         const nativeBtn = document.querySelector(`#kinds [data-kind="${pub.kind}"]`);
-        if (nativeBtn) { nativeBtn.click(); return; }
+        if (nativeBtn) {
+          nativeBtn.click();
+          if (pub.paper) {
+            setTimeout(() => {
+              const pRadio = document.querySelector(`#setup-body input[name="paper"][value="${pub.paper}"]`);
+              if (pRadio) pRadio.checked = true;
+            }, 30);
+          }
+          return;
+        }
       }
       openStudio(pub.studio || 'invitation');
     }
@@ -375,6 +397,23 @@
 
       const dl = document.createElement('dl'); dl.className = 'pc-spec-table';
       dl.innerHTML = `<dt>Size</dt><dd>${pub.spec}</dd><dt>Metric</dt><dd>${pub.mm}</dd><dt>Stock</dt><dd>${pub.stock}</dd><dt>Layout</dt><dd>${pub.layout}</dd>`;
+
+      // Microsoft Publisher-style Customize Schemes & Business Info right in Start Hub
+      const custWrap = document.createElement('div');
+      custWrap.style.cssText = 'display:grid;gap:5px;padding:7px 8px;background:var(--panel);border:1px solid var(--line);border-radius:4px';
+      if (window.PressCraftPublisher) {
+        const P = window.PressCraftPublisher;
+        const cSel = document.createElement('select'); cSel.className = 'input'; cSel.title = 'Color Scheme';
+        P.SCHEMES.forEach((s) => { const o = document.createElement('option'); o.value = s.id; o.textContent = 'Color: ' + s.name; if (s.id === P.getScheme().id) o.selected = true; cSel.appendChild(o); });
+        cSel.onchange = () => P.setScheme(cSel.value);
+        const fSel = document.createElement('select'); fSel.className = 'input'; fSel.title = 'Font Scheme';
+        P.FONT_SCHEMES.forEach((f) => { const o = document.createElement('option'); o.value = f.id; o.textContent = 'Fonts: ' + f.name.split(' (')[0]; if (f.id === P.getFontScheme().id) o.selected = true; fSel.appendChild(o); });
+        fSel.onchange = () => P.setFontScheme(fSel.value);
+        const bBiz = document.createElement('button'); bBiz.type = 'button'; bBiz.className = 'pc-pro-btn'; bBiz.style.cssText = 'justify-content:center;border:1px solid var(--line)';
+        bBiz.textContent = 'Business Info: ' + (P.getProfile().org || 'Set Profile...');
+        bBiz.onclick = () => P.openBusinessInfo();
+        custWrap.append(cSel, fSel, bBiz);
+      }
 
       const acts = document.createElement('div'); acts.className = 'pc-insp-acts';
       const bMain = document.createElement('button'); bMain.type = 'button'; bMain.className = 'pc-pro-btn pri';
@@ -400,7 +439,7 @@
         simList.appendChild(b);
       });
 
-      inspEl.append(prev, h, d, dl, acts, simH, simList);
+      inspEl.append(prev, h, d, dl, custWrap, acts, simH, simList);
     }
 
     function renderGrid() {
