@@ -217,6 +217,201 @@
     });
   }
 
+  /* --- Rebuilt Tabbed "New Publication" Start Hub (InDesign / Publisher / QuarkXPress style) --- */
+  const HUB_TABS = [
+    { id: 'all', label: 'All Publications' },
+    { id: 'editorial', label: 'Editorial & Print' },
+    { id: 'cards', label: 'Cards & Invitations' },
+    { id: 'business', label: 'Business & Stationery' },
+    { id: 'labels', label: 'Labels & Media' },
+    { id: 'plan', label: 'Calendars' },
+    { id: 'borders', label: 'Borders & Spirograph' },
+  ];
+
+  const SCHEMATIC = {
+    newsletter: '<svg viewBox="0 0 70 90"><rect x="4" y="4" width="62" height="82" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="10" y="10" width="50" height="10" fill="#0d9488"/><rect x="10" y="24" width="50" height="18" fill="#cbd5e1"/><rect x="10" y="46" width="15" height="34" fill="#e2e8f0"/><rect x="27.5" y="46" width="15" height="34" fill="#e2e8f0"/><rect x="45" y="46" width="15" height="34" fill="#e2e8f0"/></svg>',
+    brochure: '<svg viewBox="0 0 110 80"><rect x="4" y="6" width="102" height="68" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><line x1="38" y1="6" x2="38" y2="74" stroke="#0d9488" stroke-dasharray="3 2" stroke-width="1.4"/><line x1="72" y1="6" x2="72" y2="74" stroke="#0d9488" stroke-dasharray="3 2" stroke-width="1.4"/><rect x="10" y="14" width="22" height="14" fill="#cbd5e1"/><rect x="44" y="14" width="22" height="44" fill="#e2e8f0"/><rect x="78" y="14" width="22" height="10" fill="#0d9488"/></svg>',
+    flyer: '<svg viewBox="0 0 70 90"><rect x="4" y="4" width="62" height="82" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="10" y="10" width="50" height="16" fill="#0d9488"/><rect x="10" y="30" width="50" height="30" fill="#cbd5e1"/><line x1="4" y1="70" x2="66" y2="70" stroke="#94a3b8" stroke-dasharray="2 2"/><line x1="20" y1="70" x2="20" y2="86" stroke="#94a3b8"/><line x1="35" y1="70" x2="35" y2="86" stroke="#94a3b8"/><line x1="50" y1="70" x2="50" y2="86" stroke="#94a3b8"/></svg>',
+    sign: '<svg viewBox="0 0 100 72"><rect x="4" y="4" width="92" height="64" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="10" y="10" width="80" height="52" fill="none" stroke="#0d9488" stroke-width="2"/><rect x="20" y="24" width="60" height="12" fill="#334155"/><rect x="30" y="42" width="40" height="6" fill="#94a3b8"/></svg>',
+    banner: '<svg viewBox="0 0 120 46"><rect x="4" y="8" width="112" height="30" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><line x1="41" y1="8" x2="41" y2="38" stroke="#0d9488" stroke-dasharray="2 2"/><line x1="78" y1="8" x2="78" y2="38" stroke="#0d9488" stroke-dasharray="2 2"/><rect x="14" y="18" width="92" height="10" fill="#0d9488" opacity=".8"/></svg>',
+    card: '<svg viewBox="0 0 96 72"><rect x="4" y="6" width="44" height="60" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1.3"/><rect x="48" y="6" width="44" height="60" fill="#f8fafc" stroke="#0d9488" stroke-width="1.6"/><rect x="55" y="14" width="30" height="44" fill="none" stroke="#0d9488" stroke-width="1" stroke-dasharray="2 2"/></svg>',
+    invitation: '<svg viewBox="0 0 68 92"><rect x="4" y="4" width="60" height="84" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="10" y="10" width="48" height="72" fill="none" stroke="#0d9488" stroke-width="1.6"/><rect x="18" y="24" width="32" height="8" fill="#334155"/><line x1="22" y1="40" x2="46" y2="40" stroke="#0d9488" stroke-width="1.4"/><rect x="16" y="48" width="36" height="16" fill="#e2e8f0"/></svg>',
+    postcard: '<svg viewBox="0 0 104 68"><rect x="4" y="4" width="96" height="60" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><line x1="54" y1="10" x2="54" y2="58" stroke="#94a3b8" stroke-width="1.2"/><rect x="80" y="10" width="14" height="16" fill="none" stroke="#0d9488" stroke-width="1.2"/><line x1="60" y1="38" x2="92" y2="38" stroke="#cbd5e1" stroke-width="2"/><line x1="60" y1="46" x2="92" y2="46" stroke="#cbd5e1" stroke-width="2"/><rect x="10" y="12" width="38" height="36" fill="#e2e8f0"/></svg>',
+    bcard: '<svg viewBox="0 0 100 60"><rect x="4" y="4" width="92" height="52" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="4" y="4" width="92" height="7" fill="#0d9488"/><rect x="12" y="18" width="44" height="7" fill="#334155"/><rect x="12" y="30" width="34" height="4" fill="#94a3b8"/><rect x="72" y="28" width="18" height="18" fill="none" stroke="#0d9488" stroke-dasharray="2 2"/></svg>',
+    stationery: '<svg viewBox="0 0 110 82"><rect x="4" y="4" width="52" height="70" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/><rect x="10" y="10" width="40" height="5" fill="#0d9488"/><rect x="62" y="10" width="44" height="22" fill="#f8fafc" stroke="#0d9488" stroke-width="1.4"/><rect x="62" y="40" width="34" height="20" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.4"/></svg>',
+    letterhead: '<svg viewBox="0 0 70 90"><rect x="4" y="4" width="62" height="82" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="10" y="10" width="50" height="8" fill="#0d9488"/><line x1="10" y1="26" x2="60" y2="26" stroke="#cbd5e1" stroke-width="2"/><line x1="10" y1="34" x2="54" y2="34" stroke="#e2e8f0" stroke-width="2"/><line x1="10" y1="42" x2="58" y2="42" stroke="#e2e8f0" stroke-width="2"/></svg>',
+    forms: '<svg viewBox="0 0 70 90"><rect x="4" y="4" width="62" height="82" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="10" y="10" width="50" height="8" fill="#334155"/><rect x="10" y="24" width="50" height="48" fill="none" stroke="#94a3b8"/><line x1="10" y1="36" x2="60" y2="36" stroke="#cbd5e1"/><line x1="10" y1="48" x2="60" y2="48" stroke="#cbd5e1"/><line x1="10" y1="60" x2="60" y2="60" stroke="#cbd5e1"/><line x1="38" y1="24" x2="38" y2="72" stroke="#cbd5e1"/></svg>',
+    certificate: '<svg viewBox="0 0 104 76"><rect x="4" y="4" width="96" height="68" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="10" y="10" width="84" height="56" fill="none" stroke="#0d9488" stroke-width="2"/><rect x="26" y="22" width="52" height="8" fill="#334155"/><circle cx="76" cy="50" r="8" fill="#0d9488"/></svg>',
+    labels: '<svg viewBox="0 0 74 90"><rect x="4" y="4" width="66" height="82" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/>' + [0,1,2,3].map((r)=>[0,1].map((c)=>`<rect x="${10+c*29}" y="${10+r*18}" width="25" height="14" rx="2" fill="#e2e8f0" stroke="#0d9488" stroke-width=".9"/>`).join('')).join('') + '</svg>',
+    cd: '<svg viewBox="0 0 80 80"><circle cx="40" cy="40" r="34" fill="#f8fafc" stroke="#0d9488" stroke-width="2"/><circle cx="40" cy="40" r="10" fill="#1a1a1d" stroke="#94a3b8" stroke-width="1.2"/></svg>',
+    calendar: '<svg viewBox="0 0 92 76"><rect x="4" y="4" width="84" height="68" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.5"/><rect x="4" y="4" width="84" height="14" fill="#0d9488"/>' + [0,1,2].map((r)=>[0,1,2,3,4,5].map((c)=>`<rect x="${10+c*12.5}" y="${24+r*14}" width="10" height="10" fill="#e2e8f0"/>`).join('')).join('') + '</svg>',
+    spiro: '<svg viewBox="0 0 88 88"><rect x="4" y="4" width="80" height="80" fill="#111827" stroke="#0d9488" stroke-width="1.5"/><circle cx="44" cy="44" r="26" fill="none" stroke="#38bdf8" stroke-width="1.2"/><circle cx="44" cy="44" r="16" fill="none" stroke="#fbbf24" stroke-width="1.2" stroke-dasharray="3 2"/><polygon points="44,12 52,36 76,44 52,52 44,76 36,52 12,44 36,36" fill="none" stroke="#0d9488" stroke-width="1.2"/></svg>',
+  };
+
+  const PUBLICATIONS = [
+    { id: 'newsletter', cat: 'editorial', name: 'Newsletter / Newspaper', spec: '8.5 × 11 in · Multi-Col', mm: '215.9 × 279.4 mm', stock: 'Letter / A4', layout: '1–6 Threaded Columns + Copy Desk', desc: 'Masthead, headlines, pull quotes, and multi-column stories that flow around images.', kind: 'newsletter', studio: 'newsletter', art: 'newsletter', related: ['brochure', 'flyer', 'sign', 'banner'] },
+    { id: 'brochure', cat: 'editorial', name: 'Tri-Fold / Bi-Fold Brochure', spec: '11 × 8.5 in · 3-Panel', mm: '279.4 × 215.9 mm', stock: 'Letter / A4 Landscape', layout: 'Tri-Fold (6 panels) or Bi-Fold', desc: 'Front cover, back, inside flap, and 3-panel interior with optional per-panel borders.', kind: 'brochure', studio: 'brochure', art: 'brochure', related: ['newsletter', 'flyer', 'postcard', 'stationery'] },
+    { id: 'flyer', cat: 'editorial', name: 'Promotional Flyer', spec: '8.5 × 11 in · Tear-Off', mm: '215.9 × 279.4 mm', stock: 'Letter / A4', layout: 'Single Sheet + Optional Tear-Off Tabs', desc: 'Event or promotional sheet with bold display type, photo frame, QR code, and tear-off strips.', kind: 'flyer', studio: null, art: 'flyer', related: ['sign', 'brochure', 'newsletter', 'announcement'] },
+    { id: 'sign', cat: 'editorial', name: 'Poster & Sign', spec: '8.5 × 11 / 11 × 8.5 in', mm: '215.9 × 279.4 mm', stock: 'Letter / A4', layout: 'Portrait or Landscape Single Page', desc: 'High-impact indoor/window signage with crisp vector borders and QR code support.', kind: 'sign', studio: null, art: 'sign', related: ['flyer', 'banner', 'announcement', 'certificate'] },
+    { id: 'banner', cat: 'editorial', name: 'Multi-Page Banner', spec: '2–12 Tiled Sheets', mm: 'Tiled w/ Trim Marks', stock: 'Letter / A4 Tiled', layout: '2 to 12 Landscape Sheets', desc: 'Oversized continuous banner split across sheets with registration and trim marks.', kind: 'banner', studio: null, art: 'banner', related: ['sign', 'flyer', 'newsletter'] },
+
+    { id: 'invitation', cat: 'cards', name: 'Formal Invitation', spec: '5 × 7 in · A7 Card', mm: '127 × 177.8 mm', stock: 'A7 Cardstock / 2-Up Letter', layout: 'Front + Inside / Back', desc: 'Wedding, gala, or event invitation with ornament dividers, RSVP block, and 3D fold proof.', kind: 'card', studio: 'invitation', art: 'invitation', related: ['announcement', 'card', 'postcard', 'stationery'] },
+    { id: 'announcement', cat: 'cards', name: 'Announcement Card', spec: '5 × 7 in · A7 Print', mm: '127 × 177.8 mm', stock: 'A7 Cardstock / 2-Up Letter', layout: 'Single or Double-Sided', desc: 'Milestone, moving, launch, or birth announcement with photo window and decorative border.', kind: 'card', studio: 'announcement', art: 'invitation', related: ['invitation', 'postcard', 'card', 'flyer'] },
+    { id: 'card', cat: 'cards', name: 'Folded Greeting Card', spec: '5 × 7 in · 4-Panel Fold', mm: 'Quarter or Half-Fold', stock: 'Letter / A4 Cardstock', layout: 'Front, Inside Left, Inside Right, Back', desc: 'Quarter-fold or half-fold cards with automatic panel orientation for clean folding.', kind: 'card', studio: 'card', art: 'card', related: ['invitation', 'announcement', 'postcard', 'stationery'] },
+    { id: 'postcard', cat: 'cards', name: 'Postcard (2-Sided)', spec: '6 × 4 in · 2 or 4-Up', mm: '152.4 × 101.6 mm', stock: 'Avery 8387 / A6 / 4×6', layout: 'Front Art + Back Address & Stamp', desc: 'Double-sided postcard aligned for duplex printing with address lines and stamp box.', kind: 'postcard', studio: 'postcard', art: 'postcard', related: ['invitation', 'announcement', 'bcard', 'brochure'] },
+
+    { id: 'bcard', cat: 'business', name: 'Business Cards (10-Up)', spec: '3.5 × 2 in · Avery 8371', mm: '88.9 × 50.8 mm', stock: '10 per Sheet (Letter / A4)', layout: 'Front + Aligned Back + QR vCard', desc: 'Standard business cards tiled 10 to a sheet with vCard QR code and duplex back alignment.', kind: 'businesscard', studio: 'bcard', art: 'bcard', related: ['stationery', 'letterhead', 'postcard', 'forms'] },
+    { id: 'stationery', cat: 'business', name: 'Coordinated Stationery Suite', spec: 'Letter + #10 Env + Card', mm: '3-Piece Brand Suite', stock: 'Letter + #10/DL + 10-Up', layout: 'Matching Letterhead, Envelope & Card', desc: 'Unified brand or personal stationery set with 3D Desk Suite visualizer.', kind: 'stationery', studio: 'stationery', art: 'stationery', related: ['letterhead', 'bcard', 'invitation', 'forms'] },
+    { id: 'letterhead', cat: 'business', name: 'Letterhead', spec: '8.5 × 11 in · Official', mm: '215.9 × 279.4 mm', stock: 'Letter / A4 Bond', layout: 'Header, Margins & Footer', desc: 'Clean corporate or personal letterhead with custom rules, monogram crest, and footer.', kind: 'letterhead', studio: 'stationery', art: 'letterhead', related: ['stationery', 'bcard', 'forms', 'certificate'] },
+    { id: 'forms', cat: 'business', name: 'Business Forms & Invoices', spec: '8.5 × 11 in · Tables', mm: '215.9 × 279.4 mm', stock: 'Letter / A4', layout: 'Invoice, Receipts, Order, Fax, Memo', desc: 'Structured business forms built with editable tables and clean print grids.', kind: 'forms', studio: null, art: 'forms', related: ['letterhead', 'stationery', 'bcard', 'certificate'] },
+    { id: 'certificate', cat: 'business', name: 'Award Certificate', spec: '11 × 8.5 in · Landscape', mm: '279.4 × 215.9 mm', stock: 'Letter / A4 Cardstock', layout: 'Ornamental Frame + Seal + Signatures', desc: 'Formal certificate with double/guilloché border, embossed seal, and signature lines.', kind: 'certificate', studio: null, art: 'certificate', related: ['invitation', 'letterhead', 'sign', 'spiro'] },
+
+    { id: 'labels', cat: 'labels', name: 'Mailing & Shipping Labels', spec: 'Avery 5160–8126 / L7160', mm: '12 Standard Stocks', stock: 'US Letter & A4 Sheets', layout: '4 to 80 Labels/Sheet + Mail Merge', desc: 'Precision Avery address, return, and shipping labels with batch address merge.', kind: 'labels', studio: null, art: 'labels', related: ['cd', 'bcard', 'postcard', 'stationery'] },
+    { id: 'cd', cat: 'labels', name: 'CD / DVD Label & Case', spec: '118 mm Disc · 2-Up', mm: 'Avery 8931 / L7676', stock: 'Letter / A4 Disc Stock', layout: 'Disc + Front Insert + Back Spines', desc: 'Die-cut disc labels with center hole mask plus jewel-case front and spine inserts.', kind: 'cd', studio: null, art: 'cd', related: ['labels', 'postcard', 'bcard'] },
+
+    { id: 'calendar', cat: 'plan', name: 'Monthly Wall Calendar', spec: '11 × 8.5 in · Any Month', mm: '279.4 × 215.9 mm', stock: 'Letter / A4', layout: 'Sun/Mon Start + Daily Notes', desc: 'Printable monthly calendar grid with top artwork frame and per-day notes.', kind: 'calendar', studio: null, art: 'calendar', related: ['newsletter', 'sign', 'flyer'] },
+
+    { id: 'spiro', cat: 'borders', name: 'Spirograph & Panel Frames', spec: 'Parametric Vector SVG', mm: 'Scalable 300+ DPI', stock: 'Any Page / Transparent', layout: 'Full Page, Panel, Banner or Divider', desc: 'Mathematical hypotrochoid Spirograph borders, Art Deco frames, dividers, and watermarks.', kind: null, studio: 'invitation', art: 'spiro', related: ['borderlab', 'invitation', 'certificate', 'stationery'] },
+    { id: 'borderlab', cat: 'borders', name: '386-Icon 16-Spot Border Lab', spec: 'Custom SVG / PNG Frame', mm: '16 Visual Page Spots', stock: 'Shared Across Craft Apps', layout: 'Spots, Flowing Along, or Placed', desc: 'Full ShiftCraft/PressCraft Border Designer with 386 vector icons and drag-and-drop page map.', kind: null, studio: 'borderlab', art: 'spiro', related: ['spiro', 'certificate', 'invitation', 'card'] },
+  ];
+
+  function buildNewPublicationHub() {
+    const startIn = document.querySelector('.start-in');
+    if (!startIn || document.getElementById('pc-hub')) return;
+
+    let activeTab = 'all';
+    let query = '';
+    let selectedId = 'newsletter';
+
+    const hub = document.createElement('div');
+    hub.id = 'pc-hub'; hub.className = 'pc-hub';
+    hub.innerHTML = `
+      <div class="pc-hub-top">
+        <div class="pc-hub-brand">
+          <h1>PressCraft Publishing Studio</h1>
+          <span>New Publication · Page Layout, Print Production &amp; Stationery</span>
+        </div>
+        <input type="search" class="pc-hub-search" id="pc-hub-q" placeholder="Filter formats, sizes, Avery codes...">
+        <button type="button" class="pc-pro-btn" id="pc-hub-open">Open Project...</button>
+        <button type="button" class="pc-pro-btn pri" id="pc-hub-resume" hidden>Resume Last</button>
+      </div>
+      <div class="pc-hub-tabs" id="pc-hub-tabs" role="tablist"></div>
+      <div class="pc-hub-body">
+        <div class="pc-hub-grid" id="pc-hub-grid"></div>
+        <aside class="pc-hub-insp" id="pc-hub-insp"></aside>
+      </div>`;
+    startIn.prepend(hub);
+
+    const tabsEl = hub.querySelector('#pc-hub-tabs');
+    const gridEl = hub.querySelector('#pc-hub-grid');
+    const inspEl = hub.querySelector('#pc-hub-insp');
+    const qInp = hub.querySelector('#pc-hub-q');
+    const openBtn = hub.querySelector('#pc-hub-open');
+    const resumeBtn = hub.querySelector('#pc-hub-resume');
+
+    openBtn.onclick = () => document.getElementById('start-open')?.click();
+    resumeBtn.onclick = () => document.getElementById('start-resume')?.click();
+
+    // Mirror #start-resume visibility cleanly
+    const syncResume = () => {
+      const orig = document.getElementById('start-resume');
+      if (orig) resumeBtn.hidden = orig.hidden;
+    };
+    setInterval(syncResume, 400);
+    syncResume();
+
+    function launchNative(pub) {
+      if (pub.studio === 'borderlab') { window.open('border/border_lab.html', '_blank'); return; }
+      if (pub.kind) {
+        const nativeBtn = document.querySelector(`#kinds [data-kind="${pub.kind}"]`);
+        if (nativeBtn) { nativeBtn.click(); return; }
+      }
+      openStudio(pub.studio || 'invitation');
+    }
+
+    function renderInspector() {
+      const pub = PUBLICATIONS.find((p) => p.id === selectedId) || PUBLICATIONS[0];
+      inspEl.innerHTML = '';
+
+      const prev = document.createElement('div'); prev.className = 'pc-insp-prev';
+      prev.innerHTML = SCHEMATIC[pub.art] || SCHEMATIC.newsletter;
+
+      const h = document.createElement('h3'); h.className = 'pc-insp-title'; h.textContent = pub.name;
+      const d = document.createElement('p'); d.className = 'pc-insp-desc'; d.textContent = pub.desc;
+
+      const dl = document.createElement('dl'); dl.className = 'pc-spec-table';
+      dl.innerHTML = `<dt>Size</dt><dd>${pub.spec}</dd><dt>Metric</dt><dd>${pub.mm}</dd><dt>Stock</dt><dd>${pub.stock}</dd><dt>Layout</dt><dd>${pub.layout}</dd>`;
+
+      const acts = document.createElement('div'); acts.className = 'pc-insp-acts';
+      const bMain = document.createElement('button'); bMain.type = 'button'; bMain.className = 'pc-pro-btn pri';
+      bMain.textContent = pub.kind ? 'Create Publication' : (pub.studio === 'borderlab' ? 'Open 386-Icon Border Lab' : 'Open Spirograph & Frames');
+      bMain.onclick = () => launchNative(pub);
+      acts.appendChild(bMain);
+
+      if (pub.studio && pub.studio !== 'borderlab' && pub.kind) {
+        const bTpl = document.createElement('button'); bTpl.type = 'button'; bTpl.className = 'pc-pro-btn';
+        bTpl.textContent = 'Start from Styled Templates & 3D';
+        bTpl.onclick = () => openStudio(pub.studio);
+        acts.appendChild(bTpl);
+      }
+
+      const simH = document.createElement('div'); simH.className = 'pc-sim-head'; simH.textContent = 'Similar & Related Formats';
+      const simList = document.createElement('div'); simList.className = 'pc-sim-list';
+      (pub.related || []).forEach((rid) => {
+        const rp = PUBLICATIONS.find((x) => x.id === rid);
+        if (!rp) return;
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-sim-item';
+        b.innerHTML = `<b>${rp.name}</b><span>${rp.spec.split('·')[0].trim()}</span>`;
+        b.onclick = () => { selectedId = rp.id; renderGrid(); renderInspector(); };
+        simList.appendChild(b);
+      });
+
+      inspEl.append(prev, h, d, dl, acts, simH, simList);
+    }
+
+    function renderGrid() {
+      gridEl.innerHTML = '';
+      const q = query.trim().toLowerCase();
+      const list = PUBLICATIONS.filter((p) => {
+        if (activeTab !== 'all' && p.cat !== activeTab) return false;
+        if (q && !`${p.name} ${p.spec} ${p.stock} ${p.desc}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+      if (!list.length) {
+        gridEl.innerHTML = '<div style="grid-column:1/-1;color:var(--muted);padding:20px">No matching publication formats.</div>';
+        return;
+      }
+      if (!list.some((p) => p.id === selectedId)) selectedId = list[0].id;
+      list.forEach((p) => {
+        const card = document.createElement('button'); card.type = 'button';
+        card.className = 'pc-pub-card' + (p.id === selectedId ? ' on' : '');
+        card.innerHTML = `<div class="pc-pub-thumb">${SCHEMATIC[p.art] || SCHEMATIC.newsletter}</div>
+          <div class="pc-pub-name">${p.name}</div>
+          <div class="pc-pub-spec">${p.spec}</div>
+          ${p.studio && p.studio !== 'borderlab' ? '<span class="pc-pub-tag">Templates + 3D</span>' : ''}`;
+        card.onclick = () => { selectedId = p.id; renderGrid(); renderInspector(); };
+        card.ondblclick = () => launchNative(p);
+        gridEl.appendChild(card);
+      });
+    }
+
+    function renderTabs() {
+      tabsEl.innerHTML = '';
+      HUB_TABS.forEach((t) => {
+        const b = document.createElement('button'); b.type = 'button'; b.role = 'tab';
+        b.className = 'pc-hub-tab' + (activeTab === t.id ? ' on' : '');
+        b.textContent = t.label;
+        b.onclick = () => { activeTab = t.id; renderTabs(); renderGrid(); renderInspector(); };
+        tabsEl.appendChild(b);
+      });
+    }
+
+    qInp.oninput = () => { query = qInp.value; renderGrid(); renderInspector(); };
+    renderTabs();
+    renderGrid();
+    renderInspector();
+  }
+
   function wireStartAndBorders() {
     const bordersTab = document.getElementById('tab-borders');
     if (bordersTab && !document.getElementById('pc-open-studio-btn')) {
@@ -230,38 +425,7 @@
       wrap.appendChild(btn);
       bordersTab.prepend(wrap);
     }
-
-    const startIn = document.querySelector('.start-in');
-    const kindsEl = document.getElementById('kinds');
-    if (startIn && kindsEl && !document.getElementById('pc-start-hero')) {
-      const hero = document.createElement('div');
-      hero.id = 'pc-start-hero'; hero.className = 'pc-start-hero';
-      hero.innerHTML = '<h3>New Publication — Structured Print &amp; Stationery Presets</h3><div class="pc-preset-grid"></div>';
-      const grid = hero.querySelector('.pc-preset-grid');
-      [
-        ['newsletter', 'Newsletter / Editorial', '8.5 × 11 in · Multi-Column'],
-        ['brochure', 'Tri-Fold Brochure', '11 × 8.5 in · 3-Panel Fold'],
-        ['bcard', 'Business Card', '3.5 × 2 in · 10-Up Sheet'],
-        ['stationery', 'Stationery Suite', 'Letter + #10 Env + Card'],
-        ['postcard', 'Postcard (2-Sided)', '6 × 4 in · 4-Up Print'],
-        ['invitation', 'Formal Invitation', '5 × 7 in · A7 Standard'],
-        ['announcement', 'Announcement', '5 × 7 in · Print Ready'],
-        ['card', 'Folded Greeting Card', '5 × 7 in · 4-Panel Fold'],
-      ].forEach(([fid, title, spec]) => {
-        const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-preset-card';
-        b.innerHTML = `<strong>${title}</strong><span>${spec}</span>`;
-        b.onclick = () => openStudio(fid);
-        grid.appendChild(b);
-      });
-      startIn.insertBefore(hero, kindsEl.previousElementSibling || kindsEl);
-    }
-
-    const startH1 = document.querySelector('.start-head h1');
-    if (startH1) startH1.textContent = 'PressCraft Publishing Studio';
-    const startSub = document.querySelector('.start-head p');
-    if (startSub) startSub.textContent = 'Desktop Publishing, Page Layout, Print Production & Stationery Suite — 100% Offline.';
-    const startH2 = document.querySelector('.start-in > h2');
-    if (startH2) startH2.textContent = 'Document Types & Print Layouts';
+    buildNewPublicationHub();
   }
 
   function init() {
