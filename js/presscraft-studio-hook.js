@@ -22,6 +22,7 @@
     proof3d: '<svg viewBox="0 0 16 16"><polygon points="8,1.5 14,5 14,11 8,14.5 2,11 2,5"/><polyline points="2,5 8,8.5 14,5"/><line x1="8" y1="8.5" x2="8" y2="14.5"/></svg>',
     bleed: '<svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" stroke-dasharray="2 2"/><path d="M1.5 3.5h1M1.5 12.5h1M13.5 3.5h1M13.5 12.5h1M3.5 1.5v1M12.5 1.5v1M3.5 13.5v1M12.5 13.5v1"/></svg>',
     cols: '<svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1"/><line x1="6" y1="2.5" x2="6" y2="13.5"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg>',
+    layers: '<svg viewBox="0 0 16 16"><polygon points="8,2 14,5.5 8,9 2,5.5"/><polyline points="2,8.5 8,12 14,8.5"/><polyline points="2,11.5 8,15 14,11.5"/></svg>',
   };
 
   function openStudio(formatId) {
@@ -173,6 +174,7 @@
     addHr();
     addTool(ICO.bleed, 'Toggle Bleed & Safe-Margin Guides', (b) => { if (guides) b.classList.toggle('on', guides.classList.toggle('show-bleed')); });
     addTool(ICO.cols, 'Toggle 3-Column / Tri-Fold Guides', (b) => { if (guides) b.classList.toggle('on', guides.classList.toggle('show-cols')); });
+    addTool(ICO.layers, 'Layers & Object Stack (DesignCraft)', () => window.PressCraftDesignPub && window.PressCraftDesignPub.openLayersPanel());
 
     // Concise 26px Top Measurement & Control Strip
     const bar = document.createElement('div');
