@@ -1,10 +1,8 @@
-/* PressCraft Pro Studio UI (css/presscraft-pro.css)
- * Inspired by DesignCraft + Photoshop + FlowCraft:
- * - Ultra-compact dark graphite DTP chrome (#1e1e1e / #252526 / #2d2d30), Publisher Teal accent (#0d9488)
- * - Compact vertical 38px Left Tool Strip (Photoshop/InDesign style)
- * - Concise 26px top measurement Control Strip (live X/Y inches, Page dims, Ribbon collapse)
- * - Slim 18px Top & Left Rulers with live crosshair cursor trackers
- * - Maximum canvas project area on a clean #262626 pasteboard */
+/* PressCraft Pro DTP UI (css/presscraft-pro.css)
+ * Authoritative QuarkXPress + Microsoft Publisher + DesignCraft aesthetic:
+ * - Zero playful/retro Print Shop chrome; crisp monochrome vector icons & technical typography
+ * - Dark graphite DTP studio (#1e1e1e / #252526 / #2d2d30) with Publisher Teal accent (#0d9488)
+ * - 38px Left Tool Strip, 26px Measurement Control Bar, 18px Live Crosshair Rulers */
 
 :root {
   --bg: #1e1e1e;
@@ -12,7 +10,7 @@
   --panel-2: #2d2d30;
   --line: #3a3a3e;
   --fg: #e5e5e5;
-  --muted: #9a9a9e;
+  --muted: #96969c;
   --accent: #0d9488;
   --accent-hover: #0f766e;
   --accent-ink: #ffffff;
@@ -54,12 +52,12 @@ body { font-size: 12px !important; }
 .app.pc-compact-ribbon .crb-body,
 .app.pc-compact-ribbon .ribbon-body { display: none !important; }
 
-/* Tight, Crisp DTP Controls (2px-3px corners, compact heights) */
-.btn, .input, select.input, textarea.input, .seg { border-radius: 3px !important; }
+/* Tight, Crisp DTP Controls */
+.btn, .input, select.input, textarea.input, .seg { border-radius: 2px !important; }
 .btn { height: 24px !important; padding: 0 7px !important; font-size: 11.5px !important; }
 .input, select.input { height: 24px !important; padding: 0 6px !important; font-size: 11.5px !important; }
-.tabs .tab { font-size: 11px !important; padding: 6px 3px !important; }
-.props-head { padding: 7px 10px 4px !important; font-size: 9.5px !important; letter-spacing: 0.08em !important; }
+.tabs .tab { font-size: 11px !important; padding: 6px 3px !important; text-transform: uppercase; letter-spacing: 0.04em; }
+.props-head { padding: 7px 10px 4px !important; font-size: 9.5px !important; letter-spacing: 0.09em !important; }
 .sec { gap: 5px !important; padding: 7px 10px 9px !important; }
 .sec h3 { font-size: 9.5px !important; margin: 2px 0 0 !important; }
 .field { gap: 2px !important; }
@@ -79,7 +77,7 @@ body { font-size: 12px !important; }
 }
 .statusbar b { color: #0d9488 !important; }
 
-/* Slimmer Collapsible Sidebars -> ~80% Screen Given to Project Area */
+/* Collapsible Sidebars -> ~80% Screen for Project Area */
 .work {
   grid-template-columns: 196px minmax(0, 1fr) 232px !important;
   transition: grid-template-columns 0.12s ease;
@@ -97,16 +95,16 @@ body { font-size: 12px !important; }
   background: var(--desk) !important;
 }
 .sheet-frame {
-  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(0, 0, 0, 0.25) !important;
+  box-shadow: 0 4px 22px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.28) !important;
 }
-.cap { font-size: 10.5px !important; opacity: 0.75; }
+.cap { font-size: 10px !important; letter-spacing: 0.08em !important; opacity: 0.7; }
 
 /* Concise 26px Top Measurement & Control Strip */
 .pc-pro-bar {
   position: absolute; top: 0; left: 0; right: 0; z-index: 34;
   height: 26px;
   display: flex; align-items: center; gap: 4px;
-  padding: 0 6px;
+  padding: 0 8px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
   overflow-x: auto; scrollbar-width: none;
@@ -114,45 +112,46 @@ body { font-size: 12px !important; }
 .pc-pro-bar::-webkit-scrollbar { display: none; }
 .pc-pro-btn {
   border: 1px solid transparent; background: transparent; color: var(--fg);
-  height: 20px; padding: 0 6px; border-radius: 2px;
-  font: 600 11px/1 var(--font-ui); cursor: pointer;
-  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
+  height: 20px; padding: 0 7px; border-radius: 2px;
+  font: 500 11px/1 var(--font-ui); cursor: pointer;
+  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
 }
 .pc-pro-btn:hover { background: var(--panel-2); border-color: var(--line); }
 .pc-pro-btn.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
-.pc-pro-btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pc-pro-btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); font-weight: 600; }
 .pc-pro-btn.pri:hover { background: var(--accent-hover); color: #fff; }
 .pc-pro-sep { width: 1px; height: 14px; background: var(--line); margin: 0 2px; flex: none; }
 .pc-pro-sp { flex: 1; min-width: 6px; }
 .pc-xy {
   font: 10.5px/1 ui-monospace, Consolas, monospace;
-  color: var(--muted); padding: 0 6px; white-space: nowrap;
-  display: inline-flex; gap: 10px;
+  color: var(--muted); padding: 0 4px; white-space: nowrap;
+  display: inline-flex; gap: 12px;
 }
 .pc-xy b { color: var(--fg); font-weight: 600; }
 
-/* Photoshop / DesignCraft / FlowCraft Vertical 38px Left Tool Strip */
+/* Monochrome Vector 38px Left Tool Strip (Photoshop / InDesign / Quark style) */
 .pc-toolstrip {
   position: absolute; top: 26px; left: 0; bottom: 0; width: 38px; z-index: 33;
   background: var(--panel); border-right: 1px solid var(--line);
-  display: flex; flex-direction: column; align-items: center; gap: 3px;
-  padding: 5px 0; overflow-y: auto; scrollbar-width: none;
+  display: flex; flex-direction: column; align-items: center; gap: 2px;
+  padding: 6px 0; overflow-y: auto; scrollbar-width: none;
 }
 .pc-toolstrip::-webkit-scrollbar { display: none; }
 .pc-toolstrip button {
-  width: 28px; height: 28px; border: 1px solid transparent; border-radius: 3px;
-  background: transparent; color: var(--fg); font-size: 14px; line-height: 1;
+  width: 28px; height: 28px; border: 1px solid transparent; border-radius: 2px;
+  background: transparent; color: var(--muted);
   cursor: pointer; display: grid; place-items: center; padding: 0; flex: none;
 }
-.pc-toolstrip button:hover { background: var(--panel-2); border-color: var(--line); }
+.pc-toolstrip button svg { width: 15px; height: 15px; stroke: currentColor; fill: none; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.pc-toolstrip button:hover { background: var(--panel-2); color: var(--fg); border-color: var(--line); }
 .pc-toolstrip button.on { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.pc-toolstrip hr { width: 22px; border: 0; border-top: 1px solid var(--line); margin: 3px 0; }
+.pc-toolstrip hr { width: 20px; border: 0; border-top: 1px solid var(--line); margin: 4px 0; }
 
-/* Slim 18px Precision Rulers with Live Red Cursor Hairlines */
+/* Slim 18px Precision Rulers with Live Crosshair Hairlines */
 .pc-ruler-corner {
   position: absolute; top: 26px; left: 38px; width: 18px; height: 18px; z-index: 32;
   background: var(--ruler-bg); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
-  font: 700 8px/18px var(--font-ui); text-align: center; color: var(--ruler-ink); user-select: none;
+  font: 600 8px/18px var(--font-ui); text-align: center; color: var(--ruler-ink); user-select: none;
 }
 .pc-ruler-top {
   position: absolute; top: 26px; left: 56px; right: 0; height: 18px; z-index: 31;
@@ -165,8 +164,8 @@ body { font-size: 12px !important; }
   overflow: hidden; pointer-events: none; user-select: none;
 }
 .pc-ruler-top svg, .pc-ruler-left svg { display: block; width: 100%; height: 100%; }
-.pc-tick-x { position: absolute; top: 0; bottom: 0; width: 1px; background: #0d9488; left: -10px; }
-.pc-tick-y { position: absolute; left: 0; right: 0; height: 1px; background: #0d9488; top: -10px; }
+.pc-tick-x { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--accent); left: -10px; }
+.pc-tick-y { position: absolute; left: 0; right: 0; height: 1px; background: var(--accent); top: -10px; }
 
 /* Live Bleed & Column Guides */
 .pc-guides-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 12; display: none; }
@@ -176,31 +175,45 @@ body { font-size: 12px !important; }
 .pc-guides-overlay.show-bleed .pc-guide-bleed { display: block; }
 .pc-guide-cols { display: none; position: absolute; inset: 3.5%; grid-template-columns: repeat(3, 1fr); gap: 3%; }
 .pc-guides-overlay.show-cols .pc-guide-cols { display: grid; }
-.pc-guide-cols span { border-left: 1px dashed rgba(248, 113, 113, 0.6); border-right: 1px dashed rgba(248, 113, 113, 0.6); background: rgba(248, 113, 113, 0.03); }
+.pc-guide-cols span { border-left: 1px dashed rgba(248, 113, 113, 0.55); border-right: 1px dashed rgba(248, 113, 113, 0.55); background: rgba(248, 113, 113, 0.03); }
 
-/* Compact Start Screen Quick-Launch Strip */
+/* Executive QuarkXPress / Publisher "New Publication" Start Screen */
+.start { padding: 28px 20px !important; }
+.start-in { width: min(1040px, 100%) !important; }
+.start-head { margin-bottom: 18px !important; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.start h1 { font-size: 22px !important; font-weight: 600 !important; letter-spacing: -0.01em; }
+.start-head p { font-size: 12.5px !important; }
+.start h2 { font-size: 11px !important; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); margin: 14px 0 8px !important; }
+.kinds { grid-template-columns: repeat(auto-fill, minmax(175px, 1fr)) !important; gap: 8px !important; }
+.kind { padding: 12px 10px !important; border-radius: 4px !important; gap: 5px !important; }
+.kind svg { width: 46px !important; height: 46px !important; }
+.kind b { font-size: 12.5px !important; font-weight: 600; }
+.kind small { font-size: 11px !important; }
+
 .pc-start-hero {
-  margin: 0 0 16px; padding: 12px 14px; border-radius: 5px;
+  margin: 0 0 18px; padding: 12px 14px; border-radius: 4px;
   background: var(--panel); border: 1px solid var(--line);
   border-left: 3px solid var(--accent);
 }
-.pc-start-hero h3 { margin: 0 0 7px; font-size: 11px; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); }
-.pc-start-pills { display: flex; flex-wrap: wrap; gap: 5px; }
-.pc-start-pills button {
-  padding: 5px 9px; border-radius: 3px; border: 1px solid var(--line);
-  background: var(--panel-2); color: var(--fg); font: 600 11.5px var(--font-ui);
-  cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
+.pc-start-hero h3 { margin: 0 0 10px; font-size: 10.5px; letter-spacing: 0.09em; text-transform: uppercase; color: var(--accent); }
+.pc-preset-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(195px, 1fr)); gap: 6px; }
+.pc-preset-card {
+  padding: 8px 10px; border-radius: 3px; border: 1px solid var(--line);
+  background: var(--panel-2); color: var(--fg); text-align: left;
+  cursor: pointer; display: flex; flex-direction: column; gap: 2px;
 }
-.pc-start-pills button:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
+.pc-preset-card:hover { border-color: var(--accent); background: var(--accent-soft); }
+.pc-preset-card strong { font-size: 12px; font-weight: 600; color: var(--fg); }
+.pc-preset-card span { font-size: 10.5px; color: var(--muted); font-family: ui-monospace, Consolas, monospace; }
 
-/* Live 3D Desk / Fold Visualizer Overlay */
+/* Live 3D Proof Visualizer Overlay */
 .pc-3d-ov {
   position: fixed; inset: 0; z-index: 2147483060;
-  background: rgba(16, 16, 18, 0.86); backdrop-filter: blur(5px);
+  background: rgba(16, 16, 18, 0.88); backdrop-filter: blur(5px);
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
 }
 .pc-3d-stage {
-  width: min(940px, 94vw); height: min(640px, 78vh); border-radius: 4px;
+  width: min(940px, 94vw); height: min(640px, 78vh); border-radius: 3px;
   border: 1px solid #3a3a3e; display: flex; align-items: center; justify-content: center;
   perspective: 1200px; overflow: hidden; background: #262626;
 }
@@ -215,6 +228,6 @@ body { font-size: 12px !important; }
 .pc-3d-sheet.fold-angle { transform: rotateY(-26deg) skewY(2deg); }
 .pc-3d-bar {
   display: flex; gap: 5px; align-items: center; margin-top: 10px; flex-wrap: wrap;
-  padding: 4px 8px; border-radius: 4px; background: #252526; border: 1px solid #3a3a3e;
+  padding: 4px 8px; border-radius: 3px; background: #252526; border: 1px solid #3a3a3e;
 }
 .pc-3d-bar .pc-pro-btn { color: #e5e5e5; }
