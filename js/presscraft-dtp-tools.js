@@ -1,0 +1,315 @@
+/* PressCraft Pro DTP Engineering Tools (js/presscraft-dtp-tools.js)
+ * - Typography & Kerning Lab: live charSpacing (tracking/kerning), lineHeight (leading),
+ *   optical presets, font re-measure, and auto-fit text to page width
+ * - Boolean Shape Clip & Spatial Avoidance: non-destructive Fabric clipPath masks (Circle,
+ *   Rounded, Arch, Diamond, Hexagon, Star) + boolean bounding-box overlap avoidance + 6-way Align
+ * - 73-Format Document Content Import via CraftWorksImport (.docx, .rtf, .md, .html, .odt, .eml, .txt)
+ * - Exact Fit Zoom integration on panel/ribbon toggle */
+(function () {
+  'use strict';
+
+  let popEl = null;
+  function closePop() { if (popEl) { popEl.remove(); popEl = null; } }
+
+  function activeObj() {
+    const c = window.PC && window.PC.canvas;
+    return c ? c.getActiveObject() : null;
+  }
+
+  function makePop(title) {
+    closePop();
+    const desk = document.getElementById('desk');
+    if (!desk) return null;
+    const p = document.createElement('div');
+    p.className = 'pc-dtp-pop';
+    p.innerHTML = `<h4><span>${title}</span><button type="button" class="pc-pro-btn" data-x>✕</button></h4>`;
+    p.querySelector('[data-x]').onclick = closePop;
+    desk.appendChild(p);
+    popEl = p;
+    return p;
+  }
+
+  /* --- 1. Typography & Kerning Lab --- */
+  function openTypePanel() {
+    const p = makePop('Typography · Kerning & Leading');
+    if (!p) return;
+    const c = window.PC && window.PC.canvas;
+    const obj = activeObj();
+    if (!obj || !(/text|i-text|textbox/i.test(obj.type || '') || obj.kind === 'text')) {
+      const n = document.createElement('div'); n.className = 'note';
+      n.textContent = 'Select a text frame on the page to adjust kerning/tracking, leading, optical spacing, or auto-fit.';
+      p.appendChild(n);
+      return;
+    }
+
+    const applyProp = (k, v) => {
+      obj.set(k, v);
+      if (typeof obj.initDimensions === 'function') obj.initDimensions();
+      obj.setCoords();
+      c.requestRenderAll();
+      if (window.PC && window.PC.changed) window.PC.changed();
+    };
+
+    const mkSlider = (lbl, min, max, step, val, fmt, onChg) => {
+      const r = document.createElement('div'); r.className = 'srow';
+      const sp = document.createElement('span'); sp.textContent = lbl; sp.style.minWidth = '64px';
+      const inp = document.createElement('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = val;
+      const out = document.createElement('code'); out.textContent = fmt(val);
+      inp.oninput = () => { const n = Number(inp.value); out.textContent = fmt(n); onChg(n); };
+      r.append(sp, inp, out);
+      return { r, inp, out };
+    };
+
+    const kS = mkSlider('Kerning', -80, 400, 5, obj.charSpacing || 0, (v) => (v >= 0 ? '+' : '') + v, (v) => applyProp('charSpacing', v));
+    const lS = mkSlider('Leading', 0.85, 2.2, 0.05, Number(obj.lineHeight || 1.2), (v) => v.toFixed(2), (v) => applyProp('lineHeight', v));
+    p.append(kS.r, lS.r);
+
+    const presets = document.createElement('div'); presets.className = 'row-g';
+    [
+      ['Tight (-25)', -25],
+      ['Normal (0)', 0],
+      ['Caps (+160)', 160],
+    ].forEach(([lbl, v]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pro-btn'; b.style.justifyContent = 'center';
+      b.textContent = lbl;
+      b.onclick = () => { kS.inp.value = v; kS.out.textContent = (v >= 0 ? '+' : '') + v; applyProp('charSpacing', v); };
+      presets.appendChild(b);
+    });
+    p.appendChild(presets);
+
+    const actRow = document.createElement('div'); actRow.className = 'row-g';
+    const bFit = document.createElement('button'); bFit.type = 'button'; bFit.className = 'pc-pro-btn pri'; bFit.style.gridColumn = 'span 2'; bFit.style.justifyContent = 'center';
+    bFit.textContent = 'Auto-Fit to Page Width';
+    bFit.onclick = () => {
+      const pageW = c.width / (window.PC.zoom || 1);
+      const targetW = pageW * 0.84;
+      if (obj.width > 0) {
+        const curSize = obj.fontSize || 24;
+        const nextSize = Math.max(8, Math.min(260, Math.round(curSize * (targetW / (obj.width * (obj.scaleX || 1))))));
+        obj.set({ fontSize: nextSize, scaleX: 1, scaleY: 1, left: pageW / 2, originX: 'center' });
+        if (typeof obj.initDimensions === 'function') obj.initDimensions();
+        obj.setCoords(); c.requestRenderAll(); window.PC.changed();
+      }
+    };
+    const bReflow = document.createElement('button'); bReflow.type = 'button'; bReflow.className = 'pc-pro-btn'; bReflow.style.justifyContent = 'center';
+    bReflow.textContent = 'Re-Kerning';
+    bReflow.title = 'Reload font metrics and recalculate glyph kerning';
+    bReflow.onclick = async () => {
+      try { if (document.fonts) await document.fonts.ready; } catch {}
+      if (typeof obj.initDimensions === 'function') obj.initDimensions();
+      obj.set('dirty', true);
+      c.requestRenderAll();
+    };
+    actRow.append(bFit, bReflow);
+    p.appendChild(actRow);
+  }
+
+  /* --- 2. Boolean Shape Clip, Spatial Wrap & Alignment --- */
+  function clipSelected(shapeId) {
+    const c = window.PC && window.PC.canvas;
+    const obj = activeObj();
+    if (!c || !obj) return;
+    if (shapeId === 'none') {
+      obj.set('clipPath', null);
+      c.requestRenderAll(); window.PC.changed();
+      return;
+    }
+    const w = obj.width || 200, h = obj.height || 200, r = Math.min(w, h) / 2;
+    let cp = null;
+    if (shapeId === 'circle') {
+      cp = new fabric.Circle({ radius: r, originX: 'center', originY: 'center' });
+    } else if (shapeId === 'rounded') {
+      cp = new fabric.Rect({ width: w, height: h, rx: r * 0.28, ry: r * 0.28, originX: 'center', originY: 'center' });
+    } else if (shapeId === 'diamond') {
+      cp = new fabric.Polygon([{ x: 0, y: -r }, { x: r, y: 0 }, { x: 0, y: r }, { x: -r, y: 0 }], { originX: 'center', originY: 'center' });
+    } else if (shapeId === 'hex') {
+      const pts = Array.from({ length: 6 }, (_, i) => { const a = (i * Math.PI) / 3 - Math.PI / 6; return { x: Math.cos(a) * r, y: Math.sin(a) * r }; });
+      cp = new fabric.Polygon(pts, { originX: 'center', originY: 'center' });
+    } else if (shapeId === 'star') {
+      const pts = Array.from({ length: 10 }, (_, i) => { const rad = i % 2 === 0 ? r : r * 0.44, a = (i * Math.PI) / 5 - Math.PI / 2; return { x: Math.cos(a) * rad, y: Math.sin(a) * rad }; });
+      cp = new fabric.Polygon(pts, { originX: 'center', originY: 'center' });
+    } else if (shapeId === 'arch') {
+      const hw = w / 2, hh = h / 2, ar = Math.min(hw, hh);
+      cp = new fabric.Path(`M ${-hw} ${hh} L ${-hw} ${-hh + ar} A ${ar} ${ar} 0 0 1 ${hw} ${-hh + ar} L ${hw} ${hh} Z`, { originX: 'center', originY: 'center' });
+    }
+    if (cp) {
+      obj.set('clipPath', cp);
+      obj.set('dirty', true);
+      c.requestRenderAll();
+      window.PC.changed();
+    }
+  }
+
+  function pushAvoidOverlap(gutterPx) {
+    const c = window.PC && window.PC.canvas;
+    const obj = activeObj();
+    if (!c || !obj) return 0;
+    const pad = Number(gutterPx) || 18;
+    const ob = obj.getBoundingRect(true, true);
+    const ex = { l: ob.left - pad, t: ob.top - pad, r: ob.left + ob.width + pad, b: ob.top + ob.height + pad };
+    let moved = 0;
+    c.getObjects().forEach((other) => {
+      if (other === obj || other.kind === 'border') return;
+      const b = other.getBoundingRect(true, true);
+      const overlaps = !(b.left + b.width <= ex.l || b.left >= ex.r || b.top + b.height <= ex.t || b.top >= ex.b);
+      if (!overlaps) return;
+      // Boolean minimum-displacement push (choose shortest axis out of exclusion rect)
+      const dxLeft = ex.l - (b.left + b.width);
+      const dxRight = ex.r - b.left;
+      const dyUp = ex.t - (b.top + b.height);
+      const dyDown = ex.b - b.top;
+      const moves = [
+        { dx: dxRight, dy: 0, d: Math.abs(dxRight) },
+        { dx: dxLeft, dy: 0, d: Math.abs(dxLeft) },
+        { dx: 0, dy: dyDown, d: Math.abs(dyDown) },
+        { dx: 0, dy: dyUp, d: Math.abs(dyUp) },
+      ].sort((a, b2) => a.d - b2.d);
+      other.set({ left: (other.left || 0) + moves[0].dx, top: (other.top || 0) + moves[0].dy });
+      other.setCoords();
+      moved++;
+    });
+    obj.set('wrap', true);
+    c.requestRenderAll();
+    if (window.PC && window.PC.changed) window.PC.changed();
+    return moved;
+  }
+
+  function alignSelected(edge) {
+    const c = window.PC && window.PC.canvas;
+    const obj = activeObj();
+    if (!c || !obj) return;
+    const z = window.PC.zoom || 1;
+    const pw = c.width / z, ph = c.height / z, m = pw * 0.04;
+    const b = obj.getBoundingRect(true, true);
+    if (edge === 'L') obj.set('left', (obj.left || 0) + (m - b.left));
+    if (edge === 'CH') obj.set('left', (obj.left || 0) + ((pw - b.width) / 2 - b.left));
+    if (edge === 'R') obj.set('left', (obj.left || 0) + ((pw - m - b.width) - b.left));
+    if (edge === 'T') obj.set('top', (obj.top || 0) + (m - b.top));
+    if (edge === 'CV') obj.set('top', (obj.top || 0) + ((ph - b.height) / 2 - b.top));
+    if (edge === 'B') obj.set('top', (obj.top || 0) + ((ph - m - b.height) - b.top));
+    obj.setCoords();
+    c.requestRenderAll();
+    window.PC.changed();
+  }
+
+  function openBooleanPanel() {
+    const p = makePop('Placement · Boolean Mask & Wrap');
+    if (!p) return;
+    const obj = activeObj();
+    if (!obj) {
+      const n = document.createElement('div'); n.className = 'note';
+      n.textContent = 'Select any image, shape, or text frame to apply Boolean shape masks, overlap avoidance, or page alignment.';
+      p.appendChild(n);
+      return;
+    }
+
+    const lbl1 = document.createElement('div'); lbl1.className = 'note'; lbl1.textContent = 'Boolean Clip Mask (non-destructive):';
+    const g1 = document.createElement('div'); g1.className = 'row-g';
+    [['Rect', 'none'], ['Circle', 'circle'], ['Rounded', 'rounded'], ['Arch', 'arch'], ['Diamond', 'diamond'], ['Hexagon', 'hex'], ['Star', 'star']].forEach(([lbl, id]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pro-btn'; b.style.justifyContent = 'center';
+      b.textContent = lbl; b.onclick = () => clipSelected(id);
+      g1.appendChild(b);
+    });
+
+    const lbl2 = document.createElement('div'); lbl2.className = 'note'; lbl2.textContent = 'Align to Page Margins:';
+    const g2 = document.createElement('div'); g2.className = 'row-6';
+    [['L', 'Left'], ['CH', 'Center H'], ['R', 'Right'], ['T', 'Top'], ['CV', 'Center V'], ['B', 'Bottom']].forEach(([id, tip]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.className = 'pc-pro-btn'; b.style.justifyContent = 'center';
+      b.textContent = id; b.title = tip; b.onclick = () => alignSelected(id);
+      g2.appendChild(b);
+    });
+
+    const bPush = document.createElement('button'); bPush.type = 'button'; bPush.className = 'pc-pro-btn pri'; bPush.style.justifyContent = 'center';
+    bPush.textContent = 'Push Overlapping Objects Clear (+Wrap)';
+    bPush.onclick = () => {
+      const n = pushAvoidOverlap(22);
+      bPush.textContent = n ? `Cleared ${n} Overlapping Object${n > 1 ? 's' : ''}` : 'No Overlaps Found (Wrap On)';
+      setTimeout(() => { bPush.textContent = 'Push Overlapping Objects Clear (+Wrap)'; }, 1800);
+    };
+
+    p.append(lbl1, g1, lbl2, g2, bPush);
+  }
+
+  /* --- 3. 73-Format Document Content Import (CraftWorksImport) --- */
+  function openContentImport() {
+    if (!window.CraftWorksImport) {
+      alert('CraftWorksImport module is not loaded.');
+      return;
+    }
+    const inp = document.createElement('input');
+    inp.type = 'file';
+    inp.accept = '.docx,.rtf,.odt,.md,.html,.htm,.txt,.eml,.wri,.doc,.csv,.xlsx,.pptx';
+    inp.onchange = async () => {
+      const file = inp.files && inp.files[0];
+      if (!file) return;
+      const res = await window.CraftWorksImport.read(file);
+      if (!res) return;
+      const c = window.PC && window.PC.canvas;
+      if (!c) return;
+      const z = window.PC.zoom || 1;
+      const pw = c.width / z, ph = c.height / z;
+
+      const textBody = (res.text || (res.slides ? res.slides.map((s) => `${s.title}\n${s.body}`).join('\n\n') : '') || '').trim();
+      const lines = textBody.split(/\r?\n+/).map((x) => x.trim()).filter(Boolean);
+      const headline = lines[0] || file.name.replace(/\.[^.]+$/, '');
+      const body = lines.slice(1).join('\n\n') || headline;
+
+      // If in a Newsletter with stories, populate Story 1 directly and reflow!
+      if (window.PC.doc && window.PC.doc.stories && Object.keys(window.PC.doc.stories).length) {
+        const firstKey = Object.keys(window.PC.doc.stories)[0];
+        window.PC.doc.stories[firstKey].text = textBody;
+        if (window.PC.changed) window.PC.changed();
+        alert(`Imported "${file.name}" (${textBody.length} chars) into Newsletter Story "${firstKey}".`);
+        return;
+      }
+
+      const tbHead = new fabric.Textbox(headline.slice(0, 120), {
+        left: pw * 0.08, top: ph * 0.08, width: pw * 0.84,
+        fontFamily: 'Georgia', fontSize: Math.max(18, Math.round(pw * 0.042)),
+        fontWeight: 'bold', fill: '#1b2428', lineHeight: 1.15, charSpacing: -15, kind: 'text',
+      });
+      const tbBody = new fabric.Textbox(body.slice(0, 2400), {
+        left: pw * 0.08, top: ph * 0.17, width: pw * 0.84,
+        fontFamily: 'Segoe UI', fontSize: Math.max(11, Math.round(pw * 0.019)),
+        fill: '#2b3136', lineHeight: 1.42, kind: 'text',
+      });
+      c.add(tbHead, tbBody);
+      c.setActiveObject(tbBody);
+      c.requestRenderAll();
+      if (window.PC.changed) window.PC.changed();
+    };
+    inp.click();
+  }
+
+  /* Wire buttons into the 26px Control Bar once built */
+  function attachButtons() {
+    const bar = document.getElementById('pc-pro-bar');
+    if (!bar || document.getElementById('pc-btn-kern')) return !!document.getElementById('pc-btn-kern');
+    const sp = bar.querySelector('.pc-pro-sp');
+    const mk = (id, txt, title, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = id; b.className = 'pc-pro-btn'; b.textContent = txt; b.title = title;
+      b.onclick = fn; return b;
+    };
+    const bKern = mk('pc-btn-kern', 'Kerning & Type', 'Live tracking/kerning, leading, optical presets & auto-fit', openTypePanel);
+    const bBool = mk('pc-btn-bool', 'Mask & Align', 'Boolean shape clip masks, overlap avoidance & page alignment', openBooleanPanel);
+    const bImp = mk('pc-btn-imp', 'Import Doc...', 'Import real content from .docx, .rtf, .md, .html, .odt, .eml, .txt', openContentImport);
+    const bFit = mk('pc-btn-fit', 'Fit Page', 'Exact zoom to fit entire page cleanly in viewport', () => { if (window.PC && window.PC.fitZoom) window.PC.fitZoom(); });
+
+    if (sp) { bar.insertBefore(bKern, sp); bar.insertBefore(bBool, sp); bar.insertBefore(bImp, sp); bar.insertBefore(bFit, sp); }
+    else bar.append(bKern, bBool, bImp, bFit);
+
+    // Re-fit page cleanly whenever Left/Right panels or Ribbon collapse state changes
+    document.addEventListener('click', (e) => {
+      if (e.target && e.target.closest && e.target.closest('.pc-toolstrip button, #pc-pro-bar button')) {
+        setTimeout(() => { if (window.PC && window.PC.fitZoom) window.PC.fitZoom(); }, 160);
+      }
+    });
+    return true;
+  }
+
+  let tries = 0;
+  const iv = setInterval(() => { if (attachButtons() || ++tries > 40) clearInterval(iv); }, 200);
+
+  window.PressCraftDTP = { openTypePanel, openBooleanPanel, openContentImport, clipSelected, pushAvoidOverlap, alignSelected };
+})();

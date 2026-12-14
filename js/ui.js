@@ -24,9 +24,14 @@
   function fitZoom() {
     if (!PC.doc) return;
     const p = panel(), W = px(p.w), H = px(p.h);
-    const aw = Math.max(100, desk.clientWidth - 60), ah = Math.max(100, desk.clientHeight - 70);
+    const cs = getComputedStyle(desk);
+    const padX = (parseFloat(cs.paddingLeft) || 0) + (parseFloat(cs.paddingRight) || 0) + 16;
+    const padY = (parseFloat(cs.paddingTop) || 0) + (parseFloat(cs.paddingBottom) || 0) + (($('cap') && $('cap').offsetHeight) || 20) + 20;
+    const aw = Math.max(80, desk.clientWidth - padX);
+    const ah = Math.max(80, desk.clientHeight - padY);
     setZoom(Math.min(aw / W, ah / H, 3));
   }
+  PC.fitZoom = fitZoom;
   function setZoom(z) {
     const p = panel(); PC.zoom = Math.max(0.1 * PC.DPI / 96, Math.min(5 * PC.DPI / 96, z));
     canvas.setDimensions({ width: Math.round(px(p.w) * PC.zoom), height: Math.round(px(p.h) * PC.zoom) });
