@@ -49,6 +49,49 @@
     fitRaf = requestAnimationFrame(() => { if (autoFit) fitZoom(); });
   }).observe(desk);
 
+  // Mouse wheel zoom (cursor-anchored) + middle-button hold & drag pan when zoomed in
+  desk.addEventListener('wheel', (e) => {
+    if (!PC.doc) return;
+    if (e.target.closest('.pc-pro-bar, .pc-toolstrip, .pc-ruler-top, .pc-ruler-left, .pc-dtp-pop')) return;
+    e.preventDefault();
+    autoFit = false;
+    const dr = desk.getBoundingClientRect();
+    const px0 = e.clientX - dr.left + desk.scrollLeft;
+    const py0 = e.clientY - dr.top + desk.scrollTop;
+    const oldZ = PC.zoom;
+    const factor = Math.abs(e.deltaY) < 40 ? Math.exp(-e.deltaY * 0.0025) : (e.deltaY < 0 ? 1.12 : 1 / 1.12);
+    setZoom(oldZ * factor);
+    const ratio = PC.zoom / oldZ;
+    desk.scrollLeft = Math.round(px0 * ratio - (e.clientX - dr.left));
+    desk.scrollTop = Math.round(py0 * ratio - (e.clientY - dr.top));
+  }, { passive: false });
+
+  let panState = null;
+  desk.addEventListener('mousedown', (e) => {
+    if (e.button !== 1) return;
+    e.preventDefault();
+    e.stopPropagation();
+    const canPan = desk.scrollWidth > desk.clientWidth + 2 || desk.scrollHeight > desk.clientHeight + 2;
+    if (!canPan) return;
+    panState = { x: e.clientX, y: e.clientY, sl: desk.scrollLeft, st: desk.scrollTop };
+    desk.style.cursor = 'grabbing';
+    document.body.style.userSelect = 'none';
+  }, true);
+  desk.addEventListener('auxclick', (e) => { if (e.button === 1) e.preventDefault(); }, true);
+  window.addEventListener('mousemove', (e) => {
+    if (!panState) return;
+    desk.scrollLeft = panState.sl - (e.clientX - panState.x);
+    desk.scrollTop = panState.st - (e.clientY - panState.y);
+  });
+  const endPan = () => {
+    if (!panState) return;
+    panState = null;
+    desk.style.cursor = '';
+    document.body.style.userSelect = '';
+  };
+  window.addEventListener('mouseup', endPan);
+  window.addEventListener('blur', endPan);
+
   // Retro view: the page redrawn with big dots, on top of the normal drawing (selection handles stay sharp).
   let retroT = null;
   function drawRetro() {
