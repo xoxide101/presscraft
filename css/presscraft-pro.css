@@ -1,113 +1,197 @@
-/* PressCraft Unified Pro Platform Layer (css/presscraft-pro.css)
- * One unified, space-efficient Visio/Fluent publishing studio — no theme switchers,
- * collapsible sidebars, drafting dot grid, live print guides, and live 3D canvas visualizer. */
+/* PressCraft Pro DTP Theme (css/presscraft-pro.css)
+ * Authentic Microsoft Publisher (Teal #077568) + DesignCraft / InDesign / QuarkXPress look & feel:
+ * - Signature Publisher Teal titlebar & active accents
+ * - Crisp 4px DTP panel geometry, neutral gray pasteboard (#d8d8d8 light / #262626 dark)
+ * - Flush top Control Bar + live Top & Left Rulers + collapsible side panels */
 
-/* Space-efficient collapsible 3-pane workspace */
-.work {
-  grid-template-columns: 224px minmax(0, 1fr) 258px !important;
-  transition: grid-template-columns 0.16s ease;
+:root {
+  --bg: #f3f2f1;
+  --panel: #faf9f8;
+  --panel-2: #edebe9;
+  --line: #d2d0ce;
+  --fg: #201f1e;
+  --muted: #605e5c;
+  --accent: #077568;       /* Classic Microsoft Publisher Teal */
+  --accent-hover: #055e53;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(7, 117, 104, 0.12);
+  --desk: #d6d6d6;         /* Neutral DTP Pasteboard */
+  --ruler-bg: #edebe9;
+  --ruler-ink: #605e5c;
+  --font-ui: "Segoe UI Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
 }
-.work.pc-hide-left { grid-template-columns: 0px minmax(0, 1fr) 258px !important; }
-.work.pc-hide-right { grid-template-columns: 224px minmax(0, 1fr) 0px !important; }
+
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #1e1e1e;
+    --panel: #252526;      /* DesignCraft / InDesign Pro Dark Panel */
+    --panel-2: #2d2d30;
+    --line: #3e3e42;
+    --fg: #ececec;
+    --muted: #a0a0a0;
+    --accent: #0d9488;     /* Luminous Publisher Teal for Dark DTP */
+    --accent-hover: #0f766e;
+    --accent-ink: #ffffff;
+    --accent-soft: rgba(13, 148, 136, 0.2);
+    --desk: #1c1c1c;       /* DesignCraft Dark Pasteboard */
+    --ruler-bg: #2d2d30;
+    --ruler-ink: #9e9e9e;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #1e1e1e;
+  --panel: #252526;
+  --panel-2: #2d2d30;
+  --line: #3e3e42;
+  --fg: #ececec;
+  --muted: #a0a0a0;
+  --accent: #0d9488;
+  --accent-hover: #0f766e;
+  --accent-ink: #ffffff;
+  --accent-soft: rgba(13, 148, 136, 0.2);
+  --desk: #1c1c1c;
+  --ruler-bg: #2d2d30;
+  --ruler-ink: #9e9e9e;
+}
+
+/* Signature Office Publisher Teal Titlebar & Ribbon Accents */
+.ctb-bar, .crb-titlebar {
+  background: #077568 !important;
+  color: #ffffff !important;
+  border-bottom: 1px solid #055e53 !important;
+}
+.ctb-bar button, .crb-titlebar button { color: #ffffff !important; }
+.ctb-bar button:hover, .crb-titlebar button:hover { background: rgba(255, 255, 255, 0.14) !important; }
+
+/* Crisp DTP Panel Geometry */
+.btn, .input, select.input, textarea.input, .seg { border-radius: 3px !important; }
+.tabs .tab { font-size: 11.5px; padding: 7px 4px; letter-spacing: 0.01em; }
+.props-head, .sec h3 { font-size: 10px; letter-spacing: 0.08em; }
+.statusbar {
+  background: #077568 !important;
+  color: rgba(255, 255, 255, 0.92) !important;
+  border-top: 1px solid #055e53 !important;
+  min-height: 24px !important;
+  padding: 2px 12px !important;
+  font-size: 11.5px !important;
+}
+.statusbar b { color: #ffffff !important; }
+
+/* Space-Efficient Collapsible 3-Pane DTP Workspace */
+.work {
+  grid-template-columns: 220px minmax(0, 1fr) 252px !important;
+  transition: grid-template-columns 0.14s ease;
+}
+.work.pc-hide-left { grid-template-columns: 0px minmax(0, 1fr) 252px !important; }
+.work.pc-hide-right { grid-template-columns: 220px minmax(0, 1fr) 0px !important; }
 .work.pc-hide-left.pc-hide-right { grid-template-columns: 0px minmax(0, 1fr) 0px !important; }
 .work.pc-hide-left .side.left,
 .work.pc-hide-right .side.right { overflow: hidden; border: 0; padding: 0; }
 
-/* Unified Modern Studio Palette (clean neutral slate + crisp blue accent) */
-:root {
-  --bg: #f1f5f9; --panel: #ffffff; --panel-2: #f8fafc; --line: #cbd5e1;
-  --fg: #0f172a; --muted: #475569; --accent: #2563eb; --accent-ink: #ffffff; --accent-soft: #2563eb18;
-  --desk: #e2e8f0;
-}
-@media (prefers-color-scheme: dark) {
-  :root:not([data-theme="light"]) {
-    --bg: #0b1120; --panel: #111827; --panel-2: #1e293b; --line: #263248;
-    --fg: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --accent-ink: #0b1120; --accent-soft: #38bdf822;
-    --desk: #0d1322;
-  }
-}
-:root[data-theme="dark"] {
-  --bg: #0b1120; --panel: #111827; --panel-2: #1e293b; --line: #263248;
-  --fg: #f1f5f9; --muted: #94a3b8; --accent: #38bdf8; --accent-ink: #0b1120; --accent-soft: #38bdf822;
-  --desk: #0d1322;
-}
-
-/* Visio-style Drafting Dot Grid on Center Canvas */
+/* DesignCraft / Publisher Pasteboard with Flush Control Bar + Live Top & Left Rulers */
 .desk {
-  padding: 46px 24px 24px !important;
-  background-image: radial-gradient(color-mix(in srgb, var(--fg) 16%, transparent) 1px, transparent 1px);
-  background-size: 18px 18px;
+  position: relative;
+  padding: 58px 28px 28px 48px !important;
+  background: var(--desk) !important;
+}
+.sheet-frame {
+  box-shadow: 0 2px 10px rgba(0, 0, 0, 0.28), 0 0 0 1px rgba(0, 0, 0, 0.12) !important;
 }
 
-/* Compact Unified Creation & Layout Toolbar floating inside .desk */
+/* Flush QuarkXPress / DesignCraft Control Bar across top of pasteboard */
 .pc-pro-bar {
-  position: sticky; top: 0; left: 0; right: 0; z-index: 30;
-  width: 100%; max-width: 1120px; margin: -36px auto 14px;
-  display: flex; align-items: center; gap: 6px; flex-wrap: wrap;
-  padding: 5px 8px; border-radius: 10px;
-  background: color-mix(in srgb, var(--panel) 94%, transparent);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--line);
-  box-shadow: 0 6px 22px rgba(0, 0, 0, 0.14);
+  position: absolute; top: 0; left: 0; right: 0; z-index: 32;
+  height: 32px;
+  display: flex; align-items: center; gap: 4px;
+  padding: 0 8px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--line);
+  overflow-x: auto; scrollbar-width: none;
 }
+.pc-pro-bar::-webkit-scrollbar { display: none; }
 .pc-pro-btn {
-  border: 1px solid var(--line); background: var(--panel); color: var(--fg);
-  height: 26px; padding: 0 9px; border-radius: 6px;
+  border: 1px solid transparent; background: transparent; color: var(--fg);
+  height: 24px; padding: 0 8px; border-radius: 3px;
   font: 600 11.5px/1 var(--font-ui); cursor: pointer;
-  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
 }
-.pc-pro-btn:hover { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
-.pc-pro-btn.on { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
-.pc-pro-sep { width: 1px; height: 18px; background: var(--line); margin: 0 2px; }
-.pc-pro-sp { flex: 1; min-width: 8px; }
+.pc-pro-btn:hover { background: var(--panel-2); border-color: var(--line); }
+.pc-pro-btn.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
+.pc-pro-btn.pri { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.pc-pro-btn.pri:hover { background: var(--accent-hover); color: #fff; }
+.pc-pro-sep { width: 1px; height: 16px; background: var(--line); margin: 0 3px; flex: none; }
+.pc-pro-sp { flex: 1; min-width: 6px; }
+.pc-pro-readout {
+  font: 11px/1 ui-monospace, Consolas, monospace;
+  color: var(--muted); padding: 0 6px; white-space: nowrap;
+}
 
-/* Live Bleed, Safe-Zone & 3-Column / Tri-Fold Guides on Active Sheet */
+/* Live DesignCraft / Publisher Top & Left Measurement Rulers */
+.pc-ruler-corner {
+  position: absolute; top: 32px; left: 0; width: 20px; height: 20px; z-index: 31;
+  background: var(--ruler-bg); border-right: 1px solid var(--line); border-bottom: 1px solid var(--line);
+  font: 700 8px/20px var(--font-ui); text-align: center; color: var(--ruler-ink); user-select: none;
+}
+.pc-ruler-top {
+  position: absolute; top: 32px; left: 20px; right: 0; height: 20px; z-index: 30;
+  background: var(--ruler-bg); border-bottom: 1px solid var(--line);
+  overflow: hidden; pointer-events: none; user-select: none;
+}
+.pc-ruler-left {
+  position: absolute; top: 52px; left: 0; bottom: 0; width: 20px; z-index: 30;
+  background: var(--ruler-bg); border-right: 1px solid var(--line);
+  overflow: hidden; pointer-events: none; user-select: none;
+}
+.pc-ruler-top svg, .pc-ruler-left svg { display: block; width: 100%; height: 100%; }
+
+/* Live QuarkXPress / Publisher Print Guides Overlay */
 .pc-guides-overlay { position: absolute; inset: 0; pointer-events: none; z-index: 12; display: none; }
 .pc-guides-overlay.show-bleed,
 .pc-guides-overlay.show-cols { display: block; }
-.pc-guide-bleed { display: none; position: absolute; inset: 3.5%; border: 1px dashed #0ea5e9; box-shadow: 0 0 0 1px rgba(14,165,233,0.18); }
+.pc-guide-bleed { display: none; position: absolute; inset: 3.5%; border: 1px dashed #0284c7; }
 .pc-guides-overlay.show-bleed .pc-guide-bleed { display: block; }
 .pc-guide-cols { display: none; position: absolute; inset: 3.5%; grid-template-columns: repeat(3, 1fr); gap: 3%; }
 .pc-guides-overlay.show-cols .pc-guide-cols { display: grid; }
-.pc-guide-cols span { border-left: 1px dashed rgba(239,68,68,0.55); border-right: 1px dashed rgba(239,68,68,0.55); background: rgba(239,68,68,0.03); }
+.pc-guide-cols span { border-left: 1px dashed rgba(220, 38, 38, 0.55); border-right: 1px dashed rgba(220, 38, 38, 0.55); background: rgba(220, 38, 38, 0.03); }
 
-/* Unified "What are you making?" Quick-Launch Hub Strip on Start Screen */
+/* Publisher-Style Start Screen Quick-Launch Banner */
 .pc-start-hero {
-  margin: 0 0 20px; padding: 14px 16px; border-radius: 12px;
-  background: linear-gradient(135deg, color-mix(in srgb, var(--accent) 12%, var(--panel)), var(--panel));
-  border: 1px solid var(--line);
+  margin: 0 0 18px; padding: 14px 16px; border-radius: 6px;
+  background: var(--panel); border: 1px solid var(--line);
+  border-left: 4px solid var(--accent);
 }
-.pc-start-hero h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: .06em; text-transform: uppercase; color: var(--accent); }
-.pc-start-pills { display: flex; flex-wrap: wrap; gap: 7px; }
+.pc-start-hero h3 { margin: 0 0 8px; font-size: 12px; letter-spacing: 0.05em; text-transform: uppercase; color: var(--accent); }
+.pc-start-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .pc-start-pills button {
-  padding: 6px 11px; border-radius: 8px; border: 1px solid var(--line);
-  background: var(--panel); color: var(--fg); font: 600 12px var(--font-ui);
+  padding: 6px 10px; border-radius: 4px; border: 1px solid var(--line);
+  background: var(--panel-2); color: var(--fg); font: 600 12px var(--font-ui);
   cursor: pointer; display: inline-flex; align-items: center; gap: 5px;
 }
 .pc-start-pills button:hover { border-color: var(--accent); background: var(--accent); color: var(--accent-ink); }
 
-/* Live 3D Canvas Visualizer Overlay */
+/* Live 3D Desk / Fold Visualizer Overlay */
 .pc-3d-ov {
   position: fixed; inset: 0; z-index: 2147483060;
-  background: rgba(9, 13, 22, 0.84); backdrop-filter: blur(6px);
+  background: rgba(20, 20, 22, 0.84); backdrop-filter: blur(5px);
   display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 20px;
 }
 .pc-3d-stage {
-  width: min(920px, 94vw); height: min(620px, 76vh); border-radius: 14px;
-  border: 1px solid #334155; display: flex; align-items: center; justify-content: center;
-  perspective: 1200px; overflow: hidden; background: radial-gradient(circle at 50% 30%, #1e293b, #0b1120);
+  width: min(920px, 94vw); height: min(620px, 76vh); border-radius: 6px;
+  border: 1px solid #3e3e42; display: flex; align-items: center; justify-content: center;
+  perspective: 1200px; overflow: hidden; background: #262626;
 }
 .pc-3d-stage.oak { background: linear-gradient(135deg, #c9a679, #a67c52); }
 .pc-3d-stage.linen { background: linear-gradient(135deg, #e2e8f0, #cbd5e1); }
 .pc-3d-sheet {
-  max-width: 78%; max-height: 82%; border-radius: 4px;
-  box-shadow: 0 28px 64px rgba(0, 0, 0, 0.52);
-  transition: transform 0.5s cubic-bezier(.22, .68, .35, 1.02);
+  max-width: 78%; max-height: 82%; border-radius: 2px;
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
+  transition: transform 0.45s cubic-bezier(.22, .68, .35, 1.02);
   background: #fff;
 }
 .pc-3d-sheet.desk-angle { transform: rotateX(22deg) rotateZ(-4deg) translateY(-6px); }
 .pc-3d-sheet.fold-angle { transform: rotateY(-26deg) skewY(2deg); }
 .pc-3d-bar {
-  display: flex; gap: 8px; align-items: center; margin-top: 14px; flex-wrap: wrap;
-  padding: 6px 12px; border-radius: 999px; background: #111827; border: 1px solid #334155;
+  display: flex; gap: 6px; align-items: center; margin-top: 12px; flex-wrap: wrap;
+  padding: 5px 10px; border-radius: 4px; background: #252526; border: 1px solid #3e3e42;
 }
+.pc-3d-bar .pc-pro-btn { color: #ececec; }

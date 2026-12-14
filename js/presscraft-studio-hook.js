@@ -1,11 +1,12 @@
-/* PressCraft Unified Creation & Design Platform Bridge (js/presscraft-studio-hook.js)
- * Unifies PressCraft into one cohesive platform: pick what you're making (Cards, Invitations,
- * Postcards, Brochures, Newsletters, Business Cards, Stationery Suites, Borders & Geometric Art),
- * with collapsible sidebars, live Bleed & Column guides, live 3D Canvas Preview, and Spirograph/Template Studio. */
+/* PressCraft Unified Pro DTP Platform Bridge (js/presscraft-studio-hook.js)
+ * Microsoft Publisher + DesignCraft / QuarkXPress UI layer:
+ * - Flush Control Bar with panel toggles, live Bleed & Column guides, Templates/Spirograph Studio,
+ *   live 3D Canvas Preview, and 386-Icon Border Lab
+ * - Live Top & Left Inch Rulers on the neutral DTP pasteboard
+ * - Unified "Pick What You Want to Make" Start Hub */
 (function () {
   'use strict';
 
-  // Ensure any old switcher attribute is cleared so PressCraft uses one unified look
   document.documentElement.removeAttribute('data-studio');
 
   function openStudio(formatId) {
@@ -31,7 +32,6 @@
     });
   }
 
-  /* Live 3D Desk / Fold Visualizer of the user's ACTUAL active PressCraft canvas */
   function openLive3DPreview() {
     const canvas = document.getElementById('c');
     if (!canvas) return;
@@ -75,7 +75,48 @@
     document.body.appendChild(ov);
   }
 
-  function buildWorkspaceBar() {
+  function buildRulers(desk) {
+    if (document.getElementById('pc-ruler-top')) return;
+    const corner = document.createElement('div');
+    corner.className = 'pc-ruler-corner';
+    corner.textContent = 'in';
+
+    const topR = document.createElement('div');
+    topR.id = 'pc-ruler-top';
+    topR.className = 'pc-ruler-top';
+    let topTicks = '';
+    for (let i = 0; i <= 18; i++) {
+      const x = i * 96;
+      topTicks += `<line x1="${x}" y1="0" x2="${x}" y2="20" stroke="currentColor" stroke-width="1" opacity=".55"/>`
+        + `<text x="${x + 3}" y="10" fill="currentColor" font-size="9" font-family="Segoe UI,system-ui,sans-serif">${i}</text>`;
+      for (let q = 1; q < 4; q++) {
+        const qx = x + q * 24;
+        const h = q === 2 ? 10 : 6;
+        topTicks += `<line x1="${qx}" y1="${20 - h}" x2="${qx}" y2="20" stroke="currentColor" stroke-width="0.8" opacity=".4"/>`;
+      }
+    }
+    topR.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 20" preserveAspectRatio="none" style="color:var(--ruler-ink)">${topTicks}</svg>`;
+
+    const leftR = document.createElement('div');
+    leftR.id = 'pc-ruler-left';
+    leftR.className = 'pc-ruler-left';
+    let leftTicks = '';
+    for (let i = 0; i <= 14; i++) {
+      const y = i * 96;
+      leftTicks += `<line x1="0" y1="${y}" x2="20" y2="${y}" stroke="currentColor" stroke-width="1" opacity=".55"/>`
+        + `<text x="2" y="${y + 10}" fill="currentColor" font-size="8.5" font-family="Segoe UI,system-ui,sans-serif">${i}</text>`;
+      for (let q = 1; q < 4; q++) {
+        const qy = y + q * 24;
+        const w = q === 2 ? 10 : 6;
+        leftTicks += `<line x1="${20 - w}" y1="${qy}" x2="20" y2="${qy}" stroke="currentColor" stroke-width="0.8" opacity=".4"/>`;
+      }
+    }
+    leftR.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 1400" preserveAspectRatio="none" style="color:var(--ruler-ink)">${leftTicks}</svg>`;
+
+    desk.prepend(leftR, topR, corner);
+  }
+
+  function buildControlBar() {
     const desk = document.getElementById('desk');
     const work = document.querySelector('.work');
     const frame = document.getElementById('frame');
@@ -89,42 +130,44 @@
       frame.appendChild(guides);
     }
 
+    buildRulers(desk);
+
     const bar = document.createElement('div');
     bar.id = 'pc-pro-bar';
     bar.className = 'pc-pro-bar';
 
     const btnL = document.createElement('button');
-    btnL.type = 'button'; btnL.className = 'pc-pro-btn on'; btnL.textContent = '◧ Left';
-    btnL.title = 'Collapse/expand left Pages, Pictures & Borders rail';
+    btnL.type = 'button'; btnL.className = 'pc-pro-btn on'; btnL.textContent = '◧ Pages & Art';
+    btnL.title = 'Toggle left Pages, Pictures & Borders pane';
     btnL.onclick = () => { const h = work.classList.toggle('pc-hide-left'); btnL.classList.toggle('on', !h); };
 
     const sep1 = document.createElement('span'); sep1.className = 'pc-pro-sep';
 
     const btnBleed = document.createElement('button');
     btnBleed.type = 'button'; btnBleed.className = 'pc-pro-btn'; btnBleed.textContent = '📏 Bleed & Safe';
-    btnBleed.title = 'Toggle print bleed & safe-margin guides on the live page';
+    btnBleed.title = 'Toggle print bleed & safe-margin guides';
     btnBleed.onclick = () => { if (guides) btnBleed.classList.toggle('on', guides.classList.toggle('show-bleed')); };
 
     const btnCols = document.createElement('button');
     btnCols.type = 'button'; btnCols.className = 'pc-pro-btn'; btnCols.textContent = '📊 3-Col / Fold';
-    btnCols.title = 'Toggle 3-column newsletter / tri-fold brochure guides';
+    btnCols.title = 'Toggle 3-column / tri-fold guides';
     btnCols.onclick = () => { if (guides) btnCols.classList.toggle('on', guides.classList.toggle('show-cols')); };
 
     const sep2 = document.createElement('span'); sep2.className = 'pc-pro-sep';
 
     const btnStudio = document.createElement('button');
-    btnStudio.type = 'button'; btnStudio.className = 'pc-pro-btn on'; btnStudio.textContent = '🎨 Templates & Spirograph';
+    btnStudio.type = 'button'; btnStudio.className = 'pc-pro-btn pri'; btnStudio.textContent = '🎨 Templates & Spirograph';
     btnStudio.title = 'Open Templates, Content Packs, Spirograph Borders, Stamps & Stationery Suite';
     btnStudio.onclick = () => openStudio();
 
     const btn3D = document.createElement('button');
     btn3D.type = 'button'; btn3D.className = 'pc-pro-btn'; btn3D.textContent = '🧊 3D Preview';
-    btn3D.title = 'Preview your live page on a 3D studio desk or folded angle';
+    btn3D.title = 'Preview your live page on a 3D desk or folded angle';
     btn3D.onclick = openLive3DPreview;
 
     const btnBlab = document.createElement('button');
     btnBlab.type = 'button'; btnBlab.className = 'pc-pro-btn'; btnBlab.textContent = '✦ 386-Icon Border Lab';
-    btnBlab.title = 'Open full 16-spot ShiftCraft/PressCraft Border Designer';
+    btnBlab.title = 'Open 16-spot ShiftCraft/PressCraft Border Designer';
     btnBlab.onclick = () => {
       const tab = document.querySelector('.tab[data-tab="borders"]');
       if (tab) tab.click();
@@ -135,12 +178,16 @@
 
     const sp = document.createElement('div'); sp.className = 'pc-pro-sp';
 
+    const readout = document.createElement('span');
+    readout.className = 'pc-pro-readout';
+    readout.textContent = '150 DPI Model · Vector Print';
+
     const btnR = document.createElement('button');
-    btnR.type = 'button'; btnR.className = 'pc-pro-btn on'; btnR.textContent = '◨ Props';
-    btnR.title = 'Collapse/expand right Properties & Copy Desk inspector';
+    btnR.type = 'button'; btnR.className = 'pc-pro-btn on'; btnR.textContent = '◨ Inspector';
+    btnR.title = 'Toggle right Properties & Copy Desk inspector';
     btnR.onclick = () => { const h = work.classList.toggle('pc-hide-right'); btnR.classList.toggle('on', !h); };
 
-    bar.append(btnL, sep1, btnBleed, btnCols, sep2, btnStudio, btn3D, btnBlab, sp, btnR);
+    bar.append(btnL, sep1, btnBleed, btnCols, sep2, btnStudio, btn3D, btnBlab, sp, readout, btnR);
     desk.prepend(bar);
   }
 
@@ -185,12 +232,12 @@
 
     const startSub = document.querySelector('.start-head p');
     if (startSub) {
-      startSub.textContent = 'One unified publishing & card studio — postcards, newsletters, brochures, invitations, announcements, business cards, stationery sets, and custom borders.';
+      startSub.textContent = 'Unified Desktop Publishing & Card Studio — postcards, newsletters, brochures, invitations, announcements, business cards, stationery sets, and custom borders.';
     }
   }
 
   function init() {
-    buildWorkspaceBar();
+    buildControlBar();
     wireStartAndBorders();
   }
 
