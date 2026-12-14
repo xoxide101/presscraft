@@ -1,98 +1,106 @@
-/* Craft Stationery, Templates, Expanded Borders & 3D Fold Visualizer (js/craft-stationery-studio.js)
- * Shared zero-dependency plugin for DesignCraft (drop mode), PressCraft (Fabric canvas), and standalone use.
- *
- * Includes:
- *  - 8 Print/Card Studios: Postcard, Newsletter, Business Card, Tri-Fold Brochure, Invitation,
- *    Announcement, Folded Greeting Card, and Coordinated Stationery Suite (Letterhead + Envelope + Card + Postcard)
- *  - Expanded Border & Ornament Engine: 12 vector styles (incl. Spirograph/Guilloche, Art Deco, Botanical,
- *    Air-Mail, Scallop Lace, Stamp Perf) + Panel-Aware borders + Photo Frame / Banner / Divider generators
- *  - 8 Content & Theme Packs (live-editable wording, palettes, fonts, print guides)
- *  - Interactive 3D Fold / Flip & Desk Suite Visualizer
- *  - 1-click Drop to DesignCraft (SVG / 300 DPI PNG), Insert to PressCraft canvas, or Download
- */
+/* Craft Stationery, Templates, Expanded Borders & 3D Fold Visualizer v2 (js/craft-stationery-studio.js)
+ * Visio/FlowCraft-inspired pro studio layout: compact top toolbar, collapsible visual stencil rail,
+ * maximum-space drafting canvas with zoom/3D fold/desk mockup, tabbed right inspector (Copy, Style,
+ * live Spirograph Math, Stamps & Multi-Up Print), and 1-click Drop to DesignCraft / Put on PressCraft. */
 (function (root) {
   'use strict';
-  if (root && root.CraftStationeryStudio) return;
 
   const FORMATS = [
-    { id: 'postcard', name: 'Postcard', icon: '✉️', w: 600, h: 400, dims: '6 × 4 in', panels: 2, fold: 'flip', desc: 'Front artwork + back message, address lines & stamp box' },
-    { id: 'invitation', name: 'Invitation', icon: '💌', w: 500, h: 700, dims: '5 × 7 in', panels: 2, fold: 'card', desc: 'Event invite with ornament divider, venue & RSVP block' },
-    { id: 'announcement', name: 'Announcement', icon: '📣', w: 500, h: 700, dims: '5 × 7 in', panels: 1, fold: 'flat', desc: 'Milestone, launch or grand opening announcement card' },
-    { id: 'bcard', name: 'Business Card', icon: '💼', w: 525, h: 300, dims: '3.5 × 2 in', panels: 2, fold: 'flip', desc: 'Double-sided business card with contact & QR zone' },
-    { id: 'brochure', name: 'Tri-Fold Brochure', icon: '📖', w: 825, h: 638, dims: '11 × 8.5 in', panels: 3, fold: 'trifold', desc: '3-panel tri-fold brochure with per-panel borders' },
-    { id: 'newsletter', name: 'Newsletter', icon: '📰', w: 638, h: 825, dims: '8.5 × 11 in', panels: 1, fold: 'flat', desc: 'Masthead, 2-column stories, pull quote & footer' },
-    { id: 'card', name: 'Folded Card', icon: '🎂', w: 500, h: 700, dims: '5 × 7 in (folded)', panels: 2, fold: 'card', desc: 'Greeting card cover + inside verse & signature' },
-    { id: 'stationery', name: 'Stationery Suite', icon: '🖋️', w: 638, h: 825, dims: 'Letter + #10 + Card', panels: 4, fold: 'desk', desc: 'Matching Letterhead, #10 Envelope, Business Card & Postcard' },
+    { id: 'postcard', name: 'Postcard', icon: '✉️', w: 600, h: 400, dims: '6 × 4 in', panels: 2, fold: 'flip', printUp: 4 },
+    { id: 'invitation', name: 'Invitation', icon: '💌', w: 500, h: 700, dims: '5 × 7 in', panels: 2, fold: 'card', printUp: 2 },
+    { id: 'announcement', name: 'Announcement', icon: '📣', w: 500, h: 700, dims: '5 × 7 in', panels: 1, fold: 'flat', printUp: 2 },
+    { id: 'bcard', name: 'Business Card', icon: '💼', w: 525, h: 300, dims: '3.5 × 2 in', panels: 2, fold: 'flip', printUp: 10 },
+    { id: 'brochure', name: 'Tri-Fold Brochure', icon: '📖', w: 825, h: 638, dims: '11 × 8.5 in', panels: 3, fold: 'trifold', printUp: 1 },
+    { id: 'newsletter', name: 'Newsletter', icon: '📰', w: 638, h: 825, dims: '8.5 × 11 in', panels: 1, fold: 'flat', printUp: 1 },
+    { id: 'card', name: 'Folded Card', icon: '🎂', w: 500, h: 700, dims: '5 × 7 in', panels: 2, fold: 'card', printUp: 1 },
+    { id: 'stationery', name: 'Stationery Suite', icon: '🖋️', w: 638, h: 825, dims: 'Letter + #10 + Card', panels: 4, fold: 'desk', printUp: 1 },
   ];
 
   const BORDERS = [
-    { id: 'double', name: 'Classic Double Rule' },
-    { id: 'artdeco', name: 'Art Deco Corners' },
-    { id: 'spirograph', name: 'Spirograph Guilloché' },
-    { id: 'botanical', name: 'Botanical Flourish' },
-    { id: 'scallop', name: 'Scalloped Lace' },
+    { id: 'double', name: 'Double Rule' },
+    { id: 'artdeco', name: 'Art Deco' },
+    { id: 'spirograph', name: 'Spirograph' },
+    { id: 'botanical', name: 'Botanical' },
+    { id: 'scallop', name: 'Scallop Lace' },
     { id: 'diamond', name: 'Diamond Chain' },
-    { id: 'stars', name: 'Starburst Celebration' },
-    { id: 'airmail', name: 'Postcard Air-Mail' },
-    { id: 'stamp', name: 'Postage Perforation' },
-    { id: 'modern', name: 'Modern Accent Frame' },
-    { id: 'ribbon', name: 'Corner Ribbons' },
-    { id: 'none', name: 'Clean / Borderless' },
+    { id: 'stars', name: 'Starburst' },
+    { id: 'airmail', name: 'Air-Mail' },
+    { id: 'stamp', name: 'Postage Perf' },
+    { id: 'modern', name: 'Modern Bar' },
+    { id: 'ribbon', name: 'Corner Ribbon' },
+    { id: 'none', name: 'Borderless' },
+  ];
+
+  const FONTS = [
+    { id: 'serif', name: 'Classic Editorial Serif', css: 'Georgia, "Times New Roman", serif' },
+    { id: 'sans', name: 'Modern Clean Sans', css: '"Segoe UI", system-ui, -apple-system, sans-serif' },
+    { id: 'garamond', name: 'Formal Invitation', css: 'Garamond, Palatino, Georgia, serif' },
+    { id: 'trebuchet', name: 'Contemporary Studio', css: '"Trebuchet MS", "Segoe UI", sans-serif' },
+    { id: 'mono', name: 'Technical / Drafting', css: 'Consolas, "Courier New", monospace' },
+    { id: 'impact', name: 'Bold Poster Display', css: '"Arial Black", Impact, sans-serif' },
+  ];
+
+  const STAMPS = [
+    { id: 'watermark', name: 'Spirograph Watermark', icon: '✳️', desc: 'Subtle parametric mandala behind text' },
+    { id: 'crest', name: 'Monogram Crest', icon: '🛡️', desc: 'Top-center framed initials crest' },
+    { id: 'waxseal', name: 'Wax Seal Emblem', icon: '🔴', desc: 'Classic embossed corner seal' },
+    { id: 'photoframe', name: 'Photo / Art Window', icon: '🖼️', desc: 'Decorative matted image placeholder' },
+    { id: 'qrbox', name: 'QR / RSVP Code Box', icon: '📱', desc: 'Corner QR code badge with scan label' },
   ];
 
   const PACKS = [
     {
       id: 'wedding', name: 'Wedding & Formal', border: 'botanical',
-      bg: '#fbf8f2', accent: '#9c7a3c', accent2: '#4d6b57', ink: '#26211c', font: 'Georgia, "Times New Roman", serif',
+      bg: '#fbf8f2', accent: '#9c7a3c', accent2: '#4d6b57', ink: '#26211c', font: FONTS[2].css,
       kicker: 'TOGETHER WITH THEIR FAMILIES', title: 'Clara & Julian', subtitle: 'Request the pleasure of your company',
       body: 'Join us for an afternoon ceremony followed by dinner, music, and celebration under the garden lights.',
       meta: 'Saturday, June 20 · 4:00 PM · Willow Creek Conservatory', footer: 'RSVP by May 15 · willowcreek.example',
     },
     {
+      id: 'spiro', name: 'Spirograph Math Art', border: 'spirograph',
+      bg: '#0f172a', accent: '#38bdf8', accent2: '#fbbf24', ink: '#f8fafc', font: FONTS[1].css,
+      kicker: 'GEOMETRIC ART & PRINT STUDIO', title: 'Harmonic Forms', subtitle: 'Parametric hypotrochoid curves & ornament',
+      body: 'Generated with pure mathematical Spirograph equations — tweak R, r, and pen offset d in the Math tab for infinite crisp vector patterns.',
+      meta: 'Craft Suite · Vector Print Edition · 300 DPI', footer: 'xoxide101.github.io/craftworks',
+    },
+    {
       id: 'birthday', name: 'Birthday & Party', border: 'stars',
-      bg: '#fffaf0', accent: '#e11d48', accent2: '#f59e0b', ink: '#1e1b4b', font: '"Segoe UI", system-ui, sans-serif',
+      bg: '#fffaf0', accent: '#e11d48', accent2: '#f59e0b', ink: '#1e1b4b', font: FONTS[1].css,
       kicker: 'YOU ARE INVITED TO CELEBRATE', title: 'Happy Birthday!', subtitle: 'Cake, music & good company',
       body: 'Come raise a glass and celebrate another wonderful year. Bring your favorite stories and an appetite!',
       meta: 'Friday, October 9 · 6:30 PM · 412 Maple Avenue', footer: 'Text RSVP to (555) 014-8820',
     },
     {
-      id: 'spiro', name: 'Spirograph Geometric', border: 'spirograph',
-      bg: '#0f172a', accent: '#38bdf8', accent2: '#fbbf24', ink: '#f8fafc', font: '"Segoe UI", system-ui, sans-serif',
-      kicker: 'GEOMETRIC ART & PRINT STUDIO', title: 'Harmonic Forms', subtitle: 'Precision curves & mathematical ornament',
-      body: 'Generated with pure parametric hypotrochoid geometry — crisp at any print size from business card to poster.',
-      meta: 'Craft Suite · Vector Print Edition · 300 DPI', footer: 'xoxide101.github.io/craftworks',
-    },
-    {
-      id: 'business', name: 'Modern Studio & Brand', border: 'modern',
-      bg: '#ffffff', accent: '#1d4ed8', accent2: '#0ea5e9', ink: '#0f172a', font: '"Segoe UI", system-ui, sans-serif',
+      id: 'business', name: 'Modern Studio Brand', border: 'modern',
+      bg: '#ffffff', accent: '#1d4ed8', accent2: '#0ea5e9', ink: '#0f172a', font: FONTS[1].css,
       kicker: 'CREATIVE STUDIO & CONSULTING', title: 'Northstar Design', subtitle: 'Alex Rivera · Principal Designer',
       body: 'Print systems, brand identity, digital publishing, and custom stationery crafted for independent teams.',
       meta: 'alex@northstar.studio · (555) 019-4400 · Portland, OR', footer: 'www.northstar.studio',
     },
     {
       id: 'newsletter', name: 'Community Newsletter', border: 'double',
-      bg: '#fcfbf7', accent: '#7c2d12', accent2: '#b45309', ink: '#1c1917', font: 'Georgia, "Times New Roman", serif',
+      bg: '#fcfbf7', accent: '#7c2d12', accent2: '#b45309', ink: '#1c1917', font: FONTS[0].css,
       kicker: 'VOLUME 12 · ISSUE 4 · WINTER EDITION', title: 'The Craft Chronicle', subtitle: 'Notes, recipes, projects & neighborhood news',
       body: 'Welcome to our seasonal dispatch. Inside this issue: workshop schedules, new community templates, winter favorites from the kitchen, and upcoming open-studio dates for makers of all ages.',
       meta: 'Published Monthly · Local Maker Guild', footer: 'Submit stories to editor@craftchronicle.local',
     },
     {
       id: 'announcement', name: 'Milestone Announcement', border: 'scallop',
-      bg: '#fdf4f5', accent: '#be185d', accent2: '#d97706', ink: '#292524', font: 'Georgia, serif',
+      bg: '#fdf4f5', accent: '#be185d', accent2: '#d97706', ink: '#292524', font: FONTS[0].css,
       kicker: 'BIG NEWS TO SHARE', title: 'We Have Moved!', subtitle: 'A brand new studio & home address',
       body: 'Our boxes are unpacked and the kettle is on. Please update your address book and stop by next time you are in town!',
       meta: '742 Evergreen Terrace, Suite 2B · Springfield', footer: 'With love from all of us',
     },
     {
-      id: 'artdeco', name: 'Art Deco Gala / Event', border: 'artdeco',
-      bg: '#14171f', accent: '#d4af37', accent2: '#94a3b8', ink: '#f8fafc', font: 'Georgia, serif',
+      id: 'artdeco', name: 'Art Deco Gala', border: 'artdeco',
+      bg: '#14171f', accent: '#d4af37', accent2: '#94a3b8', ink: '#f8fafc', font: FONTS[0].css,
       kicker: 'AN EVENING OF MUSIC & DESIGN', title: 'Autumn Gala', subtitle: 'Black tie optional · Cocktails at seven',
       body: 'Step into an evening of live jazz, gallery previews, and seasonal tasting plates in the Grand Rotunda.',
       meta: 'Saturday, November 14 · 7:00 PM · Civic Hall', footer: 'Admit Two · Present Card at Door',
     },
     {
-      id: 'postcard', name: 'Vintage Air-Mail Postcard', border: 'airmail',
-      bg: '#faf6eb', accent: '#dc2626', accent2: '#1d4ed8', ink: '#1e293b', font: '"Segoe UI", system-ui, sans-serif',
+      id: 'postcard', name: 'Vintage Air-Mail', border: 'airmail',
+      bg: '#faf6eb', accent: '#dc2626', accent2: '#1d4ed8', ink: '#1e293b', font: FONTS[3].css,
       kicker: 'PAR AVION · GREETINGS FROM', title: 'Wish You Were Here', subtitle: 'Postcard from the Pacific Northwest',
       body: 'Having an unforgettable week exploring coastal trails, local bookstores, and cozy coffee shops. Sending warm wishes your way!',
       meta: 'Postmarked · Scenic Route 101', footer: 'PLACE STAMP HERE',
@@ -101,69 +109,70 @@
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
-  /* --- Parametric Spirograph / Hypotrochoid SVG Path Generator --- */
+  function gcd(a, b) { a = Math.abs(Math.round(a)) || 1; b = Math.abs(Math.round(b)) || 1; while (b) { const t = b; b = a % b; a = t; } return a; }
+
   function spiroPath(cx, cy, R, r, d, steps) {
-    const n = steps || 180;
+    const rr = Math.max(2, Number(r) || 12);
+    const RR = Math.max(rr + 2, Number(R) || 32);
+    const dd = Number(d) || 16;
+    const laps = Math.min(18, rr / gcd(RR, rr));
+    const n = steps || Math.min(480, Math.max(120, Math.round(laps * 48)));
     const pts = [];
     for (let i = 0; i <= n; i++) {
-      const t = (i / n) * Math.PI * 2 * (r / gcd(Math.round(R), Math.round(r)));
-      const x = cx + (R - r) * Math.cos(t) + d * Math.cos(((R - r) / r) * t);
-      const y = cy + (R - r) * Math.sin(t) - d * Math.sin(((R - r) / r) * t);
+      const t = (i / n) * Math.PI * 2 * laps;
+      const x = cx + (RR - rr) * Math.cos(t) + dd * Math.cos(((RR - rr) / rr) * t);
+      const y = cy + (RR - rr) * Math.sin(t) - dd * Math.sin(((RR - rr) / rr) * t);
       pts.push(`${i === 0 ? 'M' : 'L'}${x.toFixed(1)},${y.toFixed(1)}`);
     }
     return pts.join(' ') + ' Z';
   }
-  function gcd(a, b) { a = Math.abs(a) || 1; b = Math.abs(b) || 1; while (b) { const t = b; b = a % b; a = t; } return a; }
 
-  /* --- Expanded Vector Border & Ornament Engine (works on full page OR per-panel rect!) --- */
-  function renderBorderRect(x, y, w, h, styleId, accent, accent2, inset) {
+  function renderBorderRect(x, y, w, h, styleId, accent, accent2, inset, strokeW, spiro) {
     const pad = inset != null ? inset : 16;
+    const sw = strokeW || 1.6;
     const bx = x + pad, by = y + pad, bw = Math.max(20, w - pad * 2), bh = Math.max(20, h - pad * 2);
     if (styleId === 'none') return '';
 
     if (styleId === 'double') {
-      return `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${accent}" stroke-width="2.5"/>
-        <rect x="${bx + 6}" y="${by + 6}" width="${bw - 12}" height="${bh - 12}" fill="none" stroke="${accent2}" stroke-width="1"/>`;
+      return `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${accent}" stroke-width="${(sw * 1.5).toFixed(1)}"/>
+        <rect x="${bx + 6}" y="${by + 6}" width="${bw - 12}" height="${bh - 12}" fill="none" stroke="${accent2}" stroke-width="${(sw * 0.7).toFixed(1)}"/>`;
     }
-
     if (styleId === 'modern') {
       return `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${accent}" stroke-width="1.2" opacity=".35"/>
-        <rect x="${bx}" y="${by}" width="${bw}" height="7" fill="${accent}"/>
-        <rect x="${bx}" y="${by + bh - 5}" width="${bw * 0.45}" height="5" fill="${accent2}"/>`;
+        <rect x="${bx}" y="${by}" width="${bw}" height="${Math.round(sw * 4.5)}" fill="${accent}"/>
+        <rect x="${bx}" y="${by + bh - Math.round(sw * 3)}" width="${bw * 0.45}" height="${Math.round(sw * 3)}" fill="${accent2}"/>`;
     }
-
     if (styleId === 'artdeco') {
-      const c = Math.min(34, bw * 0.14, bh * 0.14);
+      const c = Math.min(36, bw * 0.14, bh * 0.14);
       const corner = (ox, oy, sx, sy) => `<g transform="translate(${ox},${oy}) scale(${sx},${sy})">
-        <path d="M0,${c} L0,0 L${c},0 M6,${c} L6,6 L${c},6 M12,${c * 0.7} L12,12 L${c * 0.7},12" fill="none" stroke="${accent}" stroke-width="2"/>
+        <path d="M0,${c} L0,0 L${c},0 M6,${c} L6,6 L${c},6 M12,${c * 0.7} L12,12 L${c * 0.7},12" fill="none" stroke="${accent}" stroke-width="${sw}"/>
         <polygon points="0,0 10,0 0,10" fill="${accent2}" opacity=".85"/>
       </g>`;
-      return `<rect x="${bx + 4}" y="${by + 4}" width="${bw - 8}" height="${bh - 8}" fill="none" stroke="${accent}" stroke-width="1.2" opacity=".7"/>`
+      return `<rect x="${bx + 4}" y="${by + 4}" width="${bw - 8}" height="${bh - 8}" fill="none" stroke="${accent}" stroke-width="${(sw * 0.8).toFixed(1)}" opacity=".7"/>`
         + corner(bx, by, 1, 1) + corner(bx + bw, by, -1, 1) + corner(bx, by + bh, 1, -1) + corner(bx + bw, by + bh, -1, -1);
     }
-
     if (styleId === 'spirograph') {
-      const cr = Math.min(26, bw * 0.1, bh * 0.1);
+      const sp = spiro || { R: 28, r: 10, d: 14 };
+      const scale = Math.min(1, bw / 260, bh / 260);
+      const R = Math.max(8, sp.R * scale), r = Math.max(3, sp.r * scale), d = Math.max(3, sp.d * scale);
+      const cr = Math.min(34, (R - r + d) * 0.85);
       const corners = [[bx + cr, by + cr], [bx + bw - cr, by + cr], [bx + cr, by + bh - cr], [bx + bw - cr, by + bh - cr]];
       const rosettes = corners.map(([cx, cy]) =>
-        `<path d="${spiroPath(cx, cy, cr, cr * 0.35, cr * 0.42, 120)}" fill="none" stroke="${accent}" stroke-width="1.1" opacity=".9"/>
-         <circle cx="${cx}" cy="${cy}" r="${(cr * 0.2).toFixed(1)}" fill="${accent2}"/>`
+        `<path d="${spiroPath(cx, cy, R, r, d, 160)}" fill="none" stroke="${accent}" stroke-width="${(sw * 0.7).toFixed(1)}" opacity=".92"/>
+         <circle cx="${cx}" cy="${cy}" r="${Math.max(2, cr * 0.14).toFixed(1)}" fill="${accent2}"/>`
       ).join('');
-      // Guilloche wave along top & bottom edges
       const wave = (yPos) => {
         const pts = [];
         for (let px = bx + cr * 2; px <= bx + bw - cr * 2; px += 4) {
-          const wy = yPos + Math.sin((px - bx) * 0.18) * 4;
-          pts.push(`${pts.length === 0 ? 'M' : 'L'}${px.toFixed(1)},${wy.toFixed(1)}`);
+          pts.push(`${pts.length === 0 ? 'M' : 'L'}${px.toFixed(1)},${(yPos + Math.sin((px - bx) * 0.18) * 4).toFixed(1)}`);
         }
-        return pts.length ? `<path d="${pts.join(' ')}" fill="none" stroke="${accent2}" stroke-width="1.2" opacity=".8"/>` : '';
+        return pts.length ? `<path d="${pts.join(' ')}" fill="none" stroke="${accent2}" stroke-width="${(sw * 0.75).toFixed(1)}" opacity=".8"/>` : '';
       };
-      return `<rect x="${bx + 3}" y="${by + 3}" width="${bw - 6}" height="${bh - 6}" fill="none" stroke="${accent}" stroke-width="1.2" stroke-dasharray="4 3" opacity=".6"/>`
+      return `<rect x="${bx + 3}" y="${by + 3}" width="${bw - 6}" height="${bh - 6}" fill="none" stroke="${accent}" stroke-width="1.1" stroke-dasharray="4 3" opacity=".55"/>`
         + rosettes + wave(by + 8) + wave(by + bh - 8);
     }
-
     if (styleId === 'botanical') {
-      const leaf = (ox, oy, sx, sy) => `<g transform="translate(${ox},${oy}) scale(${sx},${sy})" fill="none" stroke="${accent}" stroke-width="1.6">
+      const leaf = (ox, oy, sx, sy) => `<g transform="translate(${ox},${oy}) scale(${sx},${sy})" fill="none" stroke="${accent}" stroke-width="${sw}">
         <path d="M2,36 C2,14 14,2 36,2"/>
         <path d="M8,22 C14,14 22,12 28,16 C22,22 14,24 8,22 Z" fill="${accent2}" opacity=".35"/>
         <path d="M18,12 C24,6 32,6 38,10 C32,14 24,14 18,12 Z" fill="${accent}" opacity=".35"/>
@@ -172,7 +181,6 @@
       return `<rect x="${bx + 4}" y="${by + 4}" width="${bw - 8}" height="${bh - 8}" rx="8" fill="none" stroke="${accent}" stroke-width="1.2" opacity=".6"/>`
         + leaf(bx, by, 1, 1) + leaf(bx + bw, by, -1, 1) + leaf(bx, by + bh, 1, -1) + leaf(bx + bw, by + bh, -1, -1);
     }
-
     if (styleId === 'scallop') {
       const step = 18;
       let d = '';
@@ -184,66 +192,50 @@
         d += `M${bx},${py} A${step / 2},${step / 2} 0 0,0 ${bx},${Math.min(by + bh, py + step)} `;
         d += `M${bx + bw},${py} A${step / 2},${step / 2} 0 0,1 ${bx + bw},${Math.min(by + bh, py + step)} `;
       }
-      return `<path d="${d}" fill="none" stroke="${accent}" stroke-width="1.6"/>
+      return `<path d="${d}" fill="none" stroke="${accent}" stroke-width="${sw}"/>
         <rect x="${bx + 6}" y="${by + 6}" width="${bw - 12}" height="${bh - 12}" fill="none" stroke="${accent2}" stroke-width="1" stroke-dasharray="3 4"/>`;
     }
-
     if (styleId === 'diamond') {
-      const items = [];
-      const step = 20;
+      const items = [], step = 20;
       const dia = (cx, cy, col) => `<polygon points="${cx},${cy - 5} ${cx + 5},${cy} ${cx},${cy + 5} ${cx - 5},${cy}" fill="${col}"/>`;
       for (let px = bx + 10; px <= bx + bw - 10; px += step) {
-        items.push(dia(px, by, ((px / step) | 0) % 2 ? accent : accent2));
-        items.push(dia(px, by + bh, ((px / step) | 0) % 2 ? accent2 : accent));
+        items.push(dia(px, by, ((px / step) | 0) % 2 ? accent : accent2), dia(px, by + bh, ((px / step) | 0) % 2 ? accent2 : accent));
       }
       for (let py = by + 10; py <= by + bh - 10; py += step) {
-        items.push(dia(bx, py, ((py / step) | 0) % 2 ? accent : accent2));
-        items.push(dia(bx + bw, py, ((py / step) | 0) % 2 ? accent2 : accent));
+        items.push(dia(bx, py, ((py / step) | 0) % 2 ? accent : accent2), dia(bx + bw, py, ((py / step) | 0) % 2 ? accent2 : accent));
       }
       return items.join('');
     }
-
     if (styleId === 'stars') {
-      const items = [];
-      const step = 26;
+      const items = [], step = 26;
       const star = (cx, cy, r, col) => {
         const pts = [];
         for (let i = 0; i < 10; i++) {
-          const rad = i % 2 === 0 ? r : r * 0.45;
-          const a = (i * Math.PI) / 5 - Math.PI / 2;
+          const rad = i % 2 === 0 ? r : r * 0.45, a = (i * Math.PI) / 5 - Math.PI / 2;
           pts.push(`${(cx + Math.cos(a) * rad).toFixed(1)},${(cy + Math.sin(a) * rad).toFixed(1)}`);
         }
         return `<polygon points="${pts.join(' ')}" fill="${col}"/>`;
       };
-      for (let px = bx + 8; px <= bx + bw - 8; px += step) {
-        items.push(star(px, by, 6, accent), star(px, by + bh, 6, accent2));
-      }
-      for (let py = by + 26; py <= by + bh - 26; py += step) {
-        items.push(star(bx, py, 6, accent2), star(bx + bw, py, 6, accent));
-      }
+      for (let px = bx + 8; px <= bx + bw - 8; px += step) items.push(star(px, by, 6, accent), star(px, by + bh, 6, accent2));
+      for (let py = by + 26; py <= by + bh - 26; py += step) items.push(star(bx, py, 6, accent2), star(bx + bw, py, 6, accent));
       return `<rect x="${bx + 9}" y="${by + 9}" width="${bw - 18}" height="${bh - 18}" fill="none" stroke="${accent}" stroke-width="1" opacity=".35"/>` + items.join('');
     }
-
     if (styleId === 'airmail') {
-      const stripes = [];
-      const step = 22;
+      const stripes = [], step = 22;
       for (let px = bx; px < bx + bw - 8; px += step) {
         const col = ((px / step) | 0) % 2 === 0 ? accent : accent2;
         stripes.push(`<polygon points="${px},${by} ${px + 12},${by} ${px + 7},${by + 9} ${px - 5},${by + 9}" fill="${col}"/>`);
         stripes.push(`<polygon points="${px},${by + bh - 9} ${px + 12},${by + bh - 9} ${px + 7},${by + bh} ${px - 5},${by + bh}" fill="${col}"/>`);
       }
-      return `<g clip-path="inset(0)">${stripes.join('')}</g>
-        <rect x="${bx}" y="${by + 13}" width="${bw}" height="${bh - 26}" fill="none" stroke="${accent2}" stroke-width="1" opacity=".35"/>`;
+      return `<g>${stripes.join('')}</g><rect x="${bx}" y="${by + 13}" width="${bw}" height="${bh - 26}" fill="none" stroke="${accent2}" stroke-width="1" opacity=".35"/>`;
     }
-
     if (styleId === 'stamp') {
       return `<rect x="${bx}" y="${by}" width="${bw}" height="${bh}" fill="none" stroke="${accent}" stroke-width="4" stroke-dasharray="1 10" stroke-linecap="round"/>
         <rect x="${bx + 8}" y="${by + 8}" width="${bw - 16}" height="${bh - 16}" fill="none" stroke="${accent2}" stroke-width="1.2"/>`;
     }
-
     if (styleId === 'ribbon') {
       const s = 30;
-      return `<rect x="${bx + 4}" y="${by + 4}" width="${bw - 8}" height="${bh - 8}" fill="none" stroke="${accent}" stroke-width="1.5"/>
+      return `<rect x="${bx + 4}" y="${by + 4}" width="${bw - 8}" height="${bh - 8}" fill="none" stroke="${accent}" stroke-width="${sw}"/>
         <polygon points="${bx},${by} ${bx + s},${by} ${bx},${by + s}" fill="${accent}"/>
         <polygon points="${bx + bw},${by} ${bx + bw - s},${by} ${bx + bw},${by + s}" fill="${accent2}"/>
         <polygon points="${bx},${by + bh} ${bx + s},${by + bh} ${bx},${by + bh - s}" fill="${accent2}"/>
@@ -252,12 +244,12 @@
     return '';
   }
 
-  /* --- Ornament Divider SVG --- */
-  function dividerSvg(cx, y, width, accent, accent2, styleId) {
+  function dividerSvg(cx, y, width, accent, accent2, styleId, spiro) {
     const hw = width / 2;
     if (styleId === 'spirograph') {
+      const sp = spiro || { R: 28, r: 10, d: 14 };
       return `<line x1="${cx - hw}" y1="${y}" x2="${cx - 18}" y2="${y}" stroke="${accent}" stroke-width="1.2" opacity=".6"/>
-        <path d="${spiroPath(cx, y, 12, 4.2, 5.5, 90)}" fill="none" stroke="${accent2}" stroke-width="1.1"/>
+        <path d="${spiroPath(cx, y, sp.R * 0.45, sp.r * 0.45, sp.d * 0.45, 110)}" fill="none" stroke="${accent2}" stroke-width="1.1"/>
         <line x1="${cx + 18}" y1="${y}" x2="${cx + hw}" y2="${y}" stroke="${accent}" stroke-width="1.2" opacity=".6"/>`;
     }
     return `<line x1="${cx - hw}" y1="${y}" x2="${cx - 12}" y2="${y}" stroke="${accent}" stroke-width="1.2" opacity=".65"/>
@@ -265,18 +257,62 @@
       <line x1="${cx + 12}" y1="${y}" x2="${cx + hw}" y2="${y}" stroke="${accent}" stroke-width="1.2" opacity=".65"/>`;
   }
 
-  /* --- Print Bleed / Trim / Fold Guides --- */
   function guidesSvg(w, h, fold) {
     const m = 10;
-    let g = `<g stroke="#0ea5e9" stroke-width="0.8" stroke-dasharray="4 3" opacity=".65" fill="none">
-      <rect x="${m}" y="${m}" width="${w - m * 2}" height="${h - m * 2}"/>`;
+    let g = `<g stroke="#0ea5e9" stroke-width="0.9" stroke-dasharray="4 3" opacity=".7" fill="none"><rect x="${m}" y="${m}" width="${w - m * 2}" height="${h - m * 2}"/>`;
     if (fold === 'trifold') {
       const p = w / 3;
-      g += `<line x1="${p.toFixed(1)}" y1="0" x2="${p.toFixed(1)}" y2="${h}" stroke="#ef4444"/>
-            <line x1="${(p * 2).toFixed(1)}" y1="0" x2="${(p * 2).toFixed(1)}" y2="${h}" stroke="#ef4444"/>`;
+      g += `<line x1="${p.toFixed(1)}" y1="0" x2="${p.toFixed(1)}" y2="${h}" stroke="#ef4444"/><line x1="${(p * 2).toFixed(1)}" y1="0" x2="${(p * 2).toFixed(1)}" y2="${h}" stroke="#ef4444"/>`;
     }
-    g += '</g>';
-    return g;
+    return g + '</g>';
+  }
+
+  function stampsSvg(cfg, w, h) {
+    const st = cfg.stamps || {};
+    const { accent, accent2, ink, font } = cfg;
+    const sp = cfg.spiro || { R: 28, r: 10, d: 14 };
+    let out = '';
+    if (st.watermark) {
+      const sc = Math.min(w, h) * 0.36 / Math.max(20, sp.R);
+      out += `<path d="${spiroPath(w / 2, h / 2, sp.R * sc, sp.r * sc, sp.d * sc, 240)}" fill="none" stroke="${accent}" stroke-width="1.2" opacity=".13"/>`;
+    }
+    if (st.crest) {
+      const init = (cfg.title || 'CS').split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0]).join('').toUpperCase();
+      out += `<g transform="translate(${w / 2}, 58)">
+        <circle r="22" fill="${cfg.bg}" stroke="${accent}" stroke-width="1.8"/>
+        <circle r="17" fill="none" stroke="${accent2}" stroke-width="0.9" stroke-dasharray="2 2"/>
+        <text y="6" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="14" font-weight="700">${esc(init)}</text>
+      </g>`;
+    }
+    if (st.waxseal) {
+      const sx = w - 62, sy = h - 62;
+      out += `<g transform="translate(${sx},${sy})">
+        <circle r="24" fill="${accent}" opacity=".9"/>
+        <circle r="18" fill="none" stroke="${cfg.bg}" stroke-width="1.4" opacity=".8"/>
+        <text y="5" text-anchor="middle" fill="${cfg.bg}" font-family="${esc(font)}" font-size="11" font-weight="700">SEAL</text>
+      </g>`;
+    }
+    if (st.photoframe) {
+      const pw = Math.min(260, w * 0.56), ph = Math.min(130, h * 0.24), px = (w - pw) / 2, py = h * 0.56;
+      out += `<g>
+        <rect x="${px}" y="${py}" width="${pw}" height="${ph}" rx="4" fill="${accent}" opacity=".1" stroke="${accent}" stroke-width="1.4"/>
+        <rect x="${px + 5}" y="${py + 5}" width="${pw - 10}" height="${ph - 10}" rx="2" fill="none" stroke="${accent2}" stroke-width="0.9" stroke-dasharray="4 3"/>
+        <text x="${w / 2}" y="${py + ph / 2 + 4}" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="11" font-weight="600">PHOTO / ART FRAME</text>
+      </g>`;
+    }
+    if (st.qrbox) {
+      const qx = 38, qy = h - 98;
+      out += `<g transform="translate(${qx},${qy})">
+        <rect width="58" height="58" rx="4" fill="#fff" stroke="${accent}" stroke-width="1.3"/>
+        <rect x="7" y="7" width="14" height="14" fill="none" stroke="${ink}" stroke-width="2.5"/>
+        <rect x="37" y="7" width="14" height="14" fill="none" stroke="${ink}" stroke-width="2.5"/>
+        <rect x="7" y="37" width="14" height="14" fill="none" stroke="${ink}" stroke-width="2.5"/>
+        <rect x="26" y="26" width="8" height="8" fill="${accent}"/>
+        <rect x="39" y="39" width="10" height="10" fill="${ink}"/>
+        <text x="29" y="70" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="8.5" font-weight="700">SCAN QR</text>
+      </g>`;
+    }
+    return out;
   }
 
   function wrapLines(text, maxChars) {
@@ -291,50 +327,49 @@
     return lines;
   }
 
-  /* --- Main Template SVG Renderer (supports front/back, panels, element-only mode, print guides) --- */
   function renderTemplateSvg(cfg, side) {
     const fmt = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
     const w = fmt.w, h = fmt.h;
-    const { bg, accent, accent2, ink, font, border, panelBorders, showGuides, elementMode } = cfg;
+    const { bg, accent, accent2, ink, font, border, panelBorders, showGuides, elementMode, borderInset, borderWeight, spiro } = cfg;
     const isBack = side === 'back';
+    const ins = borderInset != null ? borderInset : (fmt.id === 'bcard' ? 12 : 18);
+    const sw = borderWeight || 1.6;
 
-    // Element-only mode: Border Frame, Title Banner, Photo Frame, or Ornament Divider
     if (elementMode === 'border-only') {
       const bSvg = panelBorders && fmt.id === 'brochure'
-        ? [0, 1, 2].map((i) => renderBorderRect(i * (w / 3), 0, w / 3, h, border, accent, accent2, 12)).join('')
-        : renderBorderRect(0, 0, w, h, border, accent, accent2, 16);
+        ? [0, 1, 2].map((i) => renderBorderRect(i * (w / 3), 0, w / 3, h, border, accent, accent2, 12, sw, spiro)).join('')
+        : renderBorderRect(0, 0, w, h, border, accent, accent2, ins, sw, spiro);
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${bSvg}${showGuides ? guidesSvg(w, h, fmt.fold) : ''}</svg>`;
     }
     if (elementMode === 'banner-only') {
       const bh = 130;
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${bh}" width="${w}" height="${bh}">
         <rect x="6" y="6" width="${w - 12}" height="${bh - 12}" rx="8" fill="${bg}"/>
-        ${renderBorderRect(0, 0, w, bh, border, accent, accent2, 10)}
+        ${renderBorderRect(0, 0, w, bh, border, accent, accent2, 10, sw, spiro)}
         <text x="${w / 2}" y="42" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="11" letter-spacing="3" font-weight="700">${esc(cfg.kicker)}</text>
         <text x="${w / 2}" y="82" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="32" font-weight="700">${esc(cfg.title)}</text>
         <text x="${w / 2}" y="106" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="13" font-style="italic">${esc(cfg.subtitle)}</text>
       </svg>`;
     }
     if (elementMode === 'divider-only') {
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 44" width="${w}" height="44">${dividerSvg(w / 2, 22, w - 60, accent, accent2, border)}</svg>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 48" width="${w}" height="48">${dividerSvg(w / 2, 24, w - 60, accent, accent2, border, spiro)}</svg>`;
     }
 
     let inner = `<rect width="${w}" height="${h}" fill="${bg}"/>`;
-
-    // Border layer (panel-aware for tri-fold brochure!)
     if (fmt.id === 'brochure' && panelBorders) {
       const pw = w / 3;
-      inner += [0, 1, 2].map((i) => renderBorderRect(i * pw, 0, pw, h, border, accent, accent2, 12)).join('');
+      inner += [0, 1, 2].map((i) => renderBorderRect(i * pw, 0, pw, h, border, accent, accent2, 12, sw, spiro)).join('');
     } else {
-      inner += renderBorderRect(0, 0, w, h, border, accent, accent2, fmt.id === 'bcard' ? 12 : 18);
+      inner += renderBorderRect(0, 0, w, h, border, accent, accent2, ins, sw, spiro);
     }
 
-    // Format-specific layout content
+    inner += stampsSvg(cfg, w, h);
+
     if (fmt.id === 'postcard') {
       if (!isBack) {
         inner += `<text x="${w / 2}" y="${h * 0.27}" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="12" letter-spacing="3.5" font-weight="700">${esc(cfg.kicker)}</text>
           <text x="${w / 2}" y="${h * 0.48}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="44" font-weight="700">${esc(cfg.title)}</text>
-          ${dividerSvg(w / 2, h * 0.56, 200, accent, accent2, border)}
+          ${dividerSvg(w / 2, h * 0.56, 200, accent, accent2, border, spiro)}
           <text x="${w / 2}" y="${h * 0.67}" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="18" font-style="italic">${esc(cfg.subtitle)}</text>
           <text x="${w / 2}" y="${h * 0.82}" text-anchor="middle" fill="${ink}" opacity=".72" font-family="${esc(font)}" font-size="12">${esc(cfg.meta)}</text>`;
       } else {
@@ -358,7 +393,8 @@
           <rect x="${w - 114}" y="168" width="72" height="72" rx="4" fill="none" stroke="${accent}" stroke-width="1.3" stroke-dasharray="3 3"/>
           <text x="${w - 78}" y="208" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="10" font-weight="700">QR / LOGO</text>`;
       } else {
-        inner += `<path d="${spiroPath(w / 2, h / 2 - 14, 44, 15, 22, 120)}" fill="none" stroke="${accent}" stroke-width="1.2" opacity=".5"/>
+        const sp = spiro || { R: 38, r: 13, d: 20 };
+        inner += `<path d="${spiroPath(w / 2, h / 2 - 14, sp.R * 1.4, sp.r * 1.4, sp.d * 1.4, 180)}" fill="none" stroke="${accent}" stroke-width="1.2" opacity=".5"/>
           <text x="${w / 2}" y="${h / 2 - 4}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="26" font-weight="700">${esc(cfg.title)}</text>
           <text x="${w / 2}" y="${h / 2 + 26}" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="13">${esc(cfg.footer)}</text>`;
       }
@@ -374,13 +410,12 @@
         const lines = wrapLines(col.b, 26).slice(0, 9);
         inner += `<text x="${cx}" y="72" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="9.5" letter-spacing="2" font-weight="700">${esc(col.k)}</text>
           <text x="${cx}" y="${i === 2 ? 230 : 126}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="${i === 2 ? 26 : 19}" font-weight="700">${esc(col.t)}</text>
-          ${dividerSvg(cx, i === 2 ? 255 : 148, 120, accent, accent2, border)}
+          ${dividerSvg(cx, i === 2 ? 255 : 148, 120, accent, accent2, border, spiro)}
           ${lines.map((ln, li) => `<text x="${cx}" y="${(i === 2 ? 295 : 185) + li * 22}" text-anchor="middle" fill="${ink}" opacity=".85" font-family="${esc(font)}" font-size="12.5">${esc(ln)}</text>`).join('')}`;
       });
     } else if (fmt.id === 'newsletter') {
       const colLines = wrapLines(cfg.body + ' ' + cfg.body, 36);
-      const leftLines = colLines.slice(0, 10);
-      const rightLines = colLines.slice(10, 20);
+      const leftLines = colLines.slice(0, 10), rightLines = colLines.slice(10, 20);
       inner += `<text x="${w / 2}" y="72" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="11" letter-spacing="3" font-weight="700">${esc(cfg.kicker)}</text>
         <text x="${w / 2}" y="128" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="44" font-weight="700">${esc(cfg.title)}</text>
         <line x1="48" y1="146" x2="${w - 48}" y2="146" stroke="${accent}" stroke-width="2.5"/>
@@ -396,7 +431,6 @@
         <text x="${w / 2}" y="${h - 106}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="13" font-style="italic">"${esc(cfg.meta)}"</text>
         <text x="${w / 2}" y="${h - 46}" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="11">${esc(cfg.footer)}</text>`;
     } else if (fmt.id === 'stationery') {
-      // Letterhead primary sheet
       const bodyLines = wrapLines(cfg.body, 58).slice(0, 8);
       inner += `<text x="64" y="84" fill="${accent}" font-family="${esc(font)}" font-size="11" letter-spacing="3" font-weight="700">${esc(cfg.kicker)}</text>
         <text x="64" y="126" fill="${ink}" font-family="${esc(font)}" font-size="32" font-weight="700">${esc(cfg.title)}</text>
@@ -410,11 +444,10 @@
         <line x1="64" y1="${h - 86}" x2="${w - 64}" y2="${h - 86}" stroke="${accent}" stroke-width="1" opacity=".4"/>
         <text x="${w / 2}" y="${h - 62}" text-anchor="middle" fill="${ink}" opacity=".72" font-family="${esc(font)}" font-size="11">${esc(cfg.meta)} · ${esc(cfg.footer)}</text>`;
     } else {
-      // Invitation / Announcement / Folded Greeting Card
       if (isBack && fmt.fold === 'card') {
         const bodyLines = wrapLines(cfg.body, 36).slice(0, 8);
         inner += `<text x="${w / 2}" y="130" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="12" letter-spacing="3" font-weight="700">INSIDE MESSAGE</text>
-          ${dividerSvg(w / 2, 154, 180, accent, accent2, border)}
+          ${dividerSvg(w / 2, 154, 180, accent, accent2, border, spiro)}
           ${bodyLines.map((ln, i) => `<text x="${w / 2}" y="${214 + i * 28}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="16">${esc(ln)}</text>`).join('')}
           <text x="${w / 2}" y="${h - 170}" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="14" font-style="italic">${esc(cfg.meta)}</text>
           <text x="${w / 2}" y="${h - 90}" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="12.5" font-weight="700">${esc(cfg.footer)}</text>`;
@@ -423,7 +456,7 @@
         inner += `<text x="${w / 2}" y="132" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="12" letter-spacing="3.2" font-weight="700">${esc(cfg.kicker)}</text>
           <text x="${w / 2}" y="220" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="44" font-weight="700">${esc(cfg.title)}</text>
           <text x="${w / 2}" y="266" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="18" font-style="italic">${esc(cfg.subtitle)}</text>
-          ${dividerSvg(w / 2, 306, 220, accent, accent2, border)}
+          ${dividerSvg(w / 2, 306, 220, accent, accent2, border, spiro)}
           ${bodyLines.map((ln, i) => `<text x="${w / 2}" y="${358 + i * 26}" text-anchor="middle" fill="${ink}" opacity=".88" font-family="${esc(font)}" font-size="14.5">${esc(ln)}</text>`).join('')}
           <rect x="64" y="${h - 196}" width="${w - 128}" height="68" rx="8" fill="${accent}" opacity=".09" stroke="${accent}" stroke-width="1"/>
           <text x="${w / 2}" y="${h - 157}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="13" font-weight="600">${esc(cfg.meta)}</text>
@@ -435,15 +468,14 @@
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${inner}</svg>`;
   }
 
-  /* --- #10 Envelope SVG for Desk Suite Visualizer --- */
   function renderEnvelopeSvg(cfg) {
     const w = 570, h = 248;
-    const { bg, accent, accent2, ink, font, border } = cfg;
+    const { bg, accent, accent2, ink, font, border, spiro } = cfg;
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">
       <rect width="${w}" height="${h}" fill="${bg}"/>
-      ${renderBorderRect(0, 0, w, h, border === 'none' ? 'double' : border, accent, accent2, 10)}
+      ${renderBorderRect(0, 0, w, h, border === 'none' ? 'double' : border, accent, accent2, 10, 1.4, spiro)}
       <text x="36" y="48" fill="${accent}" font-family="${esc(font)}" font-size="13" font-weight="700">${esc(cfg.title)}</text>
-      <text x="36" y="66" fill="${ink}" opacity=".75" font-family="${esc(font)}" font-size="10.5">${esc(cfg.meta.slice(0, 42))}</text>
+      <text x="36" y="66" fill="${ink}" opacity=".75" font-family="${esc(font)}" font-size="10.5">${esc((cfg.meta || '').slice(0, 42))}</text>
       <rect x="${w - 84}" y="26" width="52" height="62" fill="none" stroke="${accent}" stroke-width="1.2" stroke-dasharray="3 3"/>
       <text x="${w - 58}" y="61" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="8.5" font-weight="700">STAMP</text>
       <text x="200" y="142" fill="${ink}" font-family="${esc(font)}" font-size="14" font-weight="600">Recipient Name</text>
@@ -453,15 +485,13 @@
   }
 
   function svgToPngBlob(svgStr, scale) {
-    const s = scale || 2;
+    const s = scale || 2.5;
     const m = /viewBox="0 0 ([\d.]+) ([\d.]+)"/.exec(svgStr);
-    const w = Math.round((m ? Number(m[1]) : 600) * s);
-    const h = Math.round((m ? Number(m[2]) : 400) * s);
+    const w = Math.round((m ? Number(m[1]) : 600) * s), h = Math.round((m ? Number(m[2]) : 400) * s);
     return new Promise((ok, no) => {
       const img = new Image();
       img.onload = () => {
-        const c = document.createElement('canvas');
-        c.width = w; c.height = h;
+        const c = document.createElement('canvas'); c.width = w; c.height = h;
         c.getContext('2d').drawImage(img, 0, 0, w, h);
         c.toBlob((b) => (b ? ok(b) : no(new Error('PNG export failed'))), 'image/png');
       };
@@ -472,254 +502,382 @@
 
   function downloadBlob(name, blob) {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = name;
-    a.dataset.craftPass = '1';
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
+    a.href = URL.createObjectURL(blob); a.download = name; a.dataset.craftPass = '1';
+    document.body.appendChild(a); a.click(); a.remove();
     setTimeout(() => URL.revokeObjectURL(a.href), 60000);
   }
 
-  /* --- Interactive Studio Modal UI --- */
+  function openPrintSheet(cfg, side) {
+    const fmt = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
+    const svg = renderTemplateSvg(cfg, side);
+    const count = fmt.printUp || 1;
+    const cols = count === 10 ? 2 : count >= 2 ? 2 : 1;
+    const w = window.open('', '_blank');
+    if (!w) return;
+    const cells = Array.from({ length: count }, () => `<div class="cell">${svg}</div>`).join('');
+    w.document.write(`<!doctype html><html><head><title>Print ${esc(fmt.name)}</title><style>
+      @page{margin:0.35in}body{margin:0;background:#fff;font-family:system-ui}
+      .sheet{display:grid;grid-template-columns:repeat(${cols},1fr);gap:8px;max-width:8in;margin:0 auto}
+      .cell{border:0.5px dashed #ccc}.cell svg{width:100%;height:auto;display:block}
+      @media print{.bar{display:none}}
+      .bar{padding:10px;background:#0f172a;color:#fff;display:flex;gap:10px;align-items:center;margin-bottom:12px}
+      .bar button{padding:6px 14px;border-radius:6px;border:0;background:#2563eb;color:#fff;font:600 13px inherit;cursor:pointer}
+    </style></head><body><div class="bar"><strong>${esc(fmt.name)} · ${count}-up Print Sheet</strong><button onclick="window.print()">🖨 Print / Save PDF</button></div><div class="sheet">${cells}</div></body></html>`);
+    w.document.close();
+  }
+
+  /* --- Visio / FlowCraft-Inspired Studio Modal UI --- */
   function open(opts) {
     if (typeof document === 'undefined') return null;
     const options = opts && typeof opts === 'object' ? opts : {};
     const existing = document.getElementById('craft-st-overlay');
     if (existing) existing.remove();
 
-    if (!document.getElementById('craft-st-css')) {
-      const st = document.createElement('style');
-      st.id = 'craft-st-css';
-      st.textContent = `
-#craft-st-overlay{position:fixed;inset:0;z-index:2147483050;background:rgba(15,23,42,.74);backdrop-filter:blur(5px);display:flex;align-items:center;justify-content:center;padding:18px;font:13px/1.4 "Segoe UI",system-ui,sans-serif;color:#e2e8f0}
-#craft-st-win{width:min(1220px,96vw);height:min(840px,92vh);background:#0f172a;border:1px solid #334155;border-radius:14px;box-shadow:0 24px 64px rgba(0,0,0,.55);display:flex;flex-direction:column;overflow:hidden}
-.cst-hd{display:flex;align-items:center;gap:10px;padding:10px 16px;background:#1e293b;border-bottom:1px solid #334155}
-.cst-hd h2{margin:0;font-size:15px;font-weight:700;color:#fff}
-.cst-hd .cst-sub{font-size:12px;color:#94a3b8;margin-right:auto}
-.cst-body{flex:1;min-height:0;display:grid;grid-template-columns:310px 1fr 270px;overflow:hidden}
-.cst-col{overflow:auto;padding:12px 14px;border-right:1px solid #1e293b;display:flex;flex-direction:column;gap:10px}
-.cst-col.right{border-right:0;border-left:1px solid #1e293b}
-.cst-stage{position:relative;overflow:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px;background:radial-gradient(circle at 50% 30%,#1e293b,#0b1120);perspective:1200px}
-.cst-stage.oak{background:linear-gradient(135deg,#c9a679,#a67c52)}
-.cst-stage.linen{background:linear-gradient(135deg,#e2e8f0,#cbd5e1)}
-.cst-sec{font-size:10.5px;font-weight:700;text-transform:uppercase;letter-spacing:.08em;color:#94a3b8;margin:4px 0 2px}
-.cst-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
-.cst-tile{padding:7px 8px;border-radius:8px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;text-align:left;cursor:pointer;font:600 12px inherit;display:flex;align-items:center;gap:6px}
-.cst-tile:hover{border-color:#60a5fa;background:#243249}
-.cst-tile.on{border-color:#38bdf8;background:#0c4a6e;color:#fff}
-.cst-lbl{display:flex;flex-direction:column;gap:3px;font-size:11.5px;color:#cbd5e1}
-.cst-inp,.cst-sel,.cst-ta{background:#1e293b;border:1px solid #334155;border-radius:6px;color:#f8fafc;padding:6px 8px;font:12.5px inherit;width:100%;box-sizing:border-box}
-.cst-ta{min-height:66px;resize:vertical}
-.cst-row{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.cst-btn{padding:6px 11px;border-radius:7px;border:1px solid #334155;background:#1e293b;color:#f8fafc;cursor:pointer;font:600 12px inherit}
-.cst-btn:hover{border-color:#60a5fa;background:#273549}
+    const oldCss = document.getElementById('craft-st-css');
+    if (oldCss) oldCss.remove();
+    const st = document.createElement('style');
+    st.id = 'craft-st-css';
+    st.textContent = `
+#craft-st-overlay{position:fixed;inset:0;z-index:2147483050;background:rgba(9,13,22,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:10px;font:12.5px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#e2e8f0}
+#craft-st-win{width:98vw;height:95vh;max-width:1680px;background:#0b1120;border:1px solid #263248;border-radius:12px;box-shadow:0 28px 80px rgba(0,0,0,.65);display:flex;flex-direction:column;overflow:hidden}
+/* Compact Visio-style Top Command Ribbon */
+.cst-top{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#111827;border-bottom:1px solid #1f2937}
+.cst-brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:#fff;padding-right:8px;border-right:1px solid #263248;white-space:nowrap}
+.cst-brand span.dot{width:8px;height:8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8}
+.cst-seg{display:inline-flex;background:#0b1120;border:1px solid #263248;border-radius:7px;padding:2px;gap:2px}
+.cst-seg button{border:0;background:none;color:#94a3b8;padding:4px 9px;border-radius:5px;font:600 11.5px inherit;cursor:pointer;white-space:nowrap}
+.cst-seg button:hover{color:#fff}
+.cst-seg button.on{background:#1d4ed8;color:#fff}
+.cst-sp{flex:1}
+.cst-btn{height:28px;padding:0 10px;border-radius:6px;border:1px solid #2e3b52;background:#1e293b;color:#f1f5f9;cursor:pointer;font:600 11.5px inherit;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cst-btn:hover{border-color:#60a5fa;background:#26354d}
 .cst-btn.pri{background:#2563eb;border-color:#2563eb;color:#fff}
 .cst-btn.pri:hover{background:#1d4ed8}
 .cst-btn.gold{background:#b45309;border-color:#d97706;color:#fff}
-.cst-card3d{transition:transform .6s cubic-bezier(.22,.68,.35,1.02);transform-style:preserve-3d;box-shadow:0 20px 50px rgba(0,0,0,.45);border-radius:4px;max-width:100%}
-.cst-card3d svg{display:block;max-width:min(680px,54vw);max-height:62vh;width:auto;height:auto}
+.cst-btn.on{border-color:#38bdf8;background:#0c4a6e;color:#fff}
+/* Main 3-Pane Visio Workspace (Collapsible Left Stencil Rail + Huge Center Canvas + Collapsible Right Inspector) */
+.cst-main{flex:1;min-height:0;display:flex;overflow:hidden}
+.cst-rail{width:238px;flex:none;background:#111827;border-right:1px solid #1f2937;display:flex;flex-direction:column;overflow:hidden}
+.cst-rail.hide,.cst-insp.hide{display:none}
+.cst-tabs{display:flex;border-bottom:1px solid #1f2937;background:#0d1424;flex:none}
+.cst-tabs button{flex:1;border:0;background:none;color:#94a3b8;padding:7px 4px;font:600 11px inherit;cursor:pointer;border-bottom:2px solid transparent}
+.cst-tabs button:hover{color:#e2e8f0}
+.cst-tabs button.on{color:#38bdf8;border-bottom-color:#38bdf8;background:#111827}
+.cst-pane{flex:1;overflow:auto;padding:8px;display:flex;flex-direction:column;gap:8px}
+.cst-thumb-grid{display:grid;grid-template-columns:repeat(2,1fr);gap:6px}
+.cst-thumb{border:1px solid #243044;background:#0f172a;border-radius:7px;padding:5px;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center;color:#cbd5e1;font:600 10.5px inherit;text-align:center}
+.cst-thumb:hover{border-color:#60a5fa;background:#17253d}
+.cst-thumb.on{border-color:#38bdf8;box-shadow:0 0 0 1px #38bdf8 inset;background:#0c2d48;color:#fff}
+.cst-thumb .pv{width:100%;height:58px;display:flex;align-items:center;justify-content:center;overflow:hidden;border-radius:4px;background:#fff}
+.cst-thumb .pv svg{max-width:100%;max-height:100%;width:auto;height:auto;display:block}
+.cst-pack-card{border:1px solid #243044;background:#0f172a;border-radius:7px;padding:7px 8px;cursor:pointer;display:flex;align-items:center;gap:8px;text-align:left;color:#e2e8f0;font:600 11.5px inherit}
+.cst-pack-card:hover{border-color:#60a5fa}
+.cst-pack-card.on{border-color:#38bdf8;background:#0c2d48}
+.cst-swatches{display:flex;gap:2px;flex:none}
+.cst-swatches i{width:10px;height:18px;border-radius:2px;border:1px solid rgba(255,255,255,.2)}
+/* Center Drafting Stage */
+.cst-center{flex:1;min-width:0;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.cst-subbar{height:34px;flex:none;display:flex;align-items:center;gap:8px;padding:0 12px;background:#0f172a;border-bottom:1px solid #1f2937}
+.cst-stage{flex:1;overflow:auto;display:flex;align-items:center;justify-content:center;padding:24px;perspective:1200px;background-color:#0d1322;background-image:radial-gradient(#24324a 1px,transparent 1px);background-size:18px 18px}
+.cst-stage.oak{background:linear-gradient(135deg,#c9a679,#a67c52)}
+.cst-stage.linen{background:linear-gradient(135deg,#e2e8f0,#cbd5e1)}
+.cst-stage.dark{background:radial-gradient(circle at 50% 30%,#1e293b,#090d16)}
+.cst-card3d{transition:transform .45s cubic-bezier(.22,.68,.35,1.02);transform-style:preserve-3d;box-shadow:0 22px 60px rgba(0,0,0,.55);border-radius:3px;transform-origin:center center}
+.cst-card3d svg{display:block;max-width:100%;height:auto}
 .cst-card3d.flipped{transform:rotateY(180deg) scaleX(-1)}
-.cst-card3d.folded{transform:perspective(900px) rotateY(-24deg) skewY(2deg)}
-.cst-desk{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start;max-width:min(760px,56vw)}
-.cst-desk-item{box-shadow:0 14px 36px rgba(0,0,0,.38);border-radius:4px;overflow:hidden;background:#fff;transition:transform .25s}
+.cst-card3d.folded{transform:perspective(950px) rotateY(-24deg) skewY(2deg)}
+.cst-desk{display:grid;grid-template-columns:1.15fr 1fr;gap:16px;align-items:start;max-width:780px}
+.cst-desk-item{box-shadow:0 16px 40px rgba(0,0,0,.42);border-radius:4px;overflow:hidden;background:#fff;transition:transform .2s;cursor:pointer}
 .cst-desk-item:hover{transform:translateY(-4px) scale(1.02)}
 .cst-desk-item svg{display:block;width:100%;height:auto}
-.cst-bar{display:flex;gap:8px;align-items:center;margin-top:16px;padding:6px 12px;border-radius:999px;background:rgba(15,23,42,.82);border:1px solid #334155}
-@media(max-width:960px){.cst-body{grid-template-columns:250px 1fr}.cst-col.right{display:none}}`;
-      document.head.appendChild(st);
-    }
+/* Right Tabbed Inspector */
+.cst-insp{width:268px;flex:none;background:#111827;border-left:1px solid #1f2937;display:flex;flex-direction:column;overflow:hidden}
+.cst-lbl{display:flex;flex-direction:column;gap:3px;font-size:11px;color:#94a3b8}
+.cst-lbl b{color:#e2e8f0;font-weight:600}
+.cst-inp,.cst-sel,.cst-ta{background:#0b1120;border:1px solid #263248;border-radius:6px;color:#f8fafc;padding:5px 8px;font:12px inherit;width:100%;box-sizing:border-box}
+.cst-inp:focus,.cst-sel:focus,.cst-ta:focus{outline:none;border-color:#38bdf8}
+.cst-ta{min-height:68px;resize:vertical}
+.cst-row{display:flex;gap:6px;align-items:center}
+.cst-srow{display:flex;align-items:center;gap:6px;font-size:11.5px}
+.cst-srow input[type=range]{flex:1;accent-color:#38bdf8}
+.cst-srow span.v{min-width:30px;text-align:right;font-family:ui-monospace,Consolas,monospace;color:#38bdf8;font-size:11px}
+/* Compact Status Footer */
+.cst-foot{height:30px;flex:none;display:flex;align-items:center;gap:12px;padding:0 12px;background:#0d1424;border-top:1px solid #1f2937;font-size:11.5px;color:#94a3b8}
+.cst-foot strong{color:#e2e8f0}`;
+    document.head.appendChild(st);
 
     const pack0 = PACKS[0];
     const cfg = {
       format: options.format || 'invitation',
       pack: pack0.id,
       border: pack0.border,
-      bg: pack0.bg,
-      accent: pack0.accent,
-      accent2: pack0.accent2,
-      ink: pack0.ink,
-      font: pack0.font,
-      kicker: pack0.kicker,
-      title: pack0.title,
-      subtitle: pack0.subtitle,
-      body: pack0.body,
-      meta: pack0.meta,
-      footer: pack0.footer,
-      panelBorders: true,
-      showGuides: false,
-      elementMode: 'full', // 'full' | 'border-only' | 'banner-only' | 'divider-only'
-      deskMat: 'slate', // 'slate' | 'oak' | 'linen'
+      bg: pack0.bg, accent: pack0.accent, accent2: pack0.accent2, ink: pack0.ink, font: pack0.font,
+      kicker: pack0.kicker, title: pack0.title, subtitle: pack0.subtitle, body: pack0.body, meta: pack0.meta, footer: pack0.footer,
+      panelBorders: true, showGuides: false, elementMode: 'full',
+      borderInset: 16, borderWeight: 1.6,
+      spiro: { R: 28, r: 10, d: 14 },
+      stamps: { watermark: false, crest: false, waxseal: false, photoframe: false, qrbox: false },
+      deskMat: 'grid', // 'grid' | 'dark' | 'oak' | 'linen'
     };
-    let curSide = 'front';
-    let foldActive = false;
+    let leftTab = 'formats'; // 'formats' | 'borders' | 'packs' | 'stamps'
+    let rightTab = 'copy';   // 'copy' | 'style' | 'math' | 'export'
+    let showLeft = true, showRight = true;
+    let curSide = 'front', foldActive = false, zoom = 100;
 
     const ov = document.createElement('div');
     ov.id = 'craft-st-overlay';
+    const hasDrop = Boolean(root.CraftHostBar && typeof root.CraftHostBar.openBlob === 'function');
+    const hasPress = typeof options.onInsert === 'function';
+
     ov.innerHTML = `<div id="craft-st-win" role="dialog" aria-modal="true">
-      <div class="cst-hd">
-        <h2>🎨 Craft Stationery, Borders &amp; Template Studio</h2>
-        <span class="cst-sub">Postcards · Newsletters · Business Cards · Brochures · Invitations · Cards · Stationery Sets</span>
-        <button type="button" class="cst-btn" id="cst-open-blab" title="Open full 386-icon ShiftCraft/PressCraft 16-spot Border Designer">✦ 386-Icon Border Lab</button>
-        <button type="button" class="cst-btn" id="cst-close">✕ Close</button>
+      <header class="cst-top">
+        <div class="cst-brand"><span class="dot"></span>Craft Studio</div>
+        <button type="button" class="cst-btn on" id="cst-tog-l" title="Toggle Left Stencil Rail">◧ Stencils</button>
+        <div class="cst-seg" id="cst-mode-seg">
+          <button type="button" data-m="full" class="on">Full Template</button>
+          <button type="button" data-m="border-only">Border Only</button>
+          <button type="button" data-m="banner-only">Banner</button>
+          <button type="button" data-m="divider-only">Divider</button>
+        </div>
+        <button type="button" class="cst-btn" id="cst-open-blab" title="Open 386-Icon 16-Spot Border Lab">✦ 386-Icon Lab</button>
+        <div class="cst-sp"></div>
+        ${hasDrop ? '<button type="button" class="cst-btn pri" id="cst-drop-png">⬇ Drop PNG to DesignCraft</button><button type="button" class="cst-btn gold" id="cst-drop-svg">✦ Drop SVG</button>' : ''}
+        ${hasPress ? '<button type="button" class="cst-btn pri" id="cst-put-press">✦ Put on PressCraft Page</button>' : ''}
+        <button type="button" class="cst-btn" id="cst-print-top">🖨 Print Sheet</button>
+        <button type="button" class="cst-btn on" id="cst-tog-r" title="Toggle Right Inspector">◨ Inspector</button>
+        <button type="button" class="cst-btn" id="cst-close">✕</button>
+      </header>
+      <div class="cst-main">
+        <aside class="cst-rail" id="cst-rail">
+          <div class="cst-tabs" id="cst-ltabs">
+            <button type="button" data-t="formats" class="on">Formats</button>
+            <button type="button" data-t="borders">Borders</button>
+            <button type="button" data-t="packs">Packs</button>
+            <button type="button" data-t="stamps">Stamps</button>
+          </div>
+          <div class="cst-pane" id="cst-lpane"></div>
+        </aside>
+        <section class="cst-center">
+          <div class="cst-subbar" id="cst-subbar"></div>
+          <div class="cst-stage" id="cst-stage"></div>
+        </section>
+        <aside class="cst-insp" id="cst-insp">
+          <div class="cst-tabs" id="cst-rtabs">
+            <button type="button" data-t="copy" class="on">Copy</button>
+            <button type="button" data-t="style">Style</button>
+            <button type="button" data-t="math">Spiro</button>
+            <button type="button" data-t="export">Export</button>
+          </div>
+          <div class="cst-pane" id="cst-rpane"></div>
+        </aside>
       </div>
-      <div class="cst-body">
-        <aside class="cst-col" id="cst-left"></aside>
-        <section class="cst-stage" id="cst-stage"></section>
-        <aside class="cst-col right" id="cst-right"></aside>
-      </div>
+      <footer class="cst-foot" id="cst-foot"></footer>
     </div>`;
     document.body.appendChild(ov);
 
     const $ = (id) => ov.querySelector('#' + id);
-    const left = $('cst-left'), stage = $('cst-stage'), right = $('cst-right');
+    const lpane = $('cst-lpane'), rpane = $('cst-rpane'), stage = $('cst-stage'), subbar = $('cst-subbar'), foot = $('cst-foot');
 
     function applyPack(packId) {
       const p = PACKS.find((x) => x.id === packId);
       if (!p) return;
       Object.assign(cfg, { pack: p.id, border: p.border, bg: p.bg, accent: p.accent, accent2: p.accent2, ink: p.ink, font: p.font, kicker: p.kicker, title: p.title, subtitle: p.subtitle, body: p.body, meta: p.meta, footer: p.footer });
-      renderControls();
-      renderStage();
+      if (p.id === 'spiro') cfg.stamps.watermark = true;
+      renderAll();
     }
 
-    function renderControls() {
-      left.innerHTML = '';
-      const addSec = (parent, t) => { const d = document.createElement('div'); d.className = 'cst-sec'; d.textContent = t; parent.appendChild(d); };
-
-      addSec(left, '1. Project Format');
-      const fGrid = document.createElement('div'); fGrid.className = 'cst-grid';
-      FORMATS.forEach((f) => {
-        const b = document.createElement('button');
-        b.type = 'button';
-        b.className = 'cst-tile' + (cfg.format === f.id ? ' on' : '');
-        b.title = `${f.dims} — ${f.desc}`;
-        b.textContent = `${f.icon} ${f.name}`;
-        b.onclick = () => { cfg.format = f.id; curSide = 'front'; foldActive = false; renderControls(); renderStage(); };
-        fGrid.appendChild(b);
-      });
-      left.appendChild(fGrid);
-
-      addSec(left, '2. Content & Theme Pack');
-      const pSel = document.createElement('select'); pSel.className = 'cst-sel';
-      PACKS.forEach((p) => { const o = document.createElement('option'); o.value = p.id; o.textContent = p.name; if (p.id === cfg.pack) o.selected = true; pSel.appendChild(o); });
-      pSel.onchange = () => applyPack(pSel.value);
-      left.appendChild(pSel);
-
-      addSec(left, '3. Expanded Border & Element Mode');
-      const bSel = document.createElement('select'); bSel.className = 'cst-sel';
-      BORDERS.forEach((b) => { const o = document.createElement('option'); o.value = b.id; o.textContent = b.name; if (b.id === cfg.border) o.selected = true; bSel.appendChild(o); });
-      bSel.onchange = () => { cfg.border = bSel.value; renderStage(); };
-      left.appendChild(bSel);
-
-      const eSel = document.createElement('select'); eSel.className = 'cst-sel';
-      [
-        ['full', 'Full Template (Layout + Border)'],
-        ['border-only', 'Border Frame Only (Transparent Center)'],
-        ['banner-only', 'Title Banner / Header Piece'],
-        ['divider-only', 'Ornament Section Divider'],
-      ].forEach(([v, lbl]) => { const o = document.createElement('option'); o.value = v; o.textContent = lbl; if (v === cfg.elementMode) o.selected = true; eSel.appendChild(o); });
-      eSel.onchange = () => { cfg.elementMode = eSel.value; renderStage(); };
-      left.appendChild(eSel);
-
-      const cRow = document.createElement('div'); cRow.className = 'cst-row';
-      [['Paper', 'bg'], ['Accent', 'accent'], ['Accent 2', 'accent2'], ['Ink', 'ink']].forEach(([lbl, k]) => {
-        const w = document.createElement('label'); w.className = 'cst-lbl'; w.style.flex = '1';
-        w.innerHTML = `<span>${lbl}</span>`;
-        const inp = document.createElement('input'); inp.type = 'color'; inp.value = cfg[k]; inp.style.cssText = 'width:100%;height:28px;border:1px solid #334155;border-radius:6px;background:none;cursor:pointer';
-        inp.oninput = () => { cfg[k] = inp.value; renderStage(); };
-        w.appendChild(inp); cRow.appendChild(w);
-      });
-      left.appendChild(cRow);
-
-      const tRow = document.createElement('div'); tRow.className = 'cst-row';
-      const mkChk = (lbl, key) => {
-        const l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:5px;font-size:12px;cursor:pointer';
-        const c = document.createElement('input'); c.type = 'checkbox'; c.checked = Boolean(cfg[key]);
-        c.onchange = () => { cfg[key] = c.checked; renderStage(); };
-        l.append(c, lbl); return l;
-      };
-      tRow.append(mkChk('Panel borders', 'panelBorders'), mkChk('Bleed & fold guides', 'showGuides'));
-      left.appendChild(tRow);
-
-      // Right column: Live Copy / Content Fields + Export Actions
-      right.innerHTML = '';
-      addSec(right, '4. Live Wording & Content');
-      [
-        ['Kicker / Top Line', 'kicker', false],
-        ['Headline / Name', 'title', false],
-        ['Subtitle / Deck', 'subtitle', false],
-        ['Body / Message', 'body', true],
-        ['Date / Venue / Contact', 'meta', false],
-        ['Footer / RSVP / URL', 'footer', false],
-      ].forEach(([lbl, key, isTa]) => {
-        const l = document.createElement('label'); l.className = 'cst-lbl';
-        l.textContent = lbl;
-        const el = document.createElement(isTa ? 'textarea' : 'input');
-        el.className = isTa ? 'cst-ta' : 'cst-inp';
-        el.value = cfg[key];
-        el.oninput = () => { cfg[key] = el.value; renderStage(); };
-        l.appendChild(el);
-        right.appendChild(l);
-      });
-
-      addSec(right, '5. Send / Export');
-      const act = document.createElement('div'); act.style.cssText = 'display:flex;flex-direction:column;gap:6px';
-      const hasDrop = Boolean(root.CraftHostBar && typeof root.CraftHostBar.openBlob === 'function');
-      const hasPress = typeof options.onInsert === 'function';
-
-      if (hasDrop) {
-        const bPng = document.createElement('button'); bPng.type = 'button'; bPng.className = 'cst-btn pri';
-        bPng.textContent = '⬇ Drop into DesignCraft (300 DPI PNG)';
-        bPng.onclick = async () => {
-          const svg = renderTemplateSvg(cfg, curSide);
-          const blob = await svgToPngBlob(svg, 2.5);
-          await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, blob);
-          ov.remove();
-        };
-        const bSvg = document.createElement('button'); bSvg.type = 'button'; bSvg.className = 'cst-btn gold';
-        bSvg.textContent = '✦ Drop Vector SVG into DesignCraft';
-        bSvg.onclick = async () => {
-          const svg = renderTemplateSvg(cfg, curSide);
-          await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([svg], { type: 'image/svg+xml' }));
-          ov.remove();
-        };
-        act.append(bPng, bSvg);
+    function renderLeft() {
+      lpane.innerHTML = '';
+      if (leftTab === 'formats') {
+        const g = document.createElement('div'); g.className = 'cst-thumb-grid';
+        FORMATS.forEach((f) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'cst-thumb' + (cfg.format === f.id ? ' on' : '');
+          b.title = `${f.name} (${f.dims})`;
+          const pv = document.createElement('div'); pv.className = 'pv';
+          pv.innerHTML = renderTemplateSvg(Object.assign({}, cfg, { format: f.id, elementMode: 'full', showGuides: false }), 'front');
+          const lbl = document.createElement('span'); lbl.textContent = `${f.icon} ${f.name}`;
+          b.append(pv, lbl);
+          b.onclick = () => { cfg.format = f.id; curSide = 'front'; foldActive = false; renderAll(); };
+          g.appendChild(b);
+        });
+        lpane.appendChild(g);
+      } else if (leftTab === 'borders') {
+        const g = document.createElement('div'); g.className = 'cst-thumb-grid';
+        BORDERS.forEach((bd) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'cst-thumb' + (cfg.border === bd.id ? ' on' : '');
+          const pv = document.createElement('div'); pv.className = 'pv';
+          pv.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 120"><rect width="180" height="120" fill="${cfg.bg}"/>${renderBorderRect(0, 0, 180, 120, bd.id, cfg.accent, cfg.accent2, 10, 1.5, cfg.spiro)}</svg>`;
+          const lbl = document.createElement('span'); lbl.textContent = bd.name;
+          b.append(pv, lbl);
+          b.onclick = () => { cfg.border = bd.id; renderAll(); };
+          g.appendChild(b);
+        });
+        lpane.appendChild(g);
+      } else if (leftTab === 'packs') {
+        PACKS.forEach((p) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'cst-pack-card' + (cfg.pack === p.id ? ' on' : '');
+          b.innerHTML = `<span class="cst-swatches"><i style="background:${p.bg}"></i><i style="background:${p.accent}"></i><i style="background:${p.accent2}"></i></span><span>${esc(p.name)}</span>`;
+          b.onclick = () => applyPack(p.id);
+          lpane.appendChild(b);
+        });
+      } else if (leftTab === 'stamps') {
+        STAMPS.forEach((sm) => {
+          const b = document.createElement('button'); b.type = 'button';
+          const on = Boolean(cfg.stamps[sm.id]);
+          b.className = 'cst-pack-card' + (on ? ' on' : '');
+          b.innerHTML = `<span style="font-size:16px">${sm.icon}</span><span style="flex:1"><div>${esc(sm.name)}</div><div style="font-size:10px;color:#94a3b8;font-weight:400">${esc(sm.desc)}</div></span><span>${on ? '✓' : '+'}</span>`;
+          b.onclick = () => { cfg.stamps[sm.id] = !cfg.stamps[sm.id]; renderLeft(); renderStage(); };
+          lpane.appendChild(b);
+        });
       }
-      if (hasPress) {
-        const bIns = document.createElement('button'); bIns.type = 'button'; bIns.className = 'cst-btn pri';
-        bIns.textContent = '✦ Put onto PressCraft Page';
-        bIns.onclick = async () => {
-          const svg = renderTemplateSvg(cfg, curSide);
-          await options.onInsert({ svg, cfg: Object.assign({}, cfg), side: curSide, pngBlob: await svgToPngBlob(svg, 2) });
-          ov.remove();
+    }
+
+    function renderRight() {
+      rpane.innerHTML = '';
+      if (rightTab === 'copy') {
+        [
+          ['Kicker / Top Line', 'kicker', false],
+          ['Headline / Name', 'title', false],
+          ['Subtitle / Deck', 'subtitle', false],
+          ['Body / Message', 'body', true],
+          ['Date / Venue / Contact', 'meta', false],
+          ['Footer / RSVP / URL', 'footer', false],
+        ].forEach(([lbl, key, isTa]) => {
+          const l = document.createElement('label'); l.className = 'cst-lbl'; l.textContent = lbl;
+          const el = document.createElement(isTa ? 'textarea' : 'input');
+          el.className = isTa ? 'cst-ta' : 'cst-inp'; el.value = cfg[key];
+          el.oninput = () => { cfg[key] = el.value; renderStage(); };
+          l.appendChild(el); rpane.appendChild(l);
+        });
+      } else if (rightTab === 'style') {
+        const fLbl = document.createElement('label'); fLbl.className = 'cst-lbl'; fLbl.textContent = 'Typography Pairing';
+        const fSel = document.createElement('select'); fSel.className = 'cst-sel';
+        FONTS.forEach((fn) => { const o = document.createElement('option'); o.value = fn.css; o.textContent = fn.name; if (cfg.font === fn.css) o.selected = true; fSel.appendChild(o); });
+        fSel.onchange = () => { cfg.font = fSel.value; renderStage(); };
+        fLbl.appendChild(fSel); rpane.appendChild(fLbl);
+
+        const cRow = document.createElement('div'); cRow.className = 'cst-row';
+        [['Paper', 'bg'], ['Accent', 'accent'], ['Accent 2', 'accent2'], ['Ink', 'ink']].forEach(([lbl, k]) => {
+          const w = document.createElement('label'); w.className = 'cst-lbl'; w.style.flex = '1'; w.innerHTML = `<span>${lbl}</span>`;
+          const inp = document.createElement('input'); inp.type = 'color'; inp.value = cfg[k];
+          inp.style.cssText = 'width:100%;height:28px;border:1px solid #263248;border-radius:6px;background:none;cursor:pointer';
+          inp.oninput = () => { cfg[k] = inp.value; renderStage(); };
+          w.appendChild(inp); cRow.appendChild(w);
+        });
+        rpane.appendChild(cRow);
+
+        const mkSlider = (lbl, min, max, step, val, onChg) => {
+          const wrap = document.createElement('div'); wrap.className = 'cst-lbl';
+          const row = document.createElement('div'); row.className = 'cst-srow';
+          const vEl = document.createElement('span'); vEl.className = 'v'; vEl.textContent = String(val);
+          const inp = document.createElement('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = step; inp.value = val;
+          inp.oninput = () => { vEl.textContent = inp.value; onChg(Number(inp.value)); };
+          row.append(inp, vEl); wrap.append(lbl, row); return wrap;
         };
-        act.appendChild(bIns);
+        rpane.append(
+          mkSlider('Border Inset (px)', 6, 40, 1, cfg.borderInset, (v) => { cfg.borderInset = v; renderStage(); }),
+          mkSlider('Line Weight', 0.8, 3.6, 0.2, cfg.borderWeight, (v) => { cfg.borderWeight = v; renderStage(); }),
+        );
+
+        const mkChk = (lbl, key) => {
+          const l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:6px;font-size:12px;cursor:pointer;color:#cbd5e1';
+          const c = document.createElement('input'); c.type = 'checkbox'; c.checked = Boolean(cfg[key]);
+          c.onchange = () => { cfg[key] = c.checked; renderStage(); };
+          l.append(c, lbl); return l;
+        };
+        rpane.append(mkChk('Per-panel brochure borders', 'panelBorders'), mkChk('Show print bleed & fold guides', 'showGuides'));
+      } else if (rightTab === 'math') {
+        const note = document.createElement('div');
+        note.style.cssText = 'font-size:11.5px;color:#94a3b8;background:#0b1120;border:1px solid #1f2937;border-radius:7px;padding:8px';
+        note.innerHTML = '<b>Parametric Spirograph Engine</b><br>Controls corner rosettes, dividers &amp; watermarks using hypotrochoid math.';
+        rpane.appendChild(note);
+
+        const mkSp = (lbl, key, min, max) => {
+          const wrap = document.createElement('div'); wrap.className = 'cst-lbl';
+          const row = document.createElement('div'); row.className = 'cst-srow';
+          const vEl = document.createElement('span'); vEl.className = 'v'; vEl.textContent = String(cfg.spiro[key]);
+          const inp = document.createElement('input'); inp.type = 'range'; inp.min = min; inp.max = max; inp.step = 1; inp.value = cfg.spiro[key];
+          inp.oninput = () => { cfg.spiro[key] = Number(inp.value); vEl.textContent = inp.value; cfg.border = 'spirograph'; renderStage(); };
+          row.append(inp, vEl); wrap.append(lbl, row); return wrap;
+        };
+        rpane.append(
+          mkSp('Outer Gear (R)', 'R', 16, 48),
+          mkSp('Inner Gear (r)', 'r', 4, 24),
+          mkSp('Pen Arm Offset (d)', 'd', 4, 34),
+        );
+        const btnRow = document.createElement('div'); btnRow.className = 'cst-row';
+        const bUse = document.createElement('button'); bUse.type = 'button'; bUse.className = 'cst-btn pri'; bUse.style.flex = '1';
+        bUse.textContent = '✳️ Apply Spirograph + Watermark';
+        bUse.onclick = () => { cfg.border = 'spirograph'; cfg.stamps.watermark = true; renderAll(); };
+        const bRnd = document.createElement('button'); bRnd.type = 'button'; bRnd.className = 'cst-btn';
+        bRnd.textContent = '🎲'; bRnd.title = 'Random Spirograph Ratio';
+        bRnd.onclick = () => { cfg.spiro = { R: 20 + Math.floor(Math.random() * 24), r: 5 + Math.floor(Math.random() * 14), d: 8 + Math.floor(Math.random() * 20) }; cfg.border = 'spirograph'; renderRight(); renderStage(); };
+        btnRow.append(bUse, bRnd); rpane.appendChild(btnRow);
+      } else if (rightTab === 'export') {
+        const fmt = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
+        const mkAct = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cst-btn ' + (cls || ''); b.style.justifyContent = 'center'; b.textContent = txt; b.onclick = fn; return b; };
+        if (hasDrop) {
+          rpane.append(
+            mkAct('⬇ Drop 300 DPI PNG into DesignCraft', 'pri', async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5)); ov.remove(); }),
+            mkAct('✦ Drop Vector SVG into DesignCraft', 'gold', async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' })); ov.remove(); }),
+          );
+        }
+        if (hasPress) {
+          rpane.append(mkAct('✦ Put onto PressCraft Page', 'pri', async () => { const svg = renderTemplateSvg(cfg, curSide); await options.onInsert({ svg, cfg: Object.assign({}, cfg), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5) }); ov.remove(); }));
+        }
+        rpane.append(
+          mkAct(`🖨 Open ${fmt.printUp}-Up Print Sheet / PDF`, '', () => openPrintSheet(cfg, curSide)),
+          mkAct('⬇ Download Vector SVG', '', () => downloadBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' }))),
+          mkAct('⬇ Download 300 DPI PNG', '', async () => downloadBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5))),
+        );
       }
-      const dlRow = document.createElement('div'); dlRow.className = 'cst-row';
-      const bDlSvg = document.createElement('button'); bDlSvg.type = 'button'; bDlSvg.className = 'cst-btn'; bDlSvg.style.flex = '1';
-      bDlSvg.textContent = '⬇ Save SVG';
-      bDlSvg.onclick = () => downloadBlob(`${cfg.format}-${cfg.border}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' }));
-      const bDlPng = document.createElement('button'); bDlPng.type = 'button'; bDlPng.className = 'cst-btn'; bDlPng.style.flex = '1';
-      bDlPng.textContent = '⬇ Save 300 DPI PNG';
-      bDlPng.onclick = async () => downloadBlob(`${cfg.format}-${cfg.border}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5));
-      dlRow.append(bDlSvg, bDlPng);
-      act.appendChild(dlRow);
-      right.appendChild(act);
     }
 
     function renderStage() {
       const fmt = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
-      stage.className = 'cst-stage' + (cfg.deskMat === 'oak' ? ' oak' : cfg.deskMat === 'linen' ? ' linen' : '');
+      stage.className = 'cst-stage' + (cfg.deskMat === 'oak' ? ' oak' : cfg.deskMat === 'linen' ? ' linen' : cfg.deskMat === 'dark' ? ' dark' : '');
       stage.innerHTML = '';
 
+      // Sub-bar above canvas (Side switcher, 3D Fold, Surface, Zoom)
+      subbar.innerHTML = '';
+      if (fmt.panels >= 2 && fmt.id !== 'stationery' && fmt.id !== 'brochure' && cfg.elementMode === 'full') {
+        const seg = document.createElement('div'); seg.className = 'cst-seg';
+        [['front', fmt.fold === 'card' ? 'Cover' : 'Front'], ['back', fmt.fold === 'card' ? 'Inside' : 'Back']].forEach(([s, lbl]) => {
+          const b = document.createElement('button'); b.type = 'button'; b.textContent = lbl; if (curSide === s) b.className = 'on';
+          b.onclick = () => { curSide = s; renderStage(); };
+          seg.appendChild(b);
+        });
+        subbar.appendChild(seg);
+      }
+      if (fmt.fold === 'trifold' || fmt.fold === 'card') {
+        const fB = document.createElement('button'); fB.type = 'button'; fB.className = 'cst-btn' + (foldActive ? ' on' : '');
+        fB.textContent = foldActive ? '📐 Flat' : '🧊 3D Fold';
+        fB.onclick = () => { foldActive = !foldActive; renderStage(); };
+        subbar.appendChild(fB);
+      }
+      const matSeg = document.createElement('div'); matSeg.className = 'cst-seg';
+      [['grid', 'Grid'], ['dark', 'Studio'], ['oak', 'Oak'], ['linen', 'Linen']].forEach(([m, lbl]) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = lbl; if (cfg.deskMat === m) b.className = 'on';
+        b.onclick = () => { cfg.deskMat = m; renderStage(); };
+        matSeg.appendChild(b);
+      });
+      subbar.appendChild(matSeg);
+
+      const sp = document.createElement('div'); sp.className = 'cst-sp'; subbar.appendChild(sp);
+      const zOut = document.createElement('button'); zOut.type = 'button'; zOut.className = 'cst-btn'; zOut.textContent = '−'; zOut.onclick = () => { zoom = Math.max(50, zoom - 15); renderStage(); };
+      const zLbl = document.createElement('span'); zLbl.style.cssText = 'min-width:40px;text-align:center;font-size:11.5px;color:#cbd5e1'; zLbl.textContent = zoom + '%';
+      const zIn = document.createElement('button'); zIn.type = 'button'; zIn.className = 'cst-btn'; zIn.textContent = '+'; zIn.onclick = () => { zoom = Math.min(180, zoom + 15); renderStage(); };
+      const zFit = document.createElement('button'); zFit.type = 'button'; zFit.className = 'cst-btn'; zFit.textContent = 'Fit'; zFit.onclick = () => { zoom = 100; renderStage(); };
+      subbar.append(zOut, zLbl, zIn, zFit);
+
+      // Render Canvas Content
       if (fmt.id === 'stationery' && cfg.elementMode === 'full') {
-        // Coordinated Stationery Desk Suite Visualizer (Letterhead + #10 Envelope + Business Card + Postcard)
         const desk = document.createElement('div'); desk.className = 'cst-desk';
-        const mkPiece = (svgStr, label) => {
-          const wrap = document.createElement('div'); wrap.className = 'cst-desk-item'; wrap.title = label;
-          wrap.innerHTML = svgStr;
-          return wrap;
-        };
+        desk.style.transform = `scale(${(zoom / 100).toFixed(2)})`;
+        const mkPiece = (svgStr, label) => { const w = document.createElement('div'); w.className = 'cst-desk-item'; w.title = label; w.innerHTML = svgStr; return w; };
         const rightStack = document.createElement('div'); rightStack.style.cssText = 'display:flex;flex-direction:column;gap:14px';
         rightStack.append(
           mkPiece(renderEnvelopeSvg(cfg), '#10 Envelope'),
@@ -731,73 +889,63 @@
       } else {
         const card = document.createElement('div');
         card.className = 'cst-card3d' + (curSide === 'back' && fmt.fold === 'flip' ? ' flipped' : '') + (foldActive ? ' folded' : '');
+        card.style.transform = `${curSide === 'back' && fmt.fold === 'flip' ? 'rotateY(180deg) scaleX(-1) ' : ''}${foldActive ? 'perspective(950px) rotateY(-24deg) skewY(2deg) ' : ''}scale(${(zoom / 100).toFixed(2)})`;
         card.innerHTML = renderTemplateSvg(cfg, curSide);
         stage.appendChild(card);
       }
 
-      // Bottom visualizer control bar
-      const bar = document.createElement('div'); bar.className = 'cst-bar';
-      const info = document.createElement('span'); info.style.cssText = 'font-size:12px;color:#cbd5e1';
-      info.textContent = `${fmt.icon} ${fmt.name} (${fmt.dims})`;
-      bar.appendChild(info);
-
-      if (fmt.panels >= 2 && fmt.id !== 'stationery' && fmt.id !== 'brochure' && cfg.elementMode === 'full') {
-        const flipB = document.createElement('button'); flipB.type = 'button'; flipB.className = 'cst-btn';
-        flipB.textContent = fmt.fold === 'flip'
-          ? (curSide === 'front' ? '🔄 Flip to Back' : '🔄 Flip to Front')
-          : (curSide === 'front' ? '📖 Open Inside' : '📕 Close Cover');
-        flipB.onclick = () => { curSide = curSide === 'front' ? 'back' : 'front'; renderStage(); };
-        bar.appendChild(flipB);
-      }
-      if (fmt.fold === 'trifold' || fmt.fold === 'card') {
-        const fB = document.createElement('button'); fB.type = 'button'; fB.className = 'cst-btn';
-        fB.textContent = foldActive ? '📐 Flat View' : '🧊 3D Fold Preview';
-        fB.onclick = () => { foldActive = !foldActive; renderStage(); };
-        bar.appendChild(fB);
-      }
-      const matB = document.createElement('button'); matB.type = 'button'; matB.className = 'cst-btn';
-      matB.textContent = cfg.deskMat === 'slate' ? '🪵 Oak Desk' : cfg.deskMat === 'oak' ? '🧵 Linen Mat' : '🌑 Dark Studio';
-      matB.onclick = () => { cfg.deskMat = cfg.deskMat === 'slate' ? 'oak' : cfg.deskMat === 'oak' ? 'linen' : 'slate'; renderStage(); };
-      bar.appendChild(matB);
-
-      stage.appendChild(bar);
+      // Status Footer
+      const bObj = BORDERS.find((x) => x.id === cfg.border);
+      foot.innerHTML = `<strong>${fmt.icon} ${esc(fmt.name)}</strong><span>${esc(fmt.dims)} · ${fmt.printUp}-up print</span><span>Border: <strong>${esc(bObj ? bObj.name : cfg.border)}</strong></span><span style="margin-left:auto">300 DPI Vector Ready · Offline</span>`;
     }
 
+    function renderAll() { renderLeft(); renderRight(); renderStage(); }
+
+    // Wire top ribbon controls
     $('cst-close').onclick = () => ov.remove();
     ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+    $('cst-tog-l').onclick = () => { showLeft = !showLeft; $('cst-rail').classList.toggle('hide', !showLeft); $('cst-tog-l').classList.toggle('on', showLeft); };
+    $('cst-tog-r').onclick = () => { showRight = !showRight; $('cst-insp').classList.toggle('hide', !showRight); $('cst-tog-r').classList.toggle('on', showRight); };
+    $('cst-print-top').onclick = () => openPrintSheet(cfg, curSide);
     $('cst-open-blab').onclick = () => {
       ov.remove();
-      if (root.CraftInserts && typeof root.CraftInserts.designer === 'function') {
-        root.CraftInserts.designer();
-      } else if (typeof options.onOpenBorderLab === 'function') {
-        options.onOpenBorderLab();
-      } else {
-        window.open('../shiftcraft/src/border/border_lab.html', '_blank');
-      }
+      if (root.CraftInserts && typeof root.CraftInserts.designer === 'function') root.CraftInserts.designer();
+      else window.open('../shiftcraft/src/border/border_lab.html', '_blank');
     };
+    if ($('cst-drop-png')) $('cst-drop-png').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5)); ov.remove(); };
+    if ($('cst-drop-svg')) $('cst-drop-svg').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' })); ov.remove(); };
+    if ($('cst-put-press')) $('cst-put-press').onclick = async () => { const svg = renderTemplateSvg(cfg, curSide); await options.onInsert({ svg, cfg: Object.assign({}, cfg), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5) }); ov.remove(); };
 
-    renderControls();
-    renderStage();
+    $('cst-mode-seg').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => {
+        cfg.elementMode = b.dataset.m;
+        $('cst-mode-seg').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b));
+        renderStage();
+      };
+    });
+    $('cst-ltabs').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => { leftTab = b.dataset.t; $('cst-ltabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); renderLeft(); };
+    });
+    $('cst-rtabs').querySelectorAll('button').forEach((b) => {
+      b.onclick = () => { rightTab = b.dataset.t; $('cst-rtabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x === b)); renderRight(); };
+    });
+
+    renderAll();
     return { close: () => ov.remove() };
   }
 
-  /* Auto-attach "🎨 Templates & Borders" button to CraftHostBar in DesignCraft (drop mode) */
   function attachToHostBar() {
     if (typeof document === 'undefined') return false;
     const bar = document.getElementById('chbar');
     if (!bar || document.getElementById('chb-stationery')) return !!document.getElementById('chb-stationery');
     const appScript = document.querySelector('script[data-app]');
-    const app = appScript ? appScript.dataset.app : '';
-    if (app !== 'designcraft') return false;
+    if (!appScript || appScript.dataset.app !== 'designcraft') return false;
     const btn = document.createElement('button');
-    btn.type = 'button';
-    btn.id = 'chb-stationery';
-    btn.textContent = '🎨 Templates & Stationery';
-    btn.title = 'Open Craft Stationery, Templates, Expanded Borders & 3D Fold Visualizer';
+    btn.type = 'button'; btn.id = 'chb-stationery'; btn.textContent = '🎨 Templates & Stationery';
+    btn.title = 'Open Craft Stationery, Templates, Spirograph Borders & 3D Fold Visualizer';
     btn.onclick = () => open({ target: 'designcraft' });
     const msg = document.getElementById('chb-msg');
-    if (msg && msg.parentNode === bar) bar.insertBefore(btn, msg);
-    else bar.appendChild(btn);
+    if (msg && msg.parentNode === bar) bar.insertBefore(btn, msg); else bar.appendChild(btn);
     return true;
   }
   if (typeof document !== 'undefined') {
@@ -805,7 +953,7 @@
     const iv = setInterval(() => { if (attachToHostBar() || ++tries > 40) clearInterval(iv); }, 250);
   }
 
-  const api = { v: 1, open, FORMATS, BORDERS, PACKS, renderTemplateSvg, renderBorderRect, spiroPath, svgToPngBlob };
+  const api = { v: 2, open, FORMATS, BORDERS, PACKS, FONTS, STAMPS, renderTemplateSvg, renderBorderRect, spiroPath, svgToPngBlob };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.CraftStationeryStudio = api;
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null);
