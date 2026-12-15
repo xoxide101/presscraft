@@ -24,6 +24,7 @@
     cols: '<svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1"/><line x1="6" y1="2.5" x2="6" y2="13.5"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg>',
     layers: '<svg viewBox="0 0 16 16"><polygon points="8,2 14,5.5 8,9 2,5.5"/><polyline points="2,8.5 8,12 14,8.5"/><polyline points="2,11.5 8,15 14,11.5"/></svg>',
     tree: '<svg viewBox="0 0 16 16"><rect x="2" y="2" width="4" height="3" rx="0.6"/><rect x="8.5" y="6.5" width="5.5" height="3" rx="0.6"/><rect x="8.5" y="11" width="5.5" height="3" rx="0.6"/><path d="M4 5v7.5h4.5M4 8h4.5"/></svg>',
+    pinStatic: '<svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/><circle cx="8" cy="8" r="1.8"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>',
   };
 
   function openStudio(formatId, extraOpts) {
@@ -204,20 +205,45 @@
     };
     const addHr = () => strip.appendChild(document.createElement('hr'));
 
-    // Floating Left & Right Panel Headers + Minimized Border Edge Tabs
+    // Floating Left & Right Panel Headers + Minimized Border Edge Tabs + Dynamic vs Static Canvas Centering
     const leftSide = document.querySelector('.side.left') || document.getElementById('left');
     const rightSide = document.querySelector('.side.right') || document.getElementById('props');
-    let btnLeftTool = null, btnRightTool = null;
+    let btnLeftTool = null, btnRightTool = null, btnStaticTool = null;
+    let isStaticCanvas = false;
+    try { isStaticCanvas = localStorage.getItem('presscraft-static-center') === '1'; } catch {}
+
+    const triggerRefit = () => {
+      setTimeout(() => {
+        window.dispatchEvent(new Event('resize'));
+        const fitBtn = document.querySelector('.zb-fit');
+        if (fitBtn && !isStaticCanvas) fitBtn.click();
+      }, 175);
+    };
+
+    const setStaticCanvas = (on) => {
+      isStaticCanvas = !!on;
+      work.classList.toggle('pc-static-canvas', isStaticCanvas);
+      if (btnStaticTool) {
+        btnStaticTool.classList.toggle('on', isStaticCanvas);
+        btnStaticTool.title = isStaticCanvas
+          ? 'Canvas Position: STATIC (locked in place — click for Auto-Center to View Space)'
+          : 'Canvas Position: AUTO-CENTER (shifts to optimize view space — click to Keep Static)';
+      }
+      try { localStorage.setItem('presscraft-static-center', isStaticCanvas ? '1' : '0'); } catch {}
+      triggerRefit();
+    };
 
     const setLeftOpen = (open) => {
       work.classList.toggle('pc-hide-left', !open);
       if (btnLeftTool) btnLeftTool.classList.toggle('on', open);
       try { localStorage.setItem('presscraft-float-left', open ? '1' : '0'); } catch {}
+      if (!isStaticCanvas) triggerRefit();
     };
     const setRightOpen = (open) => {
       work.classList.toggle('pc-hide-right', !open);
       if (btnRightTool) btnRightTool.classList.toggle('on', open);
       try { localStorage.setItem('presscraft-float-right', open ? '1' : '0'); } catch {}
+      if (!isStaticCanvas) triggerRefit();
     };
 
     if (leftSide && !leftSide.querySelector('.pc-flt-hd')) {
@@ -254,6 +280,8 @@
 
     btnLeftTool = addTool(ICO.leftPane, 'Toggle Left Pages & Assets Pane', () => setLeftOpen(work.classList.contains('pc-hide-left')), 'on');
     btnRightTool = addTool(ICO.rightPane, 'Toggle Right Properties Inspector', () => setRightOpen(work.classList.contains('pc-hide-right')), 'on');
+    btnStaticTool = addTool(ICO.pinStatic, 'Canvas Position: AUTO-CENTER (click to Keep Static)', () => setStaticCanvas(!isStaticCanvas));
+    btnStaticTool.id = 'pc-btn-static-center';
 
     // Restore saved state (default minimized on narrow split-screen <= 980px so canvas is unobstructed)
     let initL = window.innerWidth > 980, initR = window.innerWidth > 980;
@@ -265,8 +293,12 @@
         if (sr !== null) initR = sr === '1';
       }
     } catch {}
-    setLeftOpen(initL);
-    setRightOpen(initR);
+    work.classList.toggle('pc-static-canvas', isStaticCanvas);
+    if (btnStaticTool) btnStaticTool.classList.toggle('on', isStaticCanvas);
+    work.classList.toggle('pc-hide-left', !initL);
+    if (btnLeftTool) btnLeftTool.classList.toggle('on', initL);
+    work.classList.toggle('pc-hide-right', !initR);
+    if (btnRightTool) btnRightTool.classList.toggle('on', initR);
 
     addHr();
     addTool(ICO.pages, 'Pages & Spreads', () => { setLeftOpen(true); document.querySelector('.tab[data-tab="pages"]')?.click(); });

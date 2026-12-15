@@ -9,6 +9,10 @@
 
   // ------------------------------------------------------------------ canvas
   fabric.Object.prototype.set({ transparentCorners: false, cornerColor: '#ffffff', cornerStrokeColor: '#c2185b', borderColor: '#c2185b', cornerStyle: 'circle', cornerSize: 10, padding: 0, borderScaleFactor: 1.5 });
+  // Sharp text at any zoom and DPI: Fabric keeps a cached bitmap of each text/group, capped in size (~2 MP, 4096 px a side),
+  // so a 600 DPI page zoomed in showed that small bitmap blown up. Text and groups (story columns, titles) are drawn as
+  // vectors every time instead; pictures keep their cache (they are bitmaps anyway).
+  [fabric.Text, fabric.IText, fabric.Textbox, fabric.Group].forEach((k) => { if (k && k.prototype) k.prototype.objectCaching = false; });
   const canvas = (PC.canvas = new fabric.Canvas('c', { preserveObjectStacking: true, backgroundColor: '#ffffff', selectionColor: 'rgba(194,24,91,.08)', selectionBorderColor: '#c2185b' }));
   const frame = $('frame'), desk = $('desk');
   const container = canvas.wrapperEl;
@@ -1172,6 +1176,7 @@
           { t: 'row', items: [{ t: 'num', label: 'Size (pt)', value: st.size, step: 0.5, min: 5, on: (v) => reStory({ size: Math.max(5, v || 10) }) }, { t: 'num', label: 'Leading', value: st.lead, step: 0.05, min: 0.9, on: (v) => reStory({ lead: Math.max(0.9, v || 1.3) }) }] },
           { t: 'seg', buttons: [['left', 'Left'], ['justify', 'Justify'], ['center', 'Centre']].map(([v, n]) => ({ label: n, pressed: st.align === v, on: () => { reStory({ align: v }); showProps(); } })) },
           { t: 'check', label: 'Auto-hyphenate narrow columns', value: st.hyphenate !== false, on: (v) => reStory({ hyphenate: v }) },
+          { t: 'seg', label: 'Editorial Drop Cap', buttons: [[0, 'Off'], [2, '2 Lines'], [3, '3 Lines'], [4, '4 Lines']].map(([v, n]) => ({ label: n, pressed: (st.dropCapLines || 0) === v, on: () => { reStory({ dropCapLines: v }); showProps(); } })) },
           { t: 'row', items: [{ t: 'num', label: 'First-line indent (mm)', value: st.indent, step: 0.5, min: 0, on: (v) => reStory({ indent: Math.max(0, v || 0) }) }, { t: 'num', label: 'Paragraph gap (mm)', value: st.gap, step: 0.5, min: 0, on: (v) => reStory({ gap: Math.max(0, v || 0) }) }] },
           { t: 'color', label: 'Colour', value: st.color, on: (v, live) => { if (!live) reStory({ color: v }); } },
         ] },

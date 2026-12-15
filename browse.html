@@ -97,6 +97,10 @@
   const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   let curCat = 'all';
   let query = '';
+  let sharedTemplates = [];
+  fetch('templates/community-gallery.json').then((r) => (r.ok ? r.json() : [])).then((arr) => {
+    if (Array.isArray(arr) && arr.length) { sharedTemplates = arr; renderGrid(); }
+  }).catch(() => {});
 
   // Render 10-Color Semantic Legend
   const leg = document.getElementById('legend');
@@ -107,6 +111,12 @@
   function buildCatalog() {
     const saved = CS.loadCustomTemplates().map((t) => ({
       id: t.id, name: t.name, cat: t.cfg.format || 'custom', isCustom: true,
+      fmtName: (CS.FORMATS.find((f) => f.id === t.cfg.format) || CS.FORMATS[0]).name,
+      dims: (CS.FORMATS.find((f) => f.id === t.cfg.format) || CS.FORMATS[0]).dims,
+      cfg: t.cfg,
+    }));
+    const shared = sharedTemplates.map((t) => ({
+      id: t.id, name: t.name, cat: t.cfg.format || 'custom', isCustom: false, isShared: true,
       fmtName: (CS.FORMATS.find((f) => f.id === t.cfg.format) || CS.FORMATS[0]).name,
       dims: (CS.FORMATS.find((f) => f.id === t.cfg.format) || CS.FORMATS[0]).dims,
       cfg: t.cfg,
@@ -123,7 +133,7 @@
       CS.ensureTheme(cfg);
       return { id: p.id, name: p.name, cat: fmt.id, isCustom: false, fmtName: fmt.name, dims: fmt.dims, cfg };
     });
-    return [...saved, ...examples];
+    return [...saved, ...shared, ...examples];
   }
 
   function renderCats() {

@@ -1,0 +1,66 @@
+[
+  {
+    "id": "comm_teal_invite",
+    "name": "Northstar Studio Open House",
+    "author": "PressCraft Community",
+    "updatedAt": "2026-12-15T12:00:00.000Z",
+    "cfg": {
+      "format": "invitation",
+      "pack": "custom",
+      "border": "artdeco",
+      "font": "Georgia, \"Times New Roman\", serif",
+      "kicker": "SHARED COMMUNITY TEMPLATE · OPEN STUDIO",
+      "title": "Print & Press Night",
+      "subtitle": "Live CMYK demos, custom borders & refreshments",
+      "body": "Join local designers, teachers, and students for an evening of letterpress broadsides, 3D proof walkthroughs, and collaborative layout sessions.",
+      "meta": "Friday, January 16 · 6:00 PM · Northstar Press Room",
+      "footer": "Free Admission · RSVP at northstarpub.local",
+      "panelBorders": true,
+      "showGuides": false,
+      "elementMode": "full",
+      "borderInset": 16,
+      "borderWeight": 1.8,
+      "spiro": { "R": 28, "r": 10, "d": 14 },
+      "stamps": { "watermark": true, "qrbox": true },
+      "objects": [
+        { "id": "c_seal_1", "type": "seal", "label": "10-Pt Seal", "x": 420, "y": 95, "w": 88, "h": 88, "rot": 0, "opacity": 1, "fill": "#0d7377", "stroke": "#ffffff", "sw": 1.5, "text": "FREE\nENTRY", "textColor": "#ffffff", "fontSize": 11 }
+      ],
+      "theme": {
+        "paper": "#f8fafc", "surface": "#e6f4f1", "primary": "#0d7377", "secondary": "#14b8a6",
+        "highlight": "#f59e0b", "heading": "#0f172a", "body": "#1e293b", "muted": "#64748b",
+        "border": "#0d7377", "badgeInk": "#ffffff"
+      }
+    }
+  },
+  {
+    "id": "comm_bcard_gold",
+    "name": "Art Deco Studio Business Card",
+    "author": "PressCraft Community",
+    "updatedAt": "2026-12-15T12:00:00.000Z",
+    "cfg": {
+      "format": "bcard",
+      "pack": "custom",
+      "border": "artdeco",
+      "font": "\"Segoe UI\", system-ui, -apple-system, sans-serif",
+      "kicker": "PRINT & EDITORIAL DIRECTION",
+      "title": "Elena Vasquez",
+      "subtitle": "Senior Publication Designer",
+      "body": "Editorial layout, 10-ink archival proofing, and custom stationery suites.",
+      "meta": "elena@northstar.studio · (555) 014-8920",
+      "footer": "www.northstar.studio",
+      "panelBorders": true,
+      "showGuides": false,
+      "elementMode": "full",
+      "borderInset": 12,
+      "borderWeight": 1.6,
+      "spiro": { "R": 28, "r": 10, "d": 14 },
+      "stamps": { "qrbox": true },
+      "objects": [],
+      "theme": {
+        "paper": "#14171f", "surface": "#1f2430", "primary": "#d4af37", "secondary": "#94a3b8",
+        "highlight": "#f59e0b", "heading": "#fef3c7", "body": "#e2e8f0", "muted": "#94a3b8",
+        "border": "#d4af37", "badgeInk": "#14171f"
+      }
+    }
+  }
+]

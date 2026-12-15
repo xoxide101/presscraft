@@ -283,11 +283,22 @@ body { font-size: 12px !important; }
 .work.pc-hide-left .pc-edge-tab.left { display: flex; }
 .work.pc-hide-right .pc-edge-tab.right { display: flex; }
 
-/* Pasteboard with Vertical 38px Tool Strip + 26px Control Bar + 18px Live Rulers */
+/* Pasteboard with Vertical 38px Tool Strip + 26px Control Bar + 18px Live Rulers
+   Dynamic view-space centering: automatically optimizes padding for open floating panels
+   unless .pc-static-canvas is active (toggled via Left Tool Strip button). */
 .desk {
   position: relative;
-  padding: 58px 24px 24px 72px !important;
+  padding: 58px 274px 24px 286px !important;
   background: var(--desk) !important;
+  transition: padding-left 0.16s ease, padding-right 0.16s ease;
+}
+.work.pc-hide-left .desk { padding-left: 72px !important; }
+.work.pc-hide-right .desk { padding-right: 36px !important; }
+.work.pc-static-canvas .desk,
+.work.pc-static-canvas.pc-hide-left .desk,
+.work.pc-static-canvas.pc-hide-right .desk {
+  padding-left: 72px !important;
+  padding-right: 24px !important;
 }
 .sheet-frame {
   box-shadow: 0 4px 22px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.28) !important;

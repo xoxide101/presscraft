@@ -659,7 +659,12 @@
       const startY = -((lines.length - 1) * lh) / 2 + fs * 0.35;
       body += lines.map((ln, idx) => `<text x="0" y="${(startY + idx * lh).toFixed(1)}" text-anchor="middle" fill="${esc(tc)}" font-family="Segoe UI, system-ui, sans-serif" font-size="${fs}" font-weight="700">${esc(ln)}</text>`).join('');
     }
-    const selBox = isSel ? `<rect x="${-hw - 4}" y="${-hh - 4}" width="${w + 8}" height="${h + 8}" fill="none" stroke="#14b8a6" stroke-width="1.8" stroke-dasharray="5 3" rx="4"/>` : '';
+    const selBox = isSel
+      ? `<rect x="${-hw - 4}" y="${-hh - 4}" width="${w + 8}" height="${h + 8}" fill="none" stroke="#14b8a6" stroke-width="1.8" stroke-dasharray="5 3" rx="4"/>`
+        + `<line x1="0" y1="${-hh - 4}" x2="0" y2="${-hh - 22}" stroke="#14b8a6" stroke-width="1.5"/>`
+        + `<circle data-cst-rotate="${esc(o.id)}" cx="0" cy="${-hh - 25}" r="6" fill="#0d7377" stroke="#ffffff" stroke-width="1.6" style="cursor:grab"/>`
+        + `<rect data-cst-resize="${esc(o.id)}" x="${hw - 1}" y="${hh - 1}" width="11" height="11" rx="2" fill="#14b8a6" stroke="#ffffff" stroke-width="1.5" style="cursor:nwse-resize"/>`
+      : '';
     return `<g data-cst-obj="${esc(o.id)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot})" opacity="${op}" style="cursor:move">${body}${selBox}</g>`;
   }
 
@@ -1432,12 +1437,45 @@
         card.innerHTML = renderTemplateSvg(renderCfg, curSide);
         stage.appendChild(card);
 
-        // Interactive click-to-select & drag-to-move for custom objects inside SVG
+        // Interactive click-to-select, drag-to-move, corner-resize & rotate handles for custom objects
         const svgEl = card.querySelector('svg');
         if (svgEl) {
           svgEl.onpointerdown = (e) => {
             if (e.button !== 0) return;
+            const resEl = e.target.closest('[data-cst-resize]');
+            const rotEl = e.target.closest('[data-cst-rotate]');
             const g = e.target.closest('[data-cst-obj]');
+            const rect = svgEl.getBoundingClientRect();
+            const scaleX = fmt.w / Math.max(1, rect.width), scaleY = fmt.h / Math.max(1, rect.height);
+
+            if (resEl) {
+              e.stopPropagation();
+              const obj = (cfg.objects || []).find((x) => x.id === resEl.getAttribute('data-cst-resize'));
+              if (!obj) return;
+              const sx = e.clientX, sy = e.clientY, ow = obj.w, oh = obj.h;
+              const onMove = (ev) => {
+                obj.w = Math.max(20, Math.round(ow + (ev.clientX - sx) * scaleX * 2));
+                obj.h = Math.max(14, Math.round(oh + (ev.clientY - sy) * scaleY * 2));
+                renderStage();
+              };
+              const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); renderRight(); };
+              window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+              return;
+            }
+            if (rotEl) {
+              e.stopPropagation();
+              const obj = (cfg.objects || []).find((x) => x.id === rotEl.getAttribute('data-cst-rotate'));
+              if (!obj) return;
+              const cx = rect.left + (obj.x / fmt.w) * rect.width;
+              const cy = rect.top + (obj.y / fmt.h) * rect.height;
+              const onMove = (ev) => {
+                obj.rot = Math.round(Math.atan2(ev.clientY - cy, ev.clientX - cx) * 180 / Math.PI + 90);
+                renderStage();
+              };
+              const onUp = () => { window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); renderRight(); };
+              window.addEventListener('pointermove', onMove); window.addEventListener('pointerup', onUp);
+              return;
+            }
             if (!g) {
               if (selectedObjId) { selectedObjId = null; renderStage(); if (rightTab === 'object') renderRight(); }
               return;
@@ -1450,8 +1488,6 @@
             rightTab = 'object';
             $('cst-rtabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'object'));
             renderRight();
-            const rect = svgEl.getBoundingClientRect();
-            const scaleX = fmt.w / Math.max(1, rect.width), scaleY = fmt.h / Math.max(1, rect.height);
             const sx = e.clientX, sy = e.clientY, ox = obj.x, oy = obj.y;
             const onMove = (ev) => {
               obj.x = Math.round(ox + (ev.clientX - sx) * scaleX);

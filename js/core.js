@@ -876,7 +876,23 @@
     const hyphOn = st.hyphenate !== false && (st.typeset || 'newspaper') === 'newspaper';
     const workToks = toks.map((t) => ({ ...t }));
     const lines = [];
+    const dropCaps = [];
+    const dcLines = Math.max(0, Math.min(4, Number(st.dropCapLines || 0)));
     let i = start, paraStart = start === 0 || (workToks[start - 1] && workToks[start - 1].p);
+    let dcObs = null;
+    if (dcLines >= 2 && start === 0 && workToks.length && workToks[0].w && /^[A-Za-z0-9“"']/.test(workToks[0].w)) {
+      const ch = workToks[0].w[0];
+      const rest = workToks[0].w.slice(1);
+      if (rest) workToks[0] = { w: rest }; else i = 1;
+      const dcH = lh * dcLines;
+      const dcSize = dcH * 0.88;
+      const dcFont = `bold ${dcSize}px ${fam(st.font)}`;
+      const dcW = wordWidth(dcFont, ch, 0) + px(1.6);
+      dropCaps.push({ char: ch, x: box.x, y: box.y - size * 0.08, size: dcSize, color: st.dropCapColor || st.color || '#0d7377' });
+      dcObs = { x: box.x, y: box.y, w: dcW, h: dcH - lh * 0.15, mode: 'right', shape: 'square', wrapJustify: true, mt: 0, mr: 0, mb: 0, ml: 0 };
+      paraStart = false;
+    }
+    const allObs = dcObs ? [dcObs, ...obstacles] : obstacles;
     for (let c = 0; c < cols && i < workToks.length; c++) {
       const cx0 = box.x + c * (colW + gut), cx1 = cx0 + colW;
       let y = box.y;
@@ -885,7 +901,7 @@
         let pickMode = 'both';
         let rowCarved = false;
         let rowWrapJustify = false;
-        obstacles.forEach((b) => {
+        allObs.forEach((b) => {
           if (b.y - b.mt >= y + lh || b.y + b.h + b.mb <= y) return;
           if (b.x + b.w + b.mr <= cx0 || b.x - b.ml >= cx1) return;
           let ox0 = b.x - b.ml, ox1 = b.x + b.w + b.mr;
@@ -981,7 +997,7 @@
         y += lh + (paraEndedOnRow ? pgap : 0);
       }
     }
-    return { lines, next: i, font, size, kern };
+    return { lines, dropCaps, next: i, font, size, kern };
   }
   // Rebuild the frames shown on canvas `cv` (panel `pi`); frames on other pages are only measured.
   PC.flow = function (cv, pi) {
@@ -1020,6 +1036,9 @@
     const parts = [new fabric.Rect({ left: box.x, top: box.y, width: box.w, height: box.h, fill: 'rgba(0,0,0,0)', strokeWidth: 0 })];
     const base = { fontFamily: fam(st.font), fontSize: lay.size, fill: st.color || '#222222', fontWeight: st.bold ? 'bold' : 'normal', fontStyle: st.italic ? 'italic' : 'normal', lineHeight: 1, charSpacing: lay.kern || 0, objectCaching: false };
     const isTypesetter = (st.typeset || 'newspaper') === 'newspaper';
+    (lay.dropCaps || []).forEach((dc) => {
+      parts.push(new fabric.Text(dc.char, { fontFamily: fam(st.font), fontSize: dc.size, fontWeight: 'bold', fill: dc.color || st.color || '#222222', left: dc.x, top: dc.y, lineHeight: 0.95, objectCaching: false }));
+    });
     lay.lines.forEach((l) => {
       if (!l.words.length) return;
       const doJustify = (st.align === 'justify' || (l.wrapped && l.wrapJustify)) && !l.last && l.words.length > 1;
