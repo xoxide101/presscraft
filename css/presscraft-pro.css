@@ -212,6 +212,8 @@ body { font-size: 12px !important; }
   right: 8px !important;
   bottom: 8px !important;
   width: min(256px, calc(100vw - 110px)) !important;
+  overflow-y: auto !important;
+  overflow-x: hidden !important;
 }
 .work.pc-hide-left .side.left {
   transform: translateX(calc(-100% - 56px)) !important;
@@ -224,27 +226,28 @@ body { font-size: 12px !important; }
   pointer-events: none !important;
 }
 
-/* Floating Panel Header Bars (with Minimize-to-Border button) */
+/* Floating Panel Header Bars (obvious top menu with Minimize-to-Border pill button) */
 .pc-flt-hd {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
-  padding: 4px 8px;
+  padding: 5px 8px;
   background: linear-gradient(90deg, #1e293b, #13363b);
-  border-bottom: 1px solid #334155;
+  border-bottom: 1px solid #0d7377;
   color: #f8fafc;
-  font: 700 11px/1.2 var(--font-ui);
+  font: 700 11.5px/1.2 var(--font-ui);
   flex: none;
   user-select: none;
 }
 .pc-flt-min {
-  border: 1px solid rgba(255,255,255,0.24);
-  background: rgba(255,255,255,0.1);
+  border: 1px solid #14b8a6;
+  background: #0d7377;
   color: #fff;
-  border-radius: 3px;
-  padding: 1px 6px;
-  font: 700 11px/1.2 var(--font-ui);
+  border-radius: 4px;
+  padding: 2px 8px;
+  font: 700 10.5px/1.25 var(--font-ui);
   cursor: pointer;
+  white-space: nowrap;
 }
-.pc-flt-min:hover { background: #0d7377; border-color: #14b8a6; }
+.pc-flt-min:hover { background: #14b8a6; color: #0f172a; }
 
 /* Minimized Border Edge Tabs (visible only when panel is minimized to the border) */
 .pc-edge-tab {
@@ -255,18 +258,18 @@ body { font-size: 12px !important; }
   display: none;
   align-items: center;
   justify-content: center;
-  padding: 10px 5px;
+  padding: 12px 6px;
   writing-mode: vertical-rl;
   text-orientation: mixed;
-  background: linear-gradient(180deg, #1e293b, #0f172a);
-  color: #f1f5f9;
-  border: 1px solid #475569;
-  font: 700 10.5px/1 var(--font-ui);
-  letter-spacing: 0.05em;
+  background: linear-gradient(180deg, #0d7377, #13363b);
+  color: #fff;
+  border: 1px solid #14b8a6;
+  font: 700 11px/1 var(--font-ui);
+  letter-spacing: 0.06em;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
 }
-.pc-edge-tab:hover { background: #0d7377; border-color: #14b8a6; color: #fff; }
+.pc-edge-tab:hover { background: #14b8a6; color: #0f172a; }
 .pc-edge-tab.left {
   left: 38px;
   border-left: 0;

@@ -222,15 +222,15 @@
 
     if (leftSide && !leftSide.querySelector('.pc-flt-hd')) {
       const lhd = document.createElement('div'); lhd.className = 'pc-flt-hd';
-      lhd.innerHTML = '<span>Pages &amp; Assets</span><button type="button" class="pc-flt-min" title="Minimize to left border">◂</button>';
+      lhd.innerHTML = '<span>Pages &amp; Assets</span><button type="button" class="pc-flt-min" title="Minimize to left border">◂ Hide</button>';
       lhd.querySelector('button').onclick = () => setLeftOpen(false);
       leftSide.prepend(lhd);
     }
     const ensureRightHeader = () => {
       if (!rightSide || rightSide.querySelector('.pc-flt-hd')) return;
       const rhd = document.createElement('div'); rhd.className = 'pc-flt-hd';
-      rhd.style.cssText = 'position:sticky;top:0;z-index:5;margin:-10px -10px 8px -10px;padding:5px 9px';
-      rhd.innerHTML = '<span>Properties</span><button type="button" class="pc-flt-min" title="Minimize to right border">▸</button>';
+      rhd.style.cssText = 'position:sticky;top:0;z-index:10;margin:0;width:100%';
+      rhd.innerHTML = '<span>Properties</span><button type="button" class="pc-flt-min" title="Minimize to right border">Hide ▸</button>';
       rhd.querySelector('button').onclick = () => setRightOpen(false);
       rightSide.prepend(rhd);
     };
