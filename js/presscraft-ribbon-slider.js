@@ -9,8 +9,8 @@
   'use strict';
 
   const KEY = 'presscraft-ribbon-layer-v1';
-  const LAYERS = ['office', 'publisher', 'quark', 'all'];
-  const LABELS = { office: 'Office', publisher: 'Publisher', quark: 'QuarkXPress', all: 'All' };
+  const LAYERS = ['office', 'publisher', 'quark', 'designcraft', 'all'];
+  const LABELS = { office: 'Office', publisher: 'Publisher', quark: 'QuarkXPress', designcraft: 'DesignCraft', all: 'All' };
 
   let activeLayer = 'all';
   try {
@@ -18,21 +18,25 @@
     if (LAYERS.includes(sv)) activeLayer = sv;
   } catch {}
 
-  // Classify each ribbon group name into Office / Publisher / QuarkXPress layer(s)
+  // Classify each ribbon group name into Office / Publisher / QuarkXPress / DesignCraft (InDesign) layer(s)
   function classifyGroup(name) {
     const n = String(name || '').toLowerCase();
+    // Explicit DesignCraft / Adobe InDesign groups
+    if (/^(designcraft|boolean mask)/.test(n)) return ['designcraft'];
     // Explicit Office / Word groups
     if (/^(clipboard|word font|paragraph|editing|office |font$|text box|file$|view$|pages$)/.test(n)) return ['office'];
     // Explicit Publisher groups
-    if (/^(publisher|picture layouts|templates & proof|look$|title styles|curved text|for this project|special$)/.test(n)) return ['publisher'];
-    // Explicit QuarkXPress groups
+    if (/^(publisher|picture layouts|templates & proof|look$|title styles|curved text|for this project|special$)/.test(n)) {
+      if (/^(templates & proof|picture layouts)/.test(n)) return ['publisher', 'designcraft'];
+      return ['publisher'];
+    }
+    // Explicit QuarkXPress & shared pro DTP groups
     if (/^(quark|boolean|transform|guides & units|typography & content|studio$|kerning|char width|super \/ sub|weight & slant|order & lock|align & distribute|print$)/.test(n)) {
-      // Share foundational groups cleanly so no tab is ever empty on any slider stop!
-      if (/^(order & lock|align & distribute|print$|weight & slant|super \/ sub)/.test(n)) return ['office', 'publisher', 'quark'];
-      if (/^(guides & units|typography & content)/.test(n)) return ['publisher', 'quark'];
+      if (/^(order & lock|align & distribute|print$|weight & slant|super \/ sub|studio$|kerning|char width)/.test(n)) return ['office', 'publisher', 'quark', 'designcraft'];
+      if (/^(guides & units|typography & content|transform)/.test(n)) return ['publisher', 'quark', 'designcraft'];
       return ['quark'];
     }
-    return ['office', 'publisher', 'quark'];
+    return ['office', 'publisher', 'quark', 'designcraft'];
   }
 
   function applyRibbonLayer() {
@@ -100,13 +104,13 @@
     };
 
     const sl = document.createElement('input');
-    sl.id = 'pc-rib-slider'; sl.type = 'range'; sl.min = '0'; sl.max = '3'; sl.step = '1';
+    sl.id = 'pc-rib-slider'; sl.type = 'range'; sl.min = '0'; sl.max = '4'; sl.step = '1';
     sl.value = String(LAYERS.indexOf(activeLayer));
-    sl.style.cssText = 'width:64px;accent-color:#077568;cursor:pointer;margin:0 2px';
-    sl.setAttribute('aria-label', 'Ribbon command layer slider: Office, Publisher, QuarkXPress, All');
+    sl.style.cssText = 'width:68px;accent-color:#077568;cursor:pointer;margin:0 2px';
+    sl.setAttribute('aria-label', 'Ribbon command layer slider: Office, Publisher, QuarkXPress, DesignCraft, All');
     sl.oninput = () => setLayer(LAYERS[Number(sl.value)] || 'all');
 
-    wrap.append(mkPill('office'), mkPill('publisher'), mkPill('quark'), sl, mkPill('all'));
+    wrap.append(mkPill('office'), mkPill('publisher'), mkPill('quark'), mkPill('designcraft'), sl, mkPill('all'));
     tabBar.appendChild(wrap);
 
     // Re-apply whenever user clicks any ribbon tab
