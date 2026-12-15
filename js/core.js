@@ -395,10 +395,14 @@
     if (keepCentre) { neu.set({ angle: old.angle || 0 }); neu.setPositionByOrigin(old.getCenterPoint(), 'center', 'center'); }
     if (old.opacity != null && old.opacity !== 1) neu.set('opacity', old.opacity);
     if (old.shadow && !neu.shadow && neu.kind !== 'shape') neu.set('shadow', old.shadow);
+    if (old.objId) neu.objId = old.objId;
+    if (old.revMeta) neu.revMeta = old.revMeta;
+    if (old.revLog) neu.revLog = old.revLog;
     const idx = cv.getObjects().indexOf(old);
     quietly(() => { cv.remove(old); cv.insertAt(neu, Math.max(0, idx)); });
     neu.setCoords();
     if (select) cv.setActiveObject(neu);
+    if (window.PressCraftRevisions) window.PressCraftRevisions.recordObjChange(neu, 'Modified');
     cv.requestRenderAll();
     PC.changed();
     return neu;
@@ -928,6 +932,9 @@
         if (i === pi) {
           const g = buildFrame(o.art, st, box, lay);
           g.set({ left: box.x, top: box.y, opacity: o.opacity ?? 1 });
+          if (o.objId) g.objId = o.objId;
+          if (o.revMeta) g.revMeta = o.revMeta;
+          if (o.revLog) g.revLog = o.revLog;
           const idx = cv.getObjects().indexOf(o);
           const wasActive = !!cv.getActiveObject && cv.getActiveObject() === o;
           quietly(() => { cv.remove(o); cv.insertAt(g, idx); });

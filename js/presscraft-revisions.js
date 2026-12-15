@@ -1,7 +1,7 @@
 /* PressCraft Revision History & Object Modification Tracker
-   Tracks Created / Last Modified timestamps, change summaries, per-object revision logs
-   (with individual object Revert), and document-level version timeline + named checkpoints.
-   100% offline & persisted inside PressCraft documents. */
+   Tracks Created / Last Modified timestamps, visual text diffs (for Text, Titles, Shapes,
+   Tables, Curved Text & Newspaper/Magazine Stories), per-object Revert & inline Edit Text,
+   and document-level version timeline + named checkpoints. 100% offline. */
 (function () {
   'use strict';
 
@@ -39,6 +39,76 @@
     return `${o.kind || o.type || 'Object'} #${(idx || 0) + 1}`;
   }
 
+  // Universal text getter across every PressCraft text-bearing object
+  function getTextOf(o) {
+    if (!o) return null;
+    if (o.kind === 'art' && o.art && o.art.story && window.PC && window.PC.doc && window.PC.doc.stories) {
+      const st = window.PC.doc.stories[o.art.story];
+      return st ? String(st.text || '') : null;
+    }
+    if (o.kind === 'title' && o.title && typeof o.title.text === 'string') return o.title.text;
+    if (o.kind === 'shape' && o.shape && typeof o.shape.text === 'string') return o.shape.text;
+    if (o.kind === 'tb' && o.tb && typeof o.tb.text === 'string') return o.tb.text;
+    if (o.kind === 'arc' && o.arc && typeof o.arc.text === 'string') return o.arc.text;
+    if (typeof o.text === 'string') return o.text;
+    return null;
+  }
+
+  // Universal text setter (returns the live object, which may be a swapped rebuild)
+  function applyTextTo(o, newText) {
+    const PC = window.PC;
+    if (!o || !PC) return o;
+    const txt = String(newText ?? '');
+    if (o.kind === 'art' && o.art && o.art.story && PC.doc && PC.doc.stories && PC.doc.stories[o.art.story]) {
+      PC.doc.stories[o.art.story].text = txt;
+      if (PC.flow && PC.canvas) PC.flow(PC.canvas, PC.cur);
+      return (PC.canvas && PC.canvas.getObjects().find((x) => x.objId === o.objId)) || o;
+    }
+    if (o.kind === 'title' && o.title && PC.buildTitle && PC.swap) {
+      const neu = PC.buildTitle({ ...o.title, text: txt || ' ' });
+      return PC.swap(o, neu);
+    }
+    if (o.kind === 'shape' && o.shape && PC.buildShape && PC.swap) {
+      const neu = PC.buildShape({ ...o.shape, text: txt });
+      return PC.swap(o, neu);
+    }
+    if (o.kind === 'tb' && o.tb && PC.buildTable && PC.swap) {
+      const neu = PC.buildTable({ ...o.tb, text: txt });
+      return PC.swap(o, neu, { keepCentre: false });
+    }
+    if (typeof o.text === 'string') {
+      o.set('text', txt || ' ');
+      if (typeof o.initDimensions === 'function') o.initDimensions();
+      o.setCoords();
+      return o;
+    }
+    return o;
+  }
+
+  // Clean word-level visual diff between two text strings
+  function renderTextDiff(oldTxt, newTxt, maxWords = 28) {
+    const a = String(oldTxt || '').trim().split(/\s+/).filter(Boolean);
+    const b = String(newTxt || '').trim().split(/\s+/).filter(Boolean);
+    if (!a.length && !b.length) return '';
+    let pre = 0;
+    while (pre < a.length && pre < b.length && a[pre] === b[pre]) pre++;
+    let suf = 0;
+    while (suf < (a.length - pre) && suf < (b.length - pre) && a[a.length - 1 - suf] === b[b.length - 1 - suf]) suf++;
+    const rem = a.slice(pre, a.length - suf);
+    const add = b.slice(pre, b.length - suf);
+    const ctxPre = a.slice(Math.max(0, pre - 3), pre);
+    const ctxSuf = a.slice(a.length - suf, a.length - suf + 3);
+    const clip = (arr) => (arr.length > maxWords ? arr.slice(0, maxWords).join(' ') + '…' : arr.join(' '));
+    const parts = [];
+    if (pre > 3) parts.push('<span style="color:#64748b">…</span>');
+    if (ctxPre.length) parts.push(`<span style="color:#94a3b8">${esc(ctxPre.join(' '))}</span>`);
+    if (rem.length) parts.push(`<del style="background:rgba(239,68,68,0.22);color:#fca5a5;text-decoration:line-through;padding:0 3px;border-radius:3px">${esc(clip(rem))}</del>`);
+    if (add.length) parts.push(`<ins style="background:rgba(16,185,129,0.22);color:#6ee7b7;text-decoration:none;padding:0 3px;border-radius:3px">${esc(clip(add))}</ins>`);
+    if (ctxSuf.length) parts.push(`<span style="color:#94a3b8">${esc(ctxSuf.join(' '))}</span>`);
+    if (suf > 3) parts.push('<span style="color:#64748b">…</span>');
+    return parts.join(' ');
+  }
+
   function captureObjState(o) {
     const st = {
       left: r1(o.left),
@@ -55,7 +125,8 @@
       wrapJustify: o.wrapJustify !== false,
       wrapMargin: o.wrapMargin ? { ...o.wrapMargin } : null,
     };
-    if (typeof o.text === 'string') st.text = o.text;
+    const txt = getTextOf(o);
+    if (txt !== null) st.text = txt;
     if (typeof o.fill === 'string') st.fill = o.fill;
     if (typeof o.stroke === 'string') st.stroke = o.stroke;
     if (o.fontSize) st.fontSize = r1(o.fontSize);
@@ -70,10 +141,10 @@
     if (!prev) return hint || 'Created';
     const mm = (p) => (window.PC && window.PC.mmOf ? r1(window.PC.mmOf(p)) : r1(p));
     const changes = [];
+    if (prev.text !== cur.text) changes.push('Text edited');
     if (prev.left !== cur.left || prev.top !== cur.top) changes.push(`Moved (${mm(cur.left)}, ${mm(cur.top)} mm)`);
     if (prev.scaleX !== cur.scaleX || prev.scaleY !== cur.scaleY) changes.push(`Resized (${Math.round(cur.scaleX * 100)}%×${Math.round(cur.scaleY * 100)}%)`);
     if (prev.angle !== cur.angle) changes.push(`Rotated (${cur.angle}°)`);
-    if (prev.text !== cur.text) changes.push('Text edited');
     if (prev.fill !== cur.fill || prev.stroke !== cur.stroke || prev.opacity !== cur.opacity) changes.push('Style / opacity');
     if (prev.fontSize !== cur.fontSize || prev.fontFamily !== cur.fontFamily || prev.charSpacing !== cur.charSpacing) changes.push('Typography');
     if (prev.wrap !== cur.wrap || prev.wrapMode !== cur.wrapMode || prev.wrapShape !== cur.wrapShape || JSON.stringify(prev.wrapMargin) !== JSON.stringify(cur.wrapMargin)) changes.push('Text wrap');
@@ -108,14 +179,21 @@
     const t = nowIso();
     const action = diffSummary(last ? last.state : null, cur, hint);
     const nextRev = (o.revMeta.revCount || o.revLog.length) + 1;
+    const textChanged = last && last.state && typeof last.state.text === 'string' && typeof cur.text === 'string' && last.state.text !== cur.text;
     o.revMeta.updatedAt = t;
     o.revMeta.revCount = nextRev;
     o.revMeta.lastAction = action;
-    o.revLog.push({ rev: nextRev, at: t, action, state: cur });
+    o.revLog.push({
+      rev: nextRev,
+      at: t,
+      action,
+      prevText: textChanged ? last.state.text : undefined,
+      nextText: textChanged ? cur.text : undefined,
+      state: cur,
+    });
     if (o.revLog.length > MAX_OBJ_REVS) o.revLog.shift();
     updateTopPill();
-    if (window.PC && window.PC.canvas && window.PC.canvas.getActiveObject() === o && window.PC.ui && window.PC.ui.showProps) {
-      // Refresh metadata labels without disrupting active text input
+    if (window.PC && window.PC.canvas && window.PC.canvas.getActiveObject() === o) {
       const el = document.getElementById('pc-obj-rev-meta');
       if (el) el.innerHTML = objMetaHtml(o);
       const revBtn = document.querySelector('#props button[title*="previous revision"]');
@@ -124,7 +202,12 @@
   }
 
   function applyObjState(o, st) {
-    if (!o || !st) return;
+    if (!o || !st) return o;
+    let target = o;
+    const curTxt = getTextOf(o);
+    if (typeof st.text === 'string' && curTxt !== null && curTxt !== st.text) {
+      target = applyTextTo(o, st.text);
+    }
     const patch = {
       left: st.left, top: st.top,
       scaleX: st.scaleX, scaleY: st.scaleY,
@@ -137,18 +220,18 @@
       wrapJustify: st.wrapJustify !== false,
     };
     if (st.wrapMargin) patch.wrapMargin = { ...st.wrapMargin };
-    if (typeof st.text === 'string' && typeof o.text === 'string') patch.text = st.text;
-    if (typeof st.fill === 'string' && typeof o.fill === 'string') patch.fill = st.fill;
-    if (typeof st.stroke === 'string' && typeof o.stroke === 'string') patch.stroke = st.stroke;
-    if (st.fontSize && o.fontSize) patch.fontSize = st.fontSize;
-    if (st.fontFamily && o.fontFamily) patch.fontFamily = st.fontFamily;
-    if (st.fontWeight && o.fontWeight) patch.fontWeight = st.fontWeight;
-    if (st.fontStyle && o.fontStyle) patch.fontStyle = st.fontStyle;
-    if (st.charSpacing != null && o.charSpacing != null) patch.charSpacing = st.charSpacing;
-    o.set(patch);
-    delete o.__contourCache;
-    if (typeof o.initDimensions === 'function') o.initDimensions();
-    o.setCoords();
+    if (typeof st.fill === 'string' && typeof target.fill === 'string') patch.fill = st.fill;
+    if (typeof st.stroke === 'string' && typeof target.stroke === 'string') patch.stroke = st.stroke;
+    if (st.fontSize && target.fontSize) patch.fontSize = st.fontSize;
+    if (st.fontFamily && target.fontFamily) patch.fontFamily = st.fontFamily;
+    if (st.fontWeight && target.fontWeight) patch.fontWeight = st.fontWeight;
+    if (st.fontStyle && target.fontStyle) patch.fontStyle = st.fontStyle;
+    if (st.charSpacing != null && target.charSpacing != null) patch.charSpacing = st.charSpacing;
+    target.set(patch);
+    delete target.__contourCache;
+    if (typeof target.initDimensions === 'function') target.initDimensions();
+    target.setCoords();
+    return target;
   }
 
   function revertObject(o, revNumber) {
@@ -158,19 +241,29 @@
       : (o.revLog.length >= 2 ? o.revLog[o.revLog.length - 2] : o.revLog[0]);
     if (!entry) return false;
     const c = window.PC && window.PC.canvas;
+    const prevTxt = getTextOf(o);
     o.__pcRevSkip = true;
-    applyObjState(o, entry.state);
-    o.__pcRevSkip = false;
-    // Record the revert as a new revision so even reverts are undoable
+    const target = applyObjState(o, entry.state);
+    target.__pcRevSkip = false;
+    const nextTxt = getTextOf(target);
     const t = nowIso();
-    const nextRev = (o.revMeta.revCount || o.revLog.length) + 1;
-    o.revMeta.updatedAt = t;
-    o.revMeta.revCount = nextRev;
-    o.revMeta.lastAction = `Reverted to Rev #${entry.rev}`;
-    o.revLog.push({ rev: nextRev, at: t, action: o.revMeta.lastAction, state: captureObjState(o) });
-    if (o.revLog.length > MAX_OBJ_REVS) o.revLog.shift();
+    const nextRev = (target.revMeta.revCount || target.revLog.length) + 1;
+    target.revMeta.updatedAt = t;
+    target.revMeta.revCount = nextRev;
+    target.revMeta.lastAction = `Reverted to Rev #${entry.rev}`;
+    const textChanged = prevTxt !== null && nextTxt !== null && prevTxt !== nextTxt;
+    target.revLog.push({
+      rev: nextRev,
+      at: t,
+      action: target.revMeta.lastAction,
+      prevText: textChanged ? prevTxt : undefined,
+      nextText: textChanged ? nextTxt : undefined,
+      state: captureObjState(target),
+    });
+    if (target.revLog.length > MAX_OBJ_REVS) target.revLog.shift();
     if (c) {
       if (window.PC.flow) window.PC.flow(c, window.PC.cur);
+      c.setActiveObject(target);
       c.requestRenderAll();
     }
     if (window.PC.changed) window.PC.changed();
@@ -194,7 +287,6 @@
     const d = ensureDocMeta();
     if (!d || !PC.canvas) return null;
     PC.saveLive();
-    // Serialize doc WITHOUT recursive revLog to keep snapshots compact
     const copy = { ...d, revLog: undefined };
     const snapStr = JSON.stringify(copy);
     const prev = d.revLog[d.revLog.length - 1];
@@ -216,7 +308,6 @@
     d.meta.lastAction = entry.label;
     d.revLog.push(entry);
     if (d.revLog.length > MAX_DOC_REVS) {
-      // Drop oldest non-checkpoint first
       const dropIdx = d.revLog.findIndex((x) => !x.checkpoint);
       d.revLog.splice(dropIdx >= 0 ? dropIdx : 0, 1);
     }
@@ -230,7 +321,6 @@
     if (!d) return false;
     const target = d.revLog.find((r) => r.rev === revNumber);
     if (!target || !target.snap) return false;
-    // Save current state as a safety checkpoint before restoring
     makeDocSnapshot(`Before restore to Rev #${revNumber}`, true);
     const keptLog = d.revLog.slice();
     const keptMeta = { ...d.meta };
@@ -254,11 +344,16 @@
     ensureObj(o);
     const m = o.revMeta;
     const cnt = (o.revLog && o.revLog.length) || 1;
+    const lastEntry = o.revLog && o.revLog[o.revLog.length - 1];
+    const diffHtml = lastEntry && typeof lastEntry.prevText === 'string' && typeof lastEntry.nextText === 'string'
+      ? `<div style="margin-top:3px;padding:4px 6px;border-radius:4px;background:#0f172a;color:#e2e8f0;font-size:10.5px;line-height:1.35;border:1px solid #334155">${renderTextDiff(lastEntry.prevText, lastEntry.nextText, 12)}</div>`
+      : '';
     return `<div id="pc-obj-rev-meta" style="display:grid;gap:2px;font-size:11px;line-height:1.35">`
       + `<div><b>Rev #${m.revCount || 1}</b> · <span style="color:var(--accent,#0d7377)">${esc(m.lastAction || 'Created')}</span></div>`
       + `<div><b>Updated:</b> ${esc(fmtDateTime(m.updatedAt))}</div>`
       + `<div><b>Created:</b> ${esc(fmtDateTime(m.createdAt))}</div>`
       + `<div style="color:var(--muted,#64748b)">${cnt} saved object revision${cnt === 1 ? '' : 's'}</div>`
+      + diffHtml
       + `</div>`;
   }
 
@@ -272,7 +367,7 @@
         { t: 'note', html: objMetaHtml(o) },
         { t: 'btns', buttons: [
           { label: '↶ Revert Previous', title: 'Revert only this object to its previous revision', disabled: !canRevert, on: () => revertObject(o) },
-          { label: '⏱ Object History…', title: 'Inspect all timestamped changes and revert to any revision', on: () => openModal('object', o.objId) },
+          { label: '⏱ Object History…', title: 'Inspect all timestamped changes, text diffs, and revert or edit', on: () => openModal('object', o.objId) },
         ] },
       ],
     };
@@ -307,21 +402,22 @@
     if (!PC || !PC.doc || !PC.canvas) return;
     ensureDocMeta();
 
-    const objs = PC.canvas.getObjects().map((o, i) => { ensureObj(o); return { o, i }; });
+    const getObjs = () => PC.canvas.getObjects().map((o, i) => { ensureObj(o); return { o, i }; });
     const act = PC.canvas.getActiveObject();
-    let curObjId = selectedObjId || (act && act.objId) || (objs[objs.length - 1] && objs[objs.length - 1].o.objId) || '';
+    let curObjId = selectedObjId || (act && act.objId) || (getObjs().slice(-1)[0] && getObjs().slice(-1)[0].o.objId) || '';
     let tab = initialTab;
+    let editingRev = null; // revision number currently open for inline text edit
 
     const ov = document.createElement('div');
     ov.id = 'pc-rev-modal';
     ov.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:rgba(15,23,42,0.68);display:flex;align-items:center;justify-content:center;padding:18px;font:12px/1.4 "Segoe UI",system-ui,sans-serif';
 
     const card = document.createElement('div');
-    card.style.cssText = 'width:min(760px,95vw);max-height:86vh;background:#18202c;color:#f1f5f9;border:1px solid #334155;border-radius:9px;box-shadow:0 22px 60px rgba(0,0,0,0.55);display:flex;flex-direction:column;overflow:hidden';
+    card.style.cssText = 'width:min(780px,95vw);max-height:86vh;background:#18202c;color:#f1f5f9;border:1px solid #334155;border-radius:9px;box-shadow:0 22px 60px rgba(0,0,0,0.55);display:flex;flex-direction:column;overflow:hidden';
 
     const hd = document.createElement('div');
     hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:linear-gradient(90deg,#0f172a,#134e4a);border-bottom:1px solid #334155';
-    hd.innerHTML = '<div><strong style="font-size:13.5px;color:#fff">Revisions &amp; Object Modification History</strong><div style="font-size:11px;color:#99f6e4">Timestamps, change logs, per-object revert &amp; document restore points</div></div>';
+    hd.innerHTML = '<div><strong style="font-size:13.5px;color:#fff">Revisions &amp; Object Modification History</strong><div style="font-size:11px;color:#99f6e4">Timestamps, visual text diffs, inline text editing, per-object revert &amp; document restore points</div></div>';
     const bClose = document.createElement('button');
     bClose.type = 'button'; bClose.textContent = '✕ Close';
     bClose.style.cssText = 'border:1px solid #475569;background:#1e293b;color:#f1f5f9;border-radius:5px;padding:5px 11px;font-weight:600;cursor:pointer';
@@ -333,10 +429,10 @@
     const mkTab = (id, lbl) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = lbl; b.dataset.rtab = id;
       b.style.cssText = 'padding:5px 12px;border-radius:5px;border:1px solid #334155;background:#1e293b;color:#cbd5e1;font-weight:600;cursor:pointer';
-      b.onclick = () => { tab = id; renderBody(); };
+      b.onclick = () => { tab = id; editingRev = null; renderBody(); };
       return b;
     };
-    const tObj = mkTab('object', 'Object Revisions (Per-Item Revert)');
+    const tObj = mkTab('object', 'Object Revisions & Text Changes');
     const tDoc = mkTab('doc', 'Document Timeline & Checkpoints');
     tabsBar.append(tObj, tDoc);
 
@@ -353,6 +449,7 @@
       body.innerHTML = '';
 
       if (tab === 'object') {
+        const objs = getObjs();
         const pickerRow = document.createElement('div');
         pickerRow.style.cssText = 'display:flex;align-items:center;gap:8px';
         pickerRow.innerHTML = '<label style="font-weight:600;color:#94a3b8">Inspect Object:</label>';
@@ -365,7 +462,7 @@
           if (o.objId === curObjId) opt.selected = true;
           sel.appendChild(opt);
         });
-        sel.onchange = () => { curObjId = sel.value; renderBody(); };
+        sel.onchange = () => { curObjId = sel.value; editingRev = null; renderBody(); };
         pickerRow.appendChild(sel);
         body.appendChild(pickerRow);
 
@@ -376,6 +473,8 @@
         }
         const o = found.o;
         ensureObj(o);
+        const hasText = getTextOf(o) !== null;
+
         const info = document.createElement('div');
         info.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:8px;background:#0f172a;border:1px solid #334155;border-radius:6px;padding:9px 11px;font-size:11.5px';
         info.innerHTML = `<div><span style="color:#94a3b8">Object:</span> <b>${esc(objLabel(o, found.i))}</b></div>`
@@ -385,31 +484,94 @@
         body.appendChild(info);
 
         const list = document.createElement('div');
-        list.style.cssText = 'display:grid;gap:6px';
+        list.style.cssText = 'display:grid;gap:7px';
         const revs = (o.revLog || []).slice().reverse();
         revs.forEach((r, idx) => {
           const isCur = idx === 0;
-          const row = document.createElement('div');
-          row.style.cssText = `display:flex;align-items:center;gap:10px;padding:8px 10px;border-radius:6px;border:1px solid ${isCur ? '#14b8a6' : '#334155'};background:${isCur ? 'rgba(13,148,136,0.16)' : '#0f172a'}`;
-          row.innerHTML = `<div style="min-width:54px;font-weight:700;color:${isCur ? '#5eead4' : '#cbd5e1'}">Rev #${r.rev}</div>`
+          const wrap = document.createElement('div');
+          wrap.style.cssText = `display:flex;flex-direction:column;gap:6px;padding:8px 10px;border-radius:6px;border:1px solid ${isCur ? '#14b8a6' : '#334155'};background:${isCur ? 'rgba(13,148,136,0.16)' : '#0f172a'}`;
+
+          const top = document.createElement('div');
+          top.style.cssText = 'display:flex;align-items:center;gap:8px';
+          top.innerHTML = `<div style="min-width:52px;font-weight:700;color:${isCur ? '#5eead4' : '#cbd5e1'}">Rev #${r.rev}</div>`
             + `<div style="flex:1;min-width:0"><div style="font-weight:600;color:#f8fafc">${esc(r.action)}</div><div style="font-size:10.5px;color:#94a3b8">${esc(fmtDateTime(r.at))}</div></div>`;
+
+          const acts = document.createElement('div');
+          acts.style.cssText = 'display:flex;align-items:center;gap:5px;flex:none';
+
+          if (hasText && r.state && typeof r.state.text === 'string') {
+            const bEdit = document.createElement('button');
+            bEdit.type = 'button'; bEdit.textContent = editingRev === r.rev ? 'Cancel Edit' : '✎ Modify Text';
+            bEdit.style.cssText = 'border:1px solid #475569;background:#1e293b;color:#e2e8f0;border-radius:5px;padding:4px 8px;font-size:11px;font-weight:600;cursor:pointer';
+            bEdit.onclick = () => { editingRev = editingRev === r.rev ? null : r.rev; renderBody(); };
+            acts.appendChild(bEdit);
+          }
+
           if (isCur) {
             const tag = document.createElement('span');
             tag.style.cssText = 'font-size:10.5px;font-weight:700;color:#5eead4;padding:2px 8px;border:1px solid #14b8a6;border-radius:99px';
             tag.textContent = 'Current';
-            row.appendChild(tag);
+            acts.appendChild(tag);
           } else {
             const btn = document.createElement('button');
-            btn.type = 'button'; btn.textContent = '↶ Revert Object';
-            btn.style.cssText = 'border:1px solid #0d9488;background:#0d7377;color:#fff;border-radius:5px;padding:4px 10px;font-weight:600;cursor:pointer';
+            btn.type = 'button'; btn.textContent = '↶ Revert';
+            btn.style.cssText = 'border:1px solid #0d9488;background:#0d7377;color:#fff;border-radius:5px;padding:4px 10px;font-size:11px;font-weight:600;cursor:pointer';
             btn.onclick = () => {
               PC.canvas.setActiveObject(o);
               revertObject(o, r.rev);
+              editingRev = null;
               renderBody();
             };
-            row.appendChild(btn);
+            acts.appendChild(btn);
           }
-          list.appendChild(row);
+          top.appendChild(acts);
+          wrap.appendChild(top);
+
+          // Show visual text diff if text changed on this revision (or show snapshot text preview)
+          if (typeof r.prevText === 'string' && typeof r.nextText === 'string') {
+            const diffBox = document.createElement('div');
+            diffBox.style.cssText = 'background:#111827;border:1px solid #334155;border-radius:5px;padding:6px 8px;font-size:11.5px;line-height:1.45';
+            diffBox.innerHTML = `<div style="font-size:10px;color:#94a3b8;text-transform:uppercase;letter-spacing:.04em;margin-bottom:2px">Text Change</div>${renderTextDiff(r.prevText, r.nextText, 36)}`;
+            wrap.appendChild(diffBox);
+          } else if (hasText && r.state && typeof r.state.text === 'string') {
+            const snapTxt = r.state.text.replace(/\s+/g, ' ').trim();
+            if (snapTxt) {
+              const prevBox = document.createElement('div');
+              prevBox.style.cssText = 'background:#111827;border:1px solid #1e293b;border-radius:5px;padding:5px 8px;font-size:11px;color:#cbd5e1';
+              prevBox.textContent = `“${snapTxt.length > 140 ? snapTxt.slice(0, 140) + '…' : snapTxt}”`;
+              wrap.appendChild(prevBox);
+            }
+          }
+
+          // Inline Text Editor when user clicks "✎ Modify Text"
+          if (editingRev === r.rev && r.state && typeof r.state.text === 'string') {
+            const ed = document.createElement('div');
+            ed.style.cssText = 'display:grid;gap:6px;padding-top:4px;border-top:1px dashed #334155';
+            const ta = document.createElement('textarea');
+            ta.rows = Math.min(6, Math.max(2, r.state.text.split('\n').length + 1));
+            ta.value = r.state.text;
+            ta.style.cssText = 'width:100%;background:#0b1120;color:#f8fafc;border:1px solid #14b8a6;border-radius:5px;padding:6px 8px;font:12px/1.4 inherit;resize:vertical';
+            const rowB = document.createElement('div');
+            rowB.style.cssText = 'display:flex;justify-content:flex-end;gap:6px';
+            const bApply = document.createElement('button');
+            bApply.type = 'button'; bApply.textContent = '✓ Apply Modified Text';
+            bApply.style.cssText = 'border:1px solid #14b8a6;background:#0d7377;color:#fff;border-radius:5px;padding:5px 12px;font-weight:600;cursor:pointer';
+            bApply.onclick = () => {
+              const nextObj = applyTextTo(o, ta.value);
+              recordObjChange(nextObj, 'Text modified (History)');
+              if (PC.canvas) { PC.canvas.setActiveObject(nextObj); PC.canvas.requestRenderAll(); }
+              if (PC.changed) PC.changed();
+              if (PC.ui && PC.ui.showProps) PC.ui.showProps();
+              curObjId = nextObj.objId || curObjId;
+              editingRev = null;
+              renderBody();
+            };
+            rowB.appendChild(bApply);
+            ed.append(ta, rowB);
+            wrap.appendChild(ed);
+          }
+
+          list.appendChild(wrap);
         });
         body.appendChild(list);
       } else {
@@ -469,7 +631,7 @@
     btn.id = 'pc-rev-pill';
     btn.type = 'button';
     btn.className = 'pc-pro-btn';
-    btn.title = 'View Document & Object Modification History and Revert Changes';
+    btn.title = 'View Document & Object Modification History, Text Diffs & Revert Changes';
     btn.innerHTML = '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" style="margin-right:4px"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></svg><span id="pc-rev-pill-txt">Rev #1</span>';
     btn.onclick = () => {
       const act = window.PC && window.PC.canvas && window.PC.canvas.getActiveObject();
@@ -487,13 +649,20 @@
     txt.textContent = `Rev #${d.meta.revCount || 1} · ${fmtTimeShort(d.meta.updatedAt)}`;
   }
 
-  // ---- Boot & Hook into Fabric Canvas + PC.changed ----
+  // ---- Boot & Hook into Fabric Canvas + Text Editing + PC.changed ----
   let docSnapTimer = 0;
+  let textLogTimer = 0;
   function scheduleDocSnap() {
     clearTimeout(docSnapTimer);
     docSnapTimer = setTimeout(() => {
       if (window.PC && window.PC.doc && !window.PC.loading) makeDocSnapshot(null, false);
     }, 900);
+  }
+  function scheduleTextRecord(o) {
+    clearTimeout(textLogTimer);
+    textLogTimer = setTimeout(() => {
+      if (o) recordObjChange(o, 'Text edited');
+    }, 550);
   }
 
   let tries = 0;
@@ -505,7 +674,8 @@
       c.__pcRevHooked = true;
       c.on('object:added', (e) => { if (e && e.target) ensureObj(e.target, 'Created'); });
       c.on('object:modified', (e) => { if (e && e.target) recordObjChange(e.target, e.action || 'Modified'); });
-      c.on('text:changed', (e) => { if (e && e.target) recordObjChange(e.target, 'Text edited'); });
+      c.on('text:changed', (e) => { if (e && e.target) scheduleTextRecord(e.target); });
+      c.on('text:editing:exited', (e) => { if (e && e.target) recordObjChange(e.target, 'Text edited'); });
       if (PC.on) {
         PC.on('changed', () => {
           const act = c.getActiveObject();
@@ -518,7 +688,6 @@
           updateTopPill();
         });
       }
-      // Stamp existing objects immediately
       c.getObjects().forEach((o) => ensureObj(o, 'Loaded'));
       ensureDocMeta();
       updateTopPill();
@@ -530,6 +699,9 @@
     ensureObj,
     recordObjChange,
     revertObject,
+    applyTextTo,
+    getTextOf,
+    renderTextDiff,
     makeDocSnapshot,
     restoreDocRevision,
     propsSection,
