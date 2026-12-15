@@ -508,7 +508,7 @@
     const dock = document.getElementById('pc-color-dock');
     const startEl = document.getElementById('start');
     if (!dock) return;
-    const hide = !window.PC || !window.PC.doc || (startEl && !startEl.hidden);
+    const hide = !window.PC || !window.PC.doc || (startEl && !startEl.hidden) || !!document.querySelector('.bl-back');
     if (stack) stack.style.display = hide ? 'none' : 'flex';
     dock.style.display = hide ? 'none' : 'flex';
     if (hide) return;
@@ -814,6 +814,11 @@
       if (window.PC.on) window.PC.on('panel', scheduleMiniRender);
       scheduleMiniRender();
     }
+    const startObsEl = document.getElementById('start');
+    if (startObsEl && !startObsEl.__pcMiniObs) {
+      startObsEl.__pcMiniObs = true;
+      new MutationObserver(() => renderMiniPreview()).observe(startObsEl, { attributes: true, attributeFilter: ['hidden', 'style', 'class'] });
+    }
     if (document.getElementById('pc-color-dock') && window.PC && window.PC.doc) renderMiniPreview();
     if (++miniTries > 40) clearInterval(miniIv);
   }, 300);
@@ -824,6 +829,7 @@
     processSheets,
     openSeparationsInspector,
     renderMiniPreview,
+    refreshMini: renderMiniPreview,
     setMiniMode(m) {
       miniMode = m;
       const b = document.querySelector(`#pc-color-dock button[data-cmode="${m}"]`);

@@ -694,25 +694,60 @@
     el.innerHTML = `<button type="button" class="myb-go" data-myb="open" title="Make your own border: pictures, clip art, colours, corners and themes">Border designer…</button>`
       + (myBorders.designs.length ? `<div class="myb-list">${myBorders.designs.map((d) => `<button type="button" data-myb="${esc(d.id)}" title="Put “${esc(d.name)}” around this page"><span class="th">${mybThumb(d)}</span><span class="nm">${esc(d.name)}</span></button>`).join('')}</div><p class="hint">Your borders: click one to put it around the page.</p>` : '<p class="hint">Your own borders show here.</p>');
   }
-  function openBorderDesigner() {
+  function openBorderDesigner(opts = {}) {
     if (!window.BORDER_LAB_SRC) return toast('The Border designer is not in this copy of PressCraft.');
-    if (!PC.doc) return toast('Start or open a project first.');
-    PC.saveLive();
-    const pnl = panel(), back = document.createElement('div'); back.className = 'bl-back';
-    back.innerHTML = `<header><b>Border designer</b><span class="hint">${esc(pnl.name || 'This page')}: ${Math.round(pnl.w)} × ${Math.round(pnl.h)} mm</span><button type="button" data-bl="close">Close</button><button type="button" class="main" data-bl="use">Put it on this page</button></header>`;
+    const hasDoc = !!PC.doc;
+    if (hasDoc) PC.saveLive();
+    const pnl = hasDoc ? panel() : { name: 'Letter Page', w: 215.9, h: 279.4 };
+    const fromStart = !!opts.fromStart || !hasDoc || (!$('start').hidden);
+    const backLabel = fromStart ? '← Back to Start Hub' : '← Back to PressCraft';
+    const useLabel = hasDoc && !opts.fromStart ? '✓ Apply Border to Page' : '✓ Save & Use on New Page';
+    const back = document.createElement('div'); back.className = 'bl-back';
+    back.innerHTML = `<header>`
+      + `<button type="button" class="bl-back-btn" data-bl="close" title="Return without losing your border library">${esc(backLabel)}</button>`
+      + `<div class="bl-title-wrap"><b>386-Icon 16-Spot Border Lab</b><span class="bl-meta">${esc(pnl.name || 'This page')} · ${Math.round(pnl.w)} × ${Math.round(pnl.h)} mm · Press Esc to go back</span></div>`
+      + `<button type="button" data-bl="save" title="Save border to your PressCraft library and return">Save &amp; Back</button>`
+      + `<button type="button" class="main" data-bl="use">${esc(useLabel)}</button>`
+      + `</header>`;
     const fr = document.createElement('iframe'); fr.title = 'Border designer'; back.append(fr); document.body.append(back);
-    const close = () => { back.remove(); document.removeEventListener('keydown', key, true); mybDraw(); };
-    const use = async () => { const d = myBorders.designs.find((x) => x.id === myBorders.current) || myBorders.designs[0]; close(); if (d) { try { await ins.myBorder(d); toast(`“${d.name}” is around this page.`); } catch (err) { toast(err.message); } } };
+    const stackEl = document.getElementById('pc-ll-stack');
+    if (stackEl) stackEl.style.display = 'none';
+    const close = () => {
+      back.remove();
+      document.removeEventListener('keydown', key, true);
+      mybDraw();
+      if (window.PressCraftPrepress && window.PressCraftPrepress.refreshMini) window.PressCraftPrepress.refreshMini();
+    };
+    const use = async () => {
+      const d = myBorders.designs.find((x) => x.id === myBorders.current) || myBorders.designs[0];
+      close();
+      if (!d) return toast('Border library saved.');
+      try {
+        if (!PC.doc || opts.fromStart) {
+          const doc = await PC.create('flyer', { paper: 'Letter', orient: 'portrait', template: 'blank' });
+          await openDoc(doc);
+        } else if (!$('start').hidden) {
+          $('start').hidden = true;
+        }
+        await ins.myBorder(d);
+        toast(`“${d.name}” applied around this page.`);
+      } catch (err) { toast(err.message); }
+    };
     const key = (e) => { if (e.key === 'Escape') { e.stopPropagation(); close(); } };
     document.addEventListener('keydown', key, true);
-    back.querySelector('header').addEventListener('click', (e) => { const a = e.target.closest('[data-bl]'); if (!a) return; if (a.dataset.bl === 'close') close(); else use(); });
+    back.querySelector('header').addEventListener('click', (e) => {
+      const a = e.target.closest('[data-bl]'); if (!a) return;
+      if (a.dataset.bl === 'close') close();
+      else if (a.dataset.bl === 'save') { mybSave(); close(); toast('Border saved to PressCraft library.'); }
+      else use();
+    });
     window.BORDER_HOST = {
       get: () => JSON.parse(JSON.stringify(myBorders)),
       put: (b) => { myBorders = JSON.parse(JSON.stringify(b)); mybSave(); },
       opener: () => 'free', back: () => true, goBack: close,
-      paper: () => ({ w: +(pnl.w / 25.4).toFixed(3), h: +(pnl.h / 25.4).toFixed(3), name: `This page ${Math.round(pnl.w)} × ${Math.round(pnl.h)} mm` }),
+      paper: () => ({ w: +(pnl.w / 25.4).toFixed(3), h: +(pnl.h / 25.4).toFixed(3), name: `${pnl.name || 'This page'} (${Math.round(pnl.w)} × ${Math.round(pnl.h)} mm)` }),
       useOnPrint: () => {}, usingOnPrint: () => false, useAndLeave: use,
-      words: { use: 'Put it on this page', useTitle: 'Put this border around the PressCraft page you are on', back: '← Back to PressCraft', kept: 'Kept in PressCraft (this browser) as you change it. Right-click anything for more.' },
+      words: { use: useLabel, useTitle: 'Apply this border to your PressCraft page', back: backLabel, kept: 'Auto-saved in PressCraft. Click Back or press Esc anytime to return.' },
       clipart: window.CraftClipartPicker ? (pick) => window.CraftClipartPicker.open({ app: 'PressCraft', svg: true, onPick: (p) => pick(p.file, p.name) }) : null,
     };
     window.LAB_ICONS = window.LAB_ICONS || null;

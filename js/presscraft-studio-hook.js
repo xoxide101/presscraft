@@ -215,9 +215,10 @@
     addHr();
     addTool(ICO.studio, 'Publication Templates, Spirograph & Stationery', () => openStudio());
     addTool(ICO.borderLab, 'Border Designer (16-Spot / 386 Vector Icons)', () => {
+      if (window.PC && window.PC.ui && window.PC.ui.openBorderDesigner) { window.PC.ui.openBorderDesigner(); return; }
       const tab = document.querySelector('.tab[data-tab="borders"]'); if (tab) tab.click();
       const ownBtn = document.querySelector('#my-borders button');
-      if (ownBtn) ownBtn.click(); else window.open('border/border_lab.html', '_blank');
+      if (ownBtn) ownBtn.click();
     });
     addTool(ICO.proof3d, '3D Print Proof Preview', openLive3DPreview);
     addHr();
@@ -423,7 +424,12 @@
     syncResume();
 
     function launchNative(pub) {
-      if (pub.studio === 'borderlab') { window.open('border/border_lab.html', '_blank'); return; }
+      if (pub.studio === 'borderlab') {
+        if (window.PC && window.PC.ui && window.PC.ui.openBorderDesigner) {
+          window.PC.ui.openBorderDesigner({ fromStart: true });
+          return;
+        }
+      }
       if (pub.kind) {
         const nativeBtn = document.querySelector(`#kinds [data-kind="${pub.kind}"]`);
         if (nativeBtn) {

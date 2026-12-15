@@ -912,8 +912,8 @@
     $('cst-print-top').onclick = () => openPrintSheet(cfg, curSide);
     $('cst-open-blab').onclick = () => {
       ov.remove();
-      if (root.CraftInserts && typeof root.CraftInserts.designer === 'function') root.CraftInserts.designer();
-      else window.open('../shiftcraft/src/border/border_lab.html', '_blank');
+      if (root.PC && root.PC.ui && typeof root.PC.ui.openBorderDesigner === 'function') root.PC.ui.openBorderDesigner();
+      else if (root.CraftInserts && typeof root.CraftInserts.designer === 'function') root.CraftInserts.designer();
     };
     if ($('cst-drop-png')) $('cst-drop-png').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5)); ov.remove(); };
     if ($('cst-drop-svg')) $('cst-drop-svg').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' })); ov.remove(); };
