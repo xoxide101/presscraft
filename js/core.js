@@ -160,7 +160,7 @@
       const sel = bd.querySelector('[aria-pressed=true]') || bd.querySelector('[data-f]'); sel.focus(); sel.scrollIntoView({ block: 'nearest' });
     });
   }
-  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapMargin', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
+  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
 
   const PC = (window.PC = {
     DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,
@@ -697,20 +697,31 @@
     if (v == null) { measure.font = font; v = measure.measureText(w).width; widthCache.set(k, v); }
     return v + (kernPx ? Math.max(0, w.length - 1) * kernPx : 0);
   }
-  function splitHyphen(word, avail, font, kernPx) {
-    if (!word || word.length < 7 || !/^[A-Za-z]+$/.test(word)) return null;
+  function splitHyphen(word, avail, font, kernPx, tight) {
+    const minLen = tight ? 5 : 7;
+    if (!word || word.length < minLen) return null;
+    const m = /^([A-Za-z]+)([^A-Za-z]*)$/.exec(word);
+    if (!m || m[1].length < minLen) return null;
+    const stem = m[1], tail = m[2] || '';
     const hyW = wordWidth(font, '-', kernPx);
-    // Find best syllable break (vowel followed by consonant, leaving >=3 chars on left and >=2 on right)
+    const minL = tight ? 2 : 3, minR = tight ? 2 : 3;
     let best = -1;
-    for (let k = 3; k <= word.length - 3; k++) {
-      const prev = word[k - 1], cur = word[k];
+    for (let k = minL; k <= stem.length - minR; k++) {
+      const prev = stem[k - 1], cur = stem[k];
       const isBreak = /[aeiouy]/i.test(prev) && !/[aeiouy]/i.test(cur);
       if (!isBreak) continue;
-      const partW = wordWidth(font, word.slice(0, k), kernPx) + hyW;
+      const partW = wordWidth(font, stem.slice(0, k), kernPx) + hyW;
       if (partW <= avail) best = k;
     }
-    if (best < 3) return null;
-    return [word.slice(0, best) + '-', word.slice(best)];
+    if (best < minL && tight) {
+      // Fallback break for narrow wrapped channels when no vowel-consonant boundary fits
+      for (let k = minL; k <= stem.length - minR; k++) {
+        const partW = wordWidth(font, stem.slice(0, k), kernPx) + hyW;
+        if (partW <= avail) best = k;
+      }
+    }
+    if (best < minL) return null;
+    return [stem.slice(0, best) + '-', stem.slice(best) + tail];
   }
   PC.defaultStory = (o = {}) => ({ text: '', font: 'Libre Baskerville', size: 10, lead: 1.35, align: 'justify', color: '#222222', indent: 4, gap: 1.5, typeset: 'newspaper', kerning: 0, hyphenate: true, ...o });
   function tokens(text) {
@@ -730,12 +741,51 @@
     const w = (o.width || 0) * (o.scaleX || 1), h = (o.height || 0) * (o.scaleY || 1);
     return { x: o.originX === 'center' ? o.left - w / 2 : o.left, y: o.originY === 'center' ? o.top - h / 2 : o.top, w, h };
   }
+  function buildContourProfile(o, b) {
+    if (!o || typeof o.toCanvasElement !== 'function' || b.w < 2 || b.h < 2) return null;
+    const key = [
+      Math.round(b.w), Math.round(b.h), Math.round((o.angle || 0) * 10),
+      o.flipX ? 1 : 0, o.flipY ? 1 : 0,
+      o.clip ? `${o.clip.id}:${o.clip.mode || ''}` : '',
+      o.shape ? `${o.shape.type}:${o.shape.points || ''}:${o.shape.round || ''}` : '',
+      o.kind || o.type || '',
+    ].join('|');
+    if (o.__contourCache && o.__contourCache.key === key) return o.__contourCache.rows;
+    try {
+      const mul = Math.min(1, 72 / Math.max(1, b.w, b.h));
+      const el = o.toCanvasElement({ multiplier: mul, withoutShadow: true });
+      const cw = el.width, ch = el.height;
+      if (!cw || !ch) return null;
+      const ctx = el.getContext('2d', { willReadFrequently: true });
+      const data = ctx.getImageData(0, 0, cw, ch).data;
+      const rows = new Array(ch);
+      for (let y = 0; y < ch; y++) {
+        let minX = cw, maxX = -1;
+        const rowOff = y * cw * 4;
+        for (let x = 0; x < cw; x++) {
+          if (data[rowOff + x * 4 + 3] > 20) {
+            if (x < minX) minX = x;
+            if (x > maxX) maxX = x;
+          }
+        }
+        rows[y] = maxX >= minX ? { l: minX / cw, r: (maxX + 1) / cw } : null;
+      }
+      o.__contourCache = { key, rows };
+      return rows;
+    } catch (e) {
+      return null;
+    }
+  }
   function obstacleBox(o) {
     const b = objBox(o);
     const wm = o.wrapMargin || {};
+    const shape = o.wrapShape || 'square';
     return {
       ...b,
       mode: o.wrapMode || 'both',
+      shape,
+      wrapJustify: o.wrapJustify !== false,
+      rows: shape === 'contour' ? buildContourProfile(o, b) : null,
       mt: px(wm.t ?? 2),
       mr: px(wm.r ?? 2.5),
       mb: px(wm.b ?? 2),
@@ -748,7 +798,7 @@
     const colW = (box.w - gut * (cols - 1)) / cols, font = `${st.italic ? 'italic ' : ''}${st.bold ? 'bold ' : ''}${size}px ${fam(st.font)}`;
     const kern = Number(st.kerning || 0), kernPx = (kern / 1000) * size;
     const space = wordWidth(font, ' ', 0), indent = px(st.indent || 0), pgap = px(st.gap || 0);
-    const minSegW = Math.max(px(8), colW * 0.16);
+    const minSegW = Math.max(px(4.0), size * 1.4);
     const hyphOn = st.hyphenate !== false && (st.typeset || 'newspaper') === 'newspaper';
     const workToks = toks.map((t) => ({ ...t }));
     const lines = [];
@@ -759,46 +809,99 @@
       while (i < workToks.length && y + lh <= box.y + box.h + 0.5) {
         let free = [[cx0, cx1]];
         let pickMode = 'both';
+        let rowCarved = false;
+        let rowWrapJustify = false;
         obstacles.forEach((b) => {
           if (b.y - b.mt >= y + lh || b.y + b.h + b.mb <= y) return;
           if (b.x + b.w + b.mr <= cx0 || b.x - b.ml >= cx1) return;
+          let ox0 = b.x - b.ml, ox1 = b.x + b.w + b.mr;
+          if (b.shape === 'contour' && b.rows && b.rows.length) {
+            const n = b.rows.length;
+            const r0 = Math.max(0, Math.floor(((y - b.mt - b.y) / b.h) * n));
+            const r1 = Math.min(n - 1, Math.ceil(((y + lh + b.mb - b.y) / b.h) * n) - 1);
+            let minL = 1, maxR = 0;
+            for (let r = r0; r <= r1; r++) {
+              const row = b.rows[r];
+              if (row) {
+                if (row.l < minL) minL = row.l;
+                if (row.r > maxR) maxR = row.r;
+              }
+            }
+            if (minL > maxR) return;
+            ox0 = b.x + minL * b.w - b.ml;
+            ox1 = b.x + maxR * b.w + b.mr;
+          } else if (b.shape === 'oval') {
+            const cy = b.y + b.h / 2, ry = Math.max(1, b.h / 2);
+            const bandTop = y - b.mt, bandBot = y + lh + b.mb;
+            const minDist = (cy >= bandTop && cy <= bandBot) ? 0 : Math.min(Math.abs(bandTop - cy), Math.abs(bandBot - cy));
+            const dy = minDist / ry;
+            if (dy >= 1) return;
+            const hw = (b.w / 2) * Math.sqrt(Math.max(0, 1 - dy * dy));
+            const cx = b.x + b.w / 2;
+            ox0 = cx - hw - b.ml;
+            ox1 = cx + hw + b.mr;
+          }
+          if (ox1 <= cx0 || ox0 >= cx1) return;
+          rowCarved = true;
+          if (b.wrapJustify) rowWrapJustify = true;
           if (b.mode === 'jump') { free = []; return; }
           if (b.mode === 'largest') pickMode = 'largest';
-          const a0 = b.mode === 'right' ? cx0 : (b.x - b.ml);
-          const a1 = b.mode === 'left' ? cx1 : (b.x + b.w + b.mr);
+          const a0 = b.mode === 'right' ? cx0 : ox0;
+          const a1 = b.mode === 'left' ? cx1 : ox1;
           free = free.flatMap(([f0, f1]) => (a1 <= f0 || a0 >= f1 ? [[f0, f1]] : [[f0, Math.max(f0, a0)], [Math.min(f1, a1), f1]].filter(([p, q]) => q - p > 1)));
         });
         const valid = free.filter(([p, q]) => q - p >= minSegW);
         if (!valid.length) { y += lh * 0.5; continue; }
         const segs = pickMode === 'largest' ? [valid.sort((p, q) => (q[1] - q[0]) - (p[1] - p[0]))[0]] : valid.sort((p, q) => p[0] - q[0]);
         let paraEndedOnRow = false;
+        let placedAny = false;
         for (let si = 0; si < segs.length && i < workToks.length; si++) {
           const seg = segs[si];
-          const x0 = seg[0] + (paraStart ? indent : 0), avail = seg[1] - x0, words = [];
+          const segW = seg[1] - seg[0];
+          const useIndent = paraStart && (!rowCarved || segW >= indent + px(8));
+          const x0 = seg[0] + (useIndent ? indent : 0), avail = seg[1] - x0, words = [];
           let used = 0, ended = false;
           while (i < workToks.length) {
             const t = workToks[i];
             if (t.p) { i++; ended = true; break; }
             const w = wordWidth(font, t.w, kernPx), need = words.length ? used + space + w : w;
-            if (need > avail && words.length) {
-              if (hyphOn) {
-                const rem = avail - used - space;
-                const sp2 = rem > px(6) ? splitHyphen(t.w, rem, font, kernPx) : null;
-                if (sp2) {
-                  const pw = wordWidth(font, sp2[0], kernPx);
-                  words.push({ t: sp2[0], w: pw });
-                  used += space + pw;
-                  workToks[i] = { w: sp2[1] };
+            if (need > avail) {
+              if (!words.length) {
+                if (rowCarved) {
+                  // Try hyphenating the first word to fit a narrow wrap channel cleanly without overlapping the object
+                  const sp1 = (hyphOn || segW < colW * 0.5) ? splitHyphen(t.w, avail, font, kernPx, true) : null;
+                  if (sp1) {
+                    const pw = wordWidth(font, sp1[0], kernPx);
+                    words.push({ t: sp1[0], w: pw });
+                    used = pw;
+                    workToks[i] = { w: sp1[1] };
+                  }
+                  break;
                 }
+              } else {
+                if (hyphOn || rowCarved) {
+                  const rem = avail - used - space;
+                  const sp2 = rem > px(rowCarved ? 3.5 : 6) ? splitHyphen(t.w, rem, font, kernPx, rowCarved) : null;
+                  if (sp2) {
+                    const pw = wordWidth(font, sp2[0], kernPx);
+                    words.push({ t: sp2[0], w: pw });
+                    used += space + pw;
+                    workToks[i] = { w: sp2[1] };
+                  }
+                }
+                break;
               }
-              break;
             }
             words.push({ t: t.w, w }); used = need; i++;
           }
-          if (words.length) lines.push({ x: x0, y, avail, used, words, last: ended || i >= workToks.length });
+          if (words.length) {
+            placedAny = true;
+            lines.push({ x: x0, y, avail, used, words, last: ended || i >= workToks.length, wrapped: rowCarved, wrapJustify: rowWrapJustify });
+          }
           paraStart = ended;
           if (ended) { paraEndedOnRow = true; break; }
         }
+        if (!placedAny && !paraEndedOnRow) { y += lh * 0.5; continue; }
         y += lh + (paraEndedOnRow ? pgap : 0);
       }
     }
@@ -840,7 +943,8 @@
     const isTypesetter = (st.typeset || 'newspaper') === 'newspaper';
     lay.lines.forEach((l) => {
       if (!l.words.length) return;
-      if (st.align === 'justify' && !l.last && l.words.length > 1) {
+      const doJustify = (st.align === 'justify' || (l.wrapped && l.wrapJustify)) && !l.last && l.words.length > 1;
+      if (doJustify) {
         const space = wordWidth(lay.font, ' ', 0);
         const slack = Math.max(0, l.avail - l.used);
         // Typesetter H&J: blend micro-kerning into wide lines to eliminate ugly whitespace rivers

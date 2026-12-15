@@ -859,15 +859,19 @@
   const wrapItem = (o) => {
     const wm = o.wrapMargin || { t: 2, r: 2.5, b: 2, l: 2.5 };
     const mode = o.wrapMode || 'both';
+    const shape = o.wrapShape || 'square';
+    const wrapJustify = o.wrapJustify !== false;
     const setWrap = (patch) => {
       if (patch.wrap !== undefined) o.wrap = patch.wrap;
       if (patch.mode !== undefined) o.wrapMode = patch.mode;
+      if (patch.shape !== undefined) { o.wrapShape = patch.shape; delete o.__contourCache; }
+      if (patch.wrapJustify !== undefined) o.wrapJustify = patch.wrapJustify;
       if (patch.margin) o.wrapMargin = { ...wm, ...patch.margin };
       reflow(); PC.changed(); showProps();
     };
-    const setMarginLive = (patch) => {
+    const setMarginLive = (patch, live) => {
       o.wrapMargin = { ...(o.wrapMargin || wm), ...patch };
-      reflow(); PC.changed();
+      reflow(); if (!live) PC.changed();
     };
     const avgM = r1(((wm.t ?? 2) + (wm.r ?? 2.5) + (wm.b ?? 2) + (wm.l ?? 2.5)) / 4);
     const items = [
@@ -875,18 +879,27 @@
     ];
     if (o.wrap) {
       items.push(
+        { t: 'seg', label: 'Wrap shape', buttons: [
+          ['square', 'Square', 'Wrap along the rectangular bounding box'],
+          ['contour', 'Contour', 'Hug the actual shape / silhouette on both sides'],
+          ['oval', 'Oval', 'Wrap along a smooth elliptical contour'],
+        ].map(([v, n, ti]) => ({ label: n, title: ti, pressed: shape === v, on: () => setWrap({ shape: v }) })) },
         { t: 'seg', label: 'Wrap sides', buttons: [
           ['both', 'Both'], ['largest', 'Largest'], ['left', 'Left'], ['right', 'Right'], ['jump', 'Top/Bot'],
         ].map(([v, n]) => ({ label: n, pressed: mode === v, on: () => setWrap({ mode: v }) })) },
-        { t: 'range', label: 'All margins', value: avgM, min: 0, max: 16, step: 0.5, show: (v) => `${v} mm (${(v / 25.4).toFixed(2)}")`, on: (v) => { setMarginLive({ t: v, r: v, b: v, l: v }); showProps(); } },
+        { t: 'seg', label: 'Tightness (closeness)', buttons: [
+          [0.3, 'Ultra'], [1.0, 'Tight'], [2.2, 'Normal'], [4.5, 'Loose'],
+        ].map(([v, n]) => ({ label: n, title: `${v} mm clearance`, pressed: Math.abs(avgM - v) <= 0.25, on: () => setWrap({ margin: { t: v, r: v, b: v, l: v } }) })) },
+        { t: 'range', label: 'Distance from object', value: avgM, min: 0, max: 12, step: 0.2, live: true, show: (v) => `${r1(v)} mm (${(v / 25.4).toFixed(2)}")`, on: (v, live) => { setMarginLive({ t: v, r: v, b: v, l: v }, live); if (!live) showProps(); } },
         { t: 'row', items: [
-          { t: 'num', label: 'Top (mm)', value: r1(wm.t ?? 2), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ t: Math.max(0, v) }) },
-          { t: 'num', label: 'Bottom (mm)', value: r1(wm.b ?? 2), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ b: Math.max(0, v) }) },
+          { t: 'num', label: 'Top (mm)', value: r1(wm.t ?? 2), min: 0, max: 40, step: 0.2, on: (v) => setMarginLive({ t: Math.max(0, v) }) },
+          { t: 'num', label: 'Bottom (mm)', value: r1(wm.b ?? 2), min: 0, max: 40, step: 0.2, on: (v) => setMarginLive({ b: Math.max(0, v) }) },
         ] },
         { t: 'row', items: [
-          { t: 'num', label: 'Left (mm)', value: r1(wm.l ?? 2.5), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ l: Math.max(0, v) }) },
-          { t: 'num', label: 'Right (mm)', value: r1(wm.r ?? 2.5), min: 0, max: 40, step: 0.5, on: (v) => setMarginLive({ r: Math.max(0, v) }) },
+          { t: 'num', label: 'Left (mm)', value: r1(wm.l ?? 2.5), min: 0, max: 40, step: 0.2, on: (v) => setMarginLive({ l: Math.max(0, v) }) },
+          { t: 'num', label: 'Right (mm)', value: r1(wm.r ?? 2.5), min: 0, max: 40, step: 0.2, on: (v) => setMarginLive({ r: Math.max(0, v) }) },
         ] },
+        { t: 'check', label: 'Justify wrapped sides', value: wrapJustify, on: (v) => setWrap({ wrapJustify: v }) },
       );
     }
     return { t: 'group', items };
@@ -988,7 +1001,7 @@
         ] }, posSection(o, true), arrangeSection()]);
     }
     if (k === 'clip') {
-      const c = o.clip, re = (patch) => PC.buildClip({ ...c, ...patch }).then((n) => { n.set({ scaleX: o.scaleX, scaleY: o.scaleY, flipX: o.flipX, flipY: o.flipY, wrap: o.wrap }); PC.swap(o, n); });
+      const c = o.clip, re = (patch) => PC.buildClip({ ...c, ...patch }).then((n) => { n.set({ scaleX: o.scaleX, scaleY: o.scaleY, flipX: o.flipX, flipY: o.flipY, wrap: o.wrap, wrapMode: o.wrapMode, wrapShape: o.wrapShape, wrapMargin: o.wrapMargin, wrapJustify: o.wrapJustify }); PC.swap(o, n); });
       return render(`Picture: ${A.ART_BY_ID[c.id] ? A.ART_BY_ID[c.id].name : ''}`, [
         { title: 'Picture', items: [
           { t: 'seg', label: 'Colours', buttons: [{ label: 'Colour', pressed: (c.mode || 'color') === 'color', on: () => re({ mode: 'color' }) }, { label: 'Outline', title: 'Black lines on white, like a colouring page', pressed: c.mode === 'outline', on: () => re({ mode: 'outline' }) }, { label: 'One colour', pressed: c.mode === 'mono', on: () => re({ mode: 'mono' }) }, { label: 'Gradient', title: 'A two-colour gradient across the whole picture', pressed: c.mode === 'gradient', on: () => re({ mode: 'gradient', c1: c.c1 || '#e8483f', c2: c.c2 || '#3f8be8', angle: c.angle ?? 90 }) }] },
@@ -1020,7 +1033,7 @@
       ] }]);
     }
     if (k === 'magic') {
-      const m = o.magic, re = (patch) => PC.buildMagic({ ...m, ...patch }).then((n) => { n.set({ wrap: o.wrap }); PC.swap(o, n); });
+      const m = o.magic, re = (patch) => PC.buildMagic({ ...m, ...patch }).then((n) => { n.set({ wrap: o.wrap, wrapMode: o.wrapMode, wrapShape: o.wrapShape, wrapMargin: o.wrapMargin, wrapJustify: o.wrapJustify }); PC.swap(o, n); });
       return render('Screen Magic', [{ title: 'Pattern', items: [
         { t: 'select', label: 'Pattern', value: m.style, options: A.MAGIC_STYLES, on: (v) => re({ style: v }) },
         { t: 'select', label: 'Colours', value: m.palette, options: Object.keys(A.PALETTES).map((n) => [n, n]), on: (v) => re({ palette: v }) },
@@ -1068,6 +1081,7 @@
           { t: 'row', items: [{ t: 'font', label: 'Month font', value: c.titleFont || 'Lobster', on: (v) => re({ titleFont: v }) }, { t: 'font', label: 'Day font', value: c.font || 'Fredoka', on: (v) => re({ font: v }) }] },
           { t: 'row', items: [{ t: 'color', label: 'Month colour', value: c.titleColor || '#e8483f', on: (v, live) => { if (!live) re({ titleColor: v }); } }, { t: 'color', label: 'Weekday bar', value: c.headFill || '#3f8be8', on: (v, live) => { if (!live) re({ headFill: v }); } }] },
           { t: 'row', items: [{ t: 'color', label: 'Numbers', value: c.color || '#222222', on: (v, live) => { if (!live) re({ color: v }); } }, { t: 'color', label: 'Notes', value: c.noteColor || '#e8483f', on: (v, live) => { if (!live) re({ noteColor: v }); } }] },
+          wrapItem(o),
         ] }, posSection(o), arrangeSection()]);
     }
     if (k === 'art') {
@@ -1183,6 +1197,7 @@
         { t: 'color', label: 'Cell colour: pick one, then click cells below', value: cellColour, on: (v) => { cellColour = v; } },
         { t: 'note', html: `<span class="cellgrid" style="display:grid;grid-template-columns:repeat(${Math.max(1, ...String(t.text || '').split('\n').map((r) => r.split('|').length))},1fr);gap:2px">${String(t.text || '').split('\n').map((row, r) => Array.from({ length: Math.max(1, ...String(t.text || '').split('\n').map((x) => x.split('|').length)) }, (_, c) => `<button type="button" data-cell="${r},${c}" title="Row ${r + 1}, column ${c + 1}" style="height:20px;border:1px solid var(--line);border-radius:3px;cursor:pointer;background:${(t.cellFill || {})[r + ',' + c] || 'transparent'};font-size:10px;overflow:hidden;color:var(--fg)">${esc((row.split('|')[c] || '').trim().slice(0, 6))}</button>`).join('')).join('')}</span>` },
         { t: 'btns', buttons: [{ label: 'Clear all cell colours', on: () => re({ cellFill: {} }).then(showProps) }] },
+        wrapItem(o),
       ] }, posSection(o, true), arrangeSection()]);
     }
     if (k === 'tabs') {
@@ -1193,6 +1208,7 @@
         { t: 'font', label: 'Font', value: t.font, on: (v) => re({ font: v }) },
         { t: 'row', items: [{ t: 'num', label: 'Width (mm)', value: r1(t.w), min: 30, on: (v) => re({ w: Math.max(30, v || t.w) }) }, { t: 'num', label: 'Height (mm)', value: r1(t.h), min: 15, on: (v) => re({ h: Math.max(15, v || t.h) }) }] },
         { t: 'note', html: 'Cut along the dashed lines between the tabs so people can tear one off.' },
+        wrapItem(o),
       ] }, posSection(o, true), arrangeSection()]);
     }
     if (k === 'image') {
