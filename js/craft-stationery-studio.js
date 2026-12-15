@@ -48,6 +48,105 @@
     { id: 'qrbox', name: 'QR / RSVP Code Box', icon: '📱', desc: 'Corner QR code badge with scan label' },
   ];
 
+  const COLOR_ROLES = [
+    { key: 'paper',     num: 1,  name: 'Paper / Base',       role: 'Page background canvas' },
+    { key: 'surface',   num: 2,  name: 'Panel / Surface',    role: 'Callout boxes, meta strips & cards' },
+    { key: 'primary',   num: 3,  name: 'Primary Accent',     role: 'Kicker, headline accents & key highlights' },
+    { key: 'secondary', num: 4,  name: 'Secondary Accent',   role: 'Subtitles, flourishes & secondary art' },
+    { key: 'highlight', num: 5,  name: 'Highlight / Badge',  role: 'Seals, ribbons, stars & callouts' },
+    { key: 'heading',   num: 6,  name: 'Heading Ink',        role: 'Main display title & section headings' },
+    { key: 'body',      num: 7,  name: 'Body Ink',           role: 'Primary readable copy & paragraphs' },
+    { key: 'muted',     num: 8,  name: 'Muted / Caption',    role: 'Dates, captions, footers & fine print' },
+    { key: 'border',    num: 9,  name: 'Frame / Rule',       role: 'Outer page border & divider strokes' },
+    { key: 'badgeInk',  num: 10, name: 'Inverse / Badge Ink',role: 'Text inside solid badges & dark banners' },
+  ];
+
+  const THEME_PRESETS = [
+    { id: 'publisherTeal', name: 'Publisher Teal Editorial', colors: { paper: '#f8fafc', surface: '#e6f4f1', primary: '#0d7377', secondary: '#14b8a6', highlight: '#f59e0b', heading: '#0f172a', body: '#1e293b', muted: '#64748b', border: '#0d7377', badgeInk: '#ffffff' } },
+    { id: 'ivoryGold',     name: 'Ivory & Gold Wedding',     colors: { paper: '#fbf8f2', surface: '#f4ecd8', primary: '#9c7a3c', secondary: '#4d6b57', highlight: '#c9a24b', heading: '#26211c', body: '#3a332b', muted: '#7a6f61', border: '#9c7a3c', badgeInk: '#ffffff' } },
+    { id: 'midnightSpiro', name: 'Midnight Spirograph',      colors: { paper: '#0f172a', surface: '#1e293b', primary: '#38bdf8', secondary: '#fbbf24', highlight: '#14b8a6', heading: '#f8fafc', body: '#e2e8f0', muted: '#94a3b8', border: '#38bdf8', badgeInk: '#0f172a' } },
+    { id: 'artDecoBrass',  name: 'Art Deco Noir & Brass',    colors: { paper: '#14171f', surface: '#1f2430', primary: '#d4af37', secondary: '#94a3b8', highlight: '#f59e0b', heading: '#fef3c7', body: '#e2e8f0', muted: '#94a3b8', border: '#d4af37', badgeInk: '#14171f' } },
+    { id: 'botanicalSage', name: 'Botanical Sage & Clay',    colors: { paper: '#f7f9f6', surface: '#e8f0e6', primary: '#2f6f4e', secondary: '#c26d4a', highlight: '#d97706', heading: '#1c2b22', body: '#2d3b32', muted: '#5f7165', border: '#2f6f4e', badgeInk: '#ffffff' } },
+    { id: 'crimsonGazette',name: 'Crimson Gazette',          colors: { paper: '#fcfbf7', surface: '#f7ece9', primary: '#991b1b', secondary: '#b45309', highlight: '#dc2626', heading: '#1c1917', body: '#292524', muted: '#78716c', border: '#991b1b', badgeInk: '#ffffff' } },
+    { id: 'coastalAir',    name: 'Coastal Air-Mail',         colors: { paper: '#faf6eb', surface: '#eef4fb', primary: '#dc2626', secondary: '#1d4ed8', highlight: '#0284c7', heading: '#0f172a', body: '#1e293b', muted: '#64748b', border: '#1d4ed8', badgeInk: '#ffffff' } },
+    { id: 'swissCopper',   name: 'Swiss Slate & Copper',     colors: { paper: '#ffffff', surface: '#f1f5f9', primary: '#b45309', secondary: '#334155', highlight: '#0d7377', heading: '#0f172a', body: '#1e293b', muted: '#64748b', border: '#334155', badgeInk: '#ffffff' } },
+  ];
+
+  function ensureTheme(cfg) {
+    const def = THEME_PRESETS[0].colors;
+    const t = Object.assign({}, def, cfg.theme || {});
+    if (!cfg.theme) {
+      if (cfg.bg) t.paper = cfg.bg;
+      if (cfg.accent) { t.primary = cfg.accent; t.border = cfg.accent; }
+      if (cfg.accent2) { t.secondary = cfg.accent2; t.highlight = cfg.accent2; }
+      if (cfg.ink) { t.heading = cfg.ink; t.body = cfg.ink; }
+    }
+    cfg.theme = t;
+    cfg.bg = t.paper; cfg.accent = t.primary; cfg.accent2 = t.secondary; cfg.ink = t.body;
+    return t;
+  }
+
+  function rgbHex(r, g, b) {
+    return '#' + [r, g, b].map((v) => Math.max(0, Math.min(255, Math.round(v))).toString(16).padStart(2, '0')).join('');
+  }
+
+  // Client-side 10-slot semantic color palette extraction from any uploaded image
+  function extractThemeFromImage(dataUrl) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas'); c.width = 48; c.height = 48;
+          const ctx = c.getContext('2d', { willReadFrequently: true });
+          ctx.drawImage(img, 0, 0, 48, 48);
+          const d = ctx.getImageData(0, 0, 48, 48).data;
+          const samples = [];
+          for (let i = 0; i < d.length; i += 4) {
+            if (d[i + 3] < 80) continue;
+            const r = d[i], g = d[i + 1], b = d[i + 2];
+            const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+            const lum = 0.299 * r + 0.587 * g + 0.114 * b;
+            const sat = mx ? (mx - mn) / mx : 0;
+            samples.push({ r, g, b, lum, sat });
+          }
+          if (!samples.length) return resolve({ ...THEME_PRESETS[0].colors });
+          samples.sort((a, b) => a.lum - b.lum);
+          const dark = samples[Math.floor(samples.length * 0.08)] || { r: 15, g: 23, b: 42 };
+          const bodyS = samples[Math.floor(samples.length * 0.18)] || dark;
+          const midS = samples[Math.floor(samples.length * 0.5)] || { r: 100, g: 116, b: 139 };
+          const light = samples[Math.floor(samples.length * 0.92)] || { r: 248, g: 250, b: 252 };
+          const surf = samples[Math.floor(samples.length * 0.82)] || light;
+          const vivid = samples.slice().sort((a, b) => b.sat - a.sat);
+          const p1 = vivid[0] || { r: 13, g: 115, b: 119 };
+          const dist = (a, b) => Math.hypot(a.r - b.r, a.g - b.g, a.b - b.b);
+          const p2 = vivid.find((x) => dist(x, p1) > 75) || vivid[Math.min(vivid.length - 1, 12)] || { r: 20, g: 184, b: 166 };
+          const p3 = vivid.find((x) => dist(x, p1) > 65 && dist(x, p2) > 65) || { r: 245, g: 158, b: 11 };
+          const paperHex = light.lum > 180 ? rgbHex(light.r, light.g, light.b) : '#fafaf8';
+          const surfHex = surf.lum > 165 ? rgbHex(surf.r, surf.g, surf.b) : '#f1f5f9';
+          const headHex = dark.lum < 95 ? rgbHex(dark.r, dark.g, dark.b) : '#0f172a';
+          const bodyHex = bodyS.lum < 115 ? rgbHex(bodyS.r, bodyS.g, bodyS.b) : '#1e293b';
+          const p1Lum = 0.299 * p1.r + 0.587 * p1.g + 0.114 * p1.b;
+          resolve({
+            paper: paperHex,
+            surface: surfHex,
+            primary: rgbHex(p1.r, p1.g, p1.b),
+            secondary: rgbHex(p2.r, p2.g, p2.b),
+            highlight: rgbHex(p3.r, p3.g, p3.b),
+            heading: headHex,
+            body: bodyHex,
+            muted: rgbHex(midS.r, midS.g, midS.b),
+            border: rgbHex(p1.r, p1.g, p1.b),
+            badgeInk: p1Lum > 165 ? '#0f172a' : '#ffffff',
+          });
+        } catch {
+          resolve({ ...THEME_PRESETS[0].colors });
+        }
+      };
+      img.onerror = () => resolve({ ...THEME_PRESETS[0].colors });
+      img.src = dataUrl;
+    });
+  }
+
   const PACKS = [
     {
       id: 'wedding', name: 'Wedding & Formal', border: 'botanical',
@@ -330,37 +429,51 @@
   function renderTemplateSvg(cfg, side) {
     const fmt = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
     const w = fmt.w, h = fmt.h;
-    const { bg, accent, accent2, ink, font, border, panelBorders, showGuides, elementMode, borderInset, borderWeight, spiro } = cfg;
+    const th = ensureTheme(cfg);
+    const bg = th.paper, accent = th.primary, accent2 = th.secondary, ink = th.body, headInk = th.heading, surf = th.surface, borderCol = th.border, muted = th.muted;
+    const { font, border, panelBorders, showGuides, elementMode, borderInset, borderWeight, spiro } = cfg;
     const isBack = side === 'back';
     const ins = borderInset != null ? borderInset : (fmt.id === 'bcard' ? 12 : 18);
     const sw = borderWeight || 1.6;
 
     if (elementMode === 'border-only') {
       const bSvg = panelBorders && fmt.id === 'brochure'
-        ? [0, 1, 2].map((i) => renderBorderRect(i * (w / 3), 0, w / 3, h, border, accent, accent2, 12, sw, spiro)).join('')
-        : renderBorderRect(0, 0, w, h, border, accent, accent2, ins, sw, spiro);
+        ? [0, 1, 2].map((i) => renderBorderRect(i * (w / 3), 0, w / 3, h, border, borderCol, accent2, 12, sw, spiro)).join('')
+        : renderBorderRect(0, 0, w, h, border, borderCol, accent2, ins, sw, spiro);
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${bSvg}${showGuides ? guidesSvg(w, h, fmt.fold) : ''}</svg>`;
     }
     if (elementMode === 'banner-only') {
       const bh = 130;
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${bh}" width="${w}" height="${bh}">
         <rect x="6" y="6" width="${w - 12}" height="${bh - 12}" rx="8" fill="${bg}"/>
-        ${renderBorderRect(0, 0, w, bh, border, accent, accent2, 10, sw, spiro)}
+        ${renderBorderRect(0, 0, w, bh, border, borderCol, accent2, 10, sw, spiro)}
         <text x="${w / 2}" y="42" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="11" letter-spacing="3" font-weight="700">${esc(cfg.kicker)}</text>
-        <text x="${w / 2}" y="82" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="32" font-weight="700">${esc(cfg.title)}</text>
+        <text x="${w / 2}" y="82" text-anchor="middle" fill="${headInk}" font-family="${esc(font)}" font-size="32" font-weight="700">${esc(cfg.title)}</text>
         <text x="${w / 2}" y="106" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="13" font-style="italic">${esc(cfg.subtitle)}</text>
       </svg>`;
     }
     if (elementMode === 'divider-only') {
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 48" width="${w}" height="48">${dividerSvg(w / 2, 24, w - 60, accent, accent2, border, spiro)}</svg>`;
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 48" width="${w}" height="48">${dividerSvg(w / 2, 24, w - 60, borderCol, accent2, border, spiro)}</svg>`;
     }
 
     let inner = `<rect width="${w}" height="${h}" fill="${bg}"/>`;
+    // Optional Image-to-Template background or framed hero window
+    if (cfg.refImage && cfg.refImage.src) {
+      const rm = cfg.refImage.mode || 'hero';
+      const rop = cfg.refImage.opacity != null ? Number(cfg.refImage.opacity) : (rm === 'trace' ? 0.35 : rm === 'bg' ? 0.28 : 0.95);
+      if (rm === 'bg' || rm === 'trace') {
+        inner += `<image href="${esc(cfg.refImage.src)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="xMidYMid slice" opacity="${rop.toFixed(2)}"/>`;
+      } else if (rm === 'hero') {
+        const hw = Math.round(w * 0.72), hh = Math.round(h * 0.32), hx = Math.round((w - hw) / 2), hy = Math.round(h * 0.09);
+        inner += `<rect x="${hx - 4}" y="${hy - 4}" width="${hw + 8}" height="${hh + 8}" rx="6" fill="${surf}" stroke="${borderCol}" stroke-width="1.6"/>`
+          + `<image href="${esc(cfg.refImage.src)}" x="${hx}" y="${hy}" width="${hw}" height="${hh}" preserveAspectRatio="xMidYMid slice" opacity="${rop.toFixed(2)}"/>`;
+      }
+    }
     if (fmt.id === 'brochure' && panelBorders) {
       const pw = w / 3;
-      inner += [0, 1, 2].map((i) => renderBorderRect(i * pw, 0, pw, h, border, accent, accent2, 12, sw, spiro)).join('');
+      inner += [0, 1, 2].map((i) => renderBorderRect(i * pw, 0, pw, h, border, borderCol, accent2, 12, sw, spiro)).join('');
     } else {
-      inner += renderBorderRect(0, 0, w, h, border, accent, accent2, ins, sw, spiro);
+      inner += renderBorderRect(0, 0, w, h, border, borderCol, accent2, ins, sw, spiro);
     }
 
     inner += stampsSvg(cfg, w, h);
@@ -636,7 +749,8 @@
 #craft-st-overlay{position:fixed;inset:0;z-index:2147483050;background:rgba(9,13,22,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:10px;font:12.5px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#e2e8f0}
 #craft-st-win{width:98vw;height:95vh;max-width:1680px;background:#0b1120;border:1px solid #263248;border-radius:12px;box-shadow:0 28px 80px rgba(0,0,0,.65);display:flex;flex-direction:column;overflow:hidden}
 /* Compact Visio-style Top Command Ribbon */
-.cst-top{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#111827;border-bottom:1px solid #1f2937}
+.cst-top{height:44px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px;background:#111827;border-bottom:1px solid #1f2937;overflow-x:auto;scrollbar-width:none}
+.cst-top::-webkit-scrollbar{display:none}
 .cst-brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:#fff;padding-right:8px;border-right:1px solid #263248;white-space:nowrap}
 .cst-brand span.dot{width:8px;height:8px;border-radius:50%;background:#14b8a6;box-shadow:0 0 8px #14b8a6}
 .cst-seg{display:inline-flex;background:#0b1120;border:1px solid #263248;border-radius:7px;padding:2px;gap:2px}
@@ -644,7 +758,7 @@
 .cst-seg button:hover{color:#fff}
 .cst-seg button.on{background:#0d7377;color:#fff}
 .cst-sp{flex:1}
-.cst-btn{height:28px;padding:0 10px;border-radius:6px;border:1px solid #2e3b52;background:#1e293b;color:#f1f5f9;cursor:pointer;font:600 11.5px inherit;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
+.cst-btn{height:28px;padding:0 8px;border-radius:6px;border:1px solid #2e3b52;background:#1e293b;color:#f1f5f9;cursor:pointer;font:600 11px inherit;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;flex:none}
 .cst-btn:hover{border-color:#14b8a6;background:#26354d}
 .cst-btn.pri{background:#0d7377;border-color:#14b8a6;color:#fff}
 .cst-btn.pri:hover{background:#0f868b}
@@ -714,17 +828,37 @@
       spiro: { R: 28, r: 10, d: 14 },
       stamps: { watermark: false, crest: false, waxseal: false, photoframe: false, qrbox: false },
       objects: [],
+      theme: { ...THEME_PRESETS[1].colors },
+      refImage: null, // { src, mode: 'hero' | 'bg' | 'trace', opacity: 0.9 }
       dpi: (root.PC && root.PC.getDocDpi) ? root.PC.getDocDpi() : 300,
       deskMat: 'grid', // 'grid' | 'dark' | 'oak' | 'linen'
     };
     let customTemplates = loadCustomTemplates();
     let activeCustomTplId = null;
     let selectedObjId = null;
+    let browseMode = !!options.browse;
     let leftTab = 'formats'; // 'formats' | 'objects' | 'borders' | 'templates'
     let rightTab = 'copy';   // 'copy' | 'object' | 'style' | 'math' | 'export'
     let showLeft = true, showRight = true;
     let curSide = 'front', foldActive = false, zoom = 100;
     let panX = 0, panY = 0;
+
+    // Optional deep-link load (from browse.html or Start Hub)
+    if (options.templateId) {
+      const cust = customTemplates.find((t) => t.id === options.templateId);
+      if (cust && cust.cfg) {
+        Object.assign(cfg, JSON.parse(JSON.stringify(cust.cfg)));
+        cfg.objects = cfg.objects || [];
+        activeCustomTplId = cust.id;
+      } else {
+        const pk = PACKS.find((p) => p.id === options.templateId);
+        if (pk) {
+          Object.assign(cfg, { pack: pk.id, border: pk.border, bg: pk.bg, accent: pk.accent, accent2: pk.accent2, ink: pk.ink, font: pk.font, kicker: pk.kicker, title: pk.title, subtitle: pk.subtitle, body: pk.body, meta: pk.meta, footer: pk.footer, theme: null });
+          ensureTheme(cfg);
+        }
+      }
+    }
+    ensureTheme(cfg);
 
     const ov = document.createElement('div');
     ov.id = 'craft-st-overlay';
@@ -742,7 +876,10 @@
           <button type="button" data-m="divider-only">Divider</button>
         </div>
         <button type="button" class="cst-btn" id="cst-open-blab" title="Open 386-Icon 16-Spot Border Lab">✦ 386-Icon Lab</button>
-        <button type="button" class="cst-btn" id="cst-save-tpl" title="Save current layout & objects as a reusable custom template">＋ Save Template</button>
+        <button type="button" class="cst-btn" id="cst-from-img" title="Upload an image to extract a 10-color theme & build a template from it">🖼 From Image</button>
+        <button type="button" class="cst-btn" id="cst-browse-tog" title="Switch between Visual Examples Gallery and Studio Editor">☰ Examples</button>
+        <button type="button" class="cst-btn" id="cst-save-tpl" title="Save current layout, 10-color theme & objects as a reusable template">＋ Save Template</button>
+        <a class="cst-btn" href="browse.html" target="_blank" rel="noopener" style="text-decoration:none" title="Open the public Template Browse Page viewable by everyone">🌐 Browse Page</a>
         <div class="cst-sp"></div>
         ${hasDrop ? '<button type="button" class="cst-btn pri" id="cst-drop-png">⬇ Drop PNG to DesignCraft</button><button type="button" class="cst-btn gold" id="cst-drop-svg">✦ Drop SVG</button>' : ''}
         ${hasPress ? '<button type="button" class="cst-btn pri" id="cst-put-press">✦ Put on PressCraft Page</button>' : ''}
@@ -1018,21 +1155,82 @@
           rpane.append(actRow1, bDel);
         }
       } else if (rightTab === 'style') {
+        ensureTheme(cfg);
         const fLbl = document.createElement('label'); fLbl.className = 'cst-lbl'; fLbl.textContent = 'Typography Pairing';
         const fSel = document.createElement('select'); fSel.className = 'cst-sel';
         FONTS.forEach((fn) => { const o = document.createElement('option'); o.value = fn.css; o.textContent = fn.name; if (cfg.font === fn.css) o.selected = true; fSel.appendChild(o); });
         fSel.onchange = () => { cfg.font = fSel.value; renderStage(); };
         fLbl.appendChild(fSel); rpane.appendChild(fLbl);
 
-        const cRow = document.createElement('div'); cRow.className = 'cst-row';
-        [['Paper', 'bg'], ['Accent', 'accent'], ['Accent 2', 'accent2'], ['Ink', 'ink']].forEach(([lbl, k]) => {
-          const w = document.createElement('label'); w.className = 'cst-lbl'; w.style.flex = '1'; w.innerHTML = `<span>${lbl}</span>`;
-          const inp = document.createElement('input'); inp.type = 'color'; inp.value = cfg[k];
-          inp.style.cssText = 'width:100%;height:28px;border:1px solid #263248;border-radius:6px;background:none;cursor:pointer';
-          inp.oninput = () => { cfg[k] = inp.value; renderStage(); };
-          w.appendChild(inp); cRow.appendChild(w);
+        // 10-Color Semantic Theme Preset Selector
+        const tLbl = document.createElement('label'); tLbl.className = 'cst-lbl'; tLbl.textContent = '10-Color Document Theme Preset';
+        const tSel = document.createElement('select'); tSel.className = 'cst-sel';
+        tSel.innerHTML = '<option value="">Custom 10-Color Palette</option>';
+        THEME_PRESETS.forEach((tp) => {
+          const o = document.createElement('option'); o.value = tp.id; o.textContent = tp.name;
+          tSel.appendChild(o);
         });
-        rpane.appendChild(cRow);
+        tSel.onchange = () => {
+          const tp = THEME_PRESETS.find((x) => x.id === tSel.value);
+          if (!tp) return;
+          cfg.theme = { ...tp.colors };
+          ensureTheme(cfg);
+          renderRight(); renderStage();
+        };
+        tLbl.appendChild(tSel); rpane.appendChild(tLbl);
+
+        // 10-Color Visual Bar Preview
+        const bar10 = document.createElement('div');
+        bar10.style.cssText = 'display:grid;grid-template-columns:repeat(10,1fr);height:14px;border-radius:4px;overflow:hidden;border:1px solid #334155';
+        COLOR_ROLES.forEach((cr) => {
+          const sw = document.createElement('div');
+          sw.style.background = cfg.theme[cr.key];
+          sw.title = `${cr.num}. ${cr.name} — ${cr.role}`;
+          bar10.appendChild(sw);
+        });
+        rpane.appendChild(bar10);
+
+        // All 10 Named Semantic Color Slots
+        const grid10 = document.createElement('div');
+        grid10.style.cssText = 'display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:5px;width:100%';
+        COLOR_ROLES.forEach((cr) => {
+          const cell = document.createElement('label');
+          cell.style.cssText = 'display:flex;align-items:center;gap:4px;min-width:0;overflow:hidden;background:#0b1120;border:1px solid #263248;border-radius:5px;padding:3px 4px;cursor:pointer';
+          cell.title = `${cr.num}. ${cr.name}: ${cr.role}`;
+          const inp = document.createElement('input'); inp.type = 'color'; inp.value = cfg.theme[cr.key];
+          inp.style.cssText = 'width:22px;height:22px;border:0;background:none;cursor:pointer;padding:0;flex:none';
+          inp.oninput = () => {
+            cfg.theme[cr.key] = inp.value;
+            ensureTheme(cfg);
+            renderStage();
+          };
+          const meta = document.createElement('span');
+          meta.style.cssText = 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;color:#cbd5e1';
+          meta.innerHTML = `<b style="color:#5eead4">${cr.num}.</b> ${esc(cr.name)}`;
+          cell.append(inp, meta);
+          grid10.appendChild(cell);
+        });
+        rpane.appendChild(grid10);
+
+        // Reference / Hero Image Controls (when making a template from an image)
+        if (cfg.refImage && cfg.refImage.src) {
+          const imgBox = document.createElement('div');
+          imgBox.style.cssText = 'display:grid;gap:5px;padding:7px;background:#0b1120;border:1px solid #14b8a6;border-radius:6px';
+          imgBox.innerHTML = '<div style="font-size:10.5px;font-weight:700;color:#5eead4">Source Image Layer</div>';
+          const mSeg = document.createElement('div'); mSeg.className = 'cst-seg';
+          [['hero', 'Hero Frame'], ['bg', 'Background'], ['trace', 'Trace Guide']].forEach(([m, l]) => {
+            const b = document.createElement('button'); b.type = 'button'; b.textContent = l;
+            if ((cfg.refImage.mode || 'hero') === m) b.className = 'on';
+            b.onclick = () => { cfg.refImage.mode = m; cfg.refImage.opacity = m === 'trace' ? 0.35 : m === 'bg' ? 0.28 : 0.95; renderRight(); renderStage(); };
+            mSeg.appendChild(b);
+          });
+          const opIn = document.createElement('input'); opIn.type = 'range'; opIn.min = 10; opIn.max = 100; opIn.value = Math.round((cfg.refImage.opacity ?? 0.9) * 100);
+          opIn.oninput = () => { cfg.refImage.opacity = Number(opIn.value) / 100; renderStage(); };
+          const bClr = document.createElement('button'); bClr.type = 'button'; bClr.className = 'cst-btn'; bClr.textContent = '✕ Remove Source Image';
+          bClr.onclick = () => { cfg.refImage = null; renderRight(); renderStage(); };
+          imgBox.append(mSeg, opIn, bClr);
+          rpane.appendChild(imgBox);
+        }
 
         const mkSlider = (lbl, min, max, step, val, onChg) => {
           const wrap = document.createElement('div'); wrap.className = 'cst-lbl';
@@ -1123,6 +1321,54 @@
       const fmt = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
       stage.className = 'cst-stage' + (cfg.deskMat === 'oak' ? ' oak' : cfg.deskMat === 'linen' ? ' linen' : cfg.deskMat === 'dark' ? ' dark' : '');
       stage.innerHTML = '';
+
+      // Full Visual Examples & Saved Templates Browse Mode inside Craft Studio
+      const bTog = $('cst-browse-tog');
+      if (bTog) { bTog.classList.toggle('on', browseMode); bTog.textContent = browseMode ? '✎ Back to Editor' : '☰ Examples'; }
+      if (browseMode) {
+        subbar.innerHTML = '<strong style="color:#5eead4;font-size:12px">Template &amp; Example Gallery</strong><span style="color:#94a3b8;font-size:11px">Click any example or saved template to open it in the Editor, or upload an image to build a new template.</span>';
+        const gal = document.createElement('div');
+        gal.style.cssText = 'width:100%;max-width:1100px;align-self:flex-start;display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px;padding:6px';
+        const allItems = [
+          ...customTemplates.map((t) => ({ id: t.id, name: t.name, tag: 'Saved Custom', cfg: t.cfg, isCustom: true })),
+          ...PACKS.map((p, idx) => ({
+            id: p.id, name: p.name, tag: (FORMATS[idx % FORMATS.length] || FORMATS[0]).name,
+            cfg: Object.assign({}, cfg, { format: (FORMATS[idx % FORMATS.length] || FORMATS[0]).id, pack: p.id, border: p.border, bg: p.bg, accent: p.accent, accent2: p.accent2, ink: p.ink, font: p.font, kicker: p.kicker, title: p.title, subtitle: p.subtitle, body: p.body, meta: p.meta, footer: p.footer, objects: [], refImage: null, theme: (THEME_PRESETS[idx % THEME_PRESETS.length] || THEME_PRESETS[0]).colors }),
+          })),
+        ];
+        allItems.forEach((item) => {
+          const th = ensureTheme(item.cfg);
+          const c = document.createElement('div');
+          c.style.cssText = 'background:#111827;border:1px solid #263248;border-radius:8px;overflow:hidden;cursor:pointer;display:flex;flex-direction:column;transition:border-color .15s';
+          c.onmouseenter = () => { c.style.borderColor = '#14b8a6'; };
+          c.onmouseleave = () => { c.style.borderColor = '#263248'; };
+          const pv = document.createElement('div');
+          pv.style.cssText = 'height:145px;background:#0b1120;display:flex;align-items:center;justify-content:center;padding:8px;overflow:hidden';
+          pv.innerHTML = renderTemplateSvg(Object.assign({}, item.cfg, { elementMode: 'full', showGuides: false }), 'front');
+          const svg = pv.querySelector('svg');
+          if (svg) svg.style.cssText = 'max-width:100%;max-height:100%;width:auto;height:auto;box-shadow:0 4px 14px rgba(0,0,0,.4)';
+          const sw = document.createElement('div');
+          sw.style.cssText = 'display:grid;grid-template-columns:repeat(10,1fr);height:6px';
+          COLOR_ROLES.forEach((cr) => { const d = document.createElement('div'); d.style.background = th[cr.key]; d.title = `${cr.num}. ${cr.name}`; sw.appendChild(d); });
+          const meta = document.createElement('div');
+          meta.style.cssText = 'padding:8px 10px;display:flex;align-items:center;justify-content:space-between;gap:6px';
+          meta.innerHTML = `<div style="min-width:0"><div style="font-weight:700;font-size:12px;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${esc(item.name)}</div><div style="font-size:10px;color:#94a3b8">${esc(item.tag)}</div></div><span style="font-size:10.5px;color:#5eead4;font-weight:700">Edit →</span>`;
+          c.append(pv, sw, meta);
+          c.onclick = () => {
+            Object.assign(cfg, JSON.parse(JSON.stringify(item.cfg)));
+            cfg.objects = cfg.objects || [];
+            ensureTheme(cfg);
+            activeCustomTplId = item.isCustom ? item.id : null;
+            selectedObjId = null;
+            browseMode = false;
+            renderAll();
+          };
+          gal.appendChild(c);
+        });
+        stage.appendChild(gal);
+        foot.innerHTML = `<strong>☰ Template &amp; Example Gallery</strong><span>${allItems.length} templates (10-Color Semantic Themes)</span><span style="margin-left:auto"><a href="browse.html" target="_blank" style="color:#5eead4">Open Public Browse Page ↗</a></span>`;
+        return;
+      }
 
       // Sub-bar above canvas (Side switcher, 3D Fold, Surface, Zoom)
       subbar.innerHTML = '';
@@ -1241,6 +1487,29 @@
       if (root.PC && root.PC.ui && typeof root.PC.ui.openBorderDesigner === 'function') root.PC.ui.openBorderDesigner();
       else if (root.CraftInserts && typeof root.CraftInserts.designer === 'function') root.CraftInserts.designer();
     };
+    $('cst-browse-tog').onclick = () => { browseMode = !browseMode; renderStage(); };
+    $('cst-from-img').onclick = () => {
+      const inp = document.createElement('input');
+      inp.type = 'file'; inp.accept = 'image/*';
+      inp.onchange = () => {
+        const file = inp.files && inp.files[0];
+        if (!file) return;
+        const fr = new FileReader();
+        fr.onload = async () => {
+          const dataUrl = String(fr.result || '');
+          const extracted = await extractThemeFromImage(dataUrl);
+          cfg.theme = extracted;
+          ensureTheme(cfg);
+          cfg.refImage = { src: dataUrl, mode: 'hero', opacity: 0.96 };
+          browseMode = false;
+          rightTab = 'style';
+          $('cst-rtabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'style'));
+          renderAll();
+        };
+        fr.readAsDataURL(file);
+      };
+      inp.click();
+    };
     $('cst-save-tpl').onclick = () => {
       leftTab = 'templates';
       $('cst-ltabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'templates'));
@@ -1309,7 +1578,7 @@
     const iv = setInterval(() => { if (attachToHostBar() || ++tries > 40) clearInterval(iv); }, 250);
   }
 
-  const api = { v: 2, open, FORMATS, BORDERS, PACKS, FONTS, STAMPS, renderTemplateSvg, renderBorderRect, spiroPath, svgToPngBlob };
+  const api = { v: 4, open, FORMATS, BORDERS, PACKS, FONTS, STAMPS, COLOR_ROLES, THEME_PRESETS, STUDIO_SHAPES, ensureTheme, extractThemeFromImage, loadCustomTemplates, saveCustomTemplates, renderTemplateSvg, renderBorderRect, spiroPath, svgToPngBlob };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   if (root) root.CraftStationeryStudio = api;
 })(typeof window !== 'undefined' ? window : typeof globalThis !== 'undefined' ? globalThis : null);

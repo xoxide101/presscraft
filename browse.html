@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Browse Templates &amp; Examples — PressCraft &amp; Card Studio</title>
+<style>
+  :root {
+    --bg: #0f1419; --panel: #18202c; --panel2: #111827; --line: #2b3545;
+    --fg: #f1f5f9; --muted: #94a3b8; --teal: #0d7377; --teal-hi: #14b8a6;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--fg); font: 13px/1.45 "Segoe UI", system-ui, -apple-system, sans-serif; min-height: 100vh; display: flex; flex-direction: column; }
+  header.top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; padding: 10px 18px; background: linear-gradient(90deg, #111827, #13363b); border-bottom: 2px solid var(--teal); box-shadow: 0 6px 24px rgba(0,0,0,.35); }
+  .brand { display: flex; align-items: center; gap: 8px; font-weight: 700; font-size: 15px; color: #fff; }
+  .brand .dot { width: 10px; height: 10px; border-radius: 50%; background: var(--teal-hi); box-shadow: 0 0 10px var(--teal-hi); }
+  .brand small { font-weight: 500; font-size: 11.5px; color: #99f6e4; margin-left: 4px; }
+  .sp { flex: 1; }
+  .inp { background: #0b1120; color: #fff; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; font: inherit; min-width: 220px; }
+  .inp:focus { outline: none; border-color: var(--teal-hi); }
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 6px; border: 1px solid #3b485e; background: #1e293b; color: #f8fafc; font: 600 12px/1.2 inherit; cursor: pointer; text-decoration: none; white-space: nowrap; }
+  .btn:hover { border-color: var(--teal-hi); background: #26354d; }
+  .btn.pri { background: var(--teal); border-color: var(--teal-hi); color: #fff; }
+  .btn.pri:hover { background: #0f868b; }
+  .toolbar { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; padding: 10px 18px; background: var(--panel2); border-bottom: 1px solid var(--line); }
+  .pill { padding: 4px 10px; border-radius: 99px; border: 1px solid var(--line); background: var(--panel); color: #cbd5e1; font: 600 11.5px inherit; cursor: pointer; }
+  .pill:hover { border-color: var(--teal-hi); color: #fff; }
+  .pill.on { background: var(--teal); border-color: var(--teal-hi); color: #fff; }
+  .legend { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding: 7px 18px; background: #0c121c; border-bottom: 1px solid #1f2937; font-size: 11px; color: var(--muted); }
+  .legend b { color: #5eead4; }
+  .legend .role { display: inline-flex; align-items: center; gap: 4px; background: #161f2e; border: 1px solid #263248; border-radius: 4px; padding: 2px 6px; }
+  main { flex: 1; padding: 18px; max-width: 1480px; width: 100%; margin: 0 auto; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; transition: transform .15s, border-color .15s, box-shadow .15s; }
+  .card:hover { transform: translateY(-2px); border-color: var(--teal-hi); box-shadow: 0 14px 32px rgba(0,0,0,.45); }
+  .thumb { height: 200px; background: #0b1120; display: flex; align-items: center; justify-content: center; padding: 12px; cursor: pointer; overflow: hidden; }
+  .thumb svg { max-width: 100%; max-height: 100%; width: auto; height: auto; box-shadow: 0 6px 18px rgba(0,0,0,.45); border-radius: 2px; }
+  .bar10 { display: grid; grid-template-columns: repeat(10, 1fr); height: 8px; border-top: 1px solid #0b1120; border-bottom: 1px solid #0b1120; }
+  .info { padding: 10px 12px; display: flex; flex-direction: column; gap: 6px; flex: 1; }
+  .info h3 { margin: 0; font-size: 13.5px; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .sub { font-size: 11px; color: var(--muted); display: flex; justify-content: space-between; }
+  .badge { font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 99px; background: rgba(20,184,166,.18); color: #5eead4; border: 1px solid rgba(20,184,166,.4); }
+  .acts { display: flex; gap: 6px; margin-top: auto; padding-top: 4px; }
+  .acts .btn { flex: 1; justify-content: center; padding: 5px 8px; font-size: 11.5px; }
+  /* Preview Modal */
+  .ov { position: fixed; inset: 0; z-index: 50; background: rgba(9,13,22,.82); display: flex; align-items: center; justify-content: center; padding: 18px; }
+  .ov[hidden] { display: none; }
+  .dlg { width: min(940px, 95vw); max-height: 90vh; background: var(--panel); border: 1px solid var(--line); border-radius: 10px; overflow: hidden; display: flex; flex-direction: column; box-shadow: 0 28px 70px rgba(0,0,0,.6); }
+  .dlg-hd { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: #111827; border-bottom: 1px solid var(--line); }
+  .dlg-body { display: grid; grid-template-columns: 1fr 290px; gap: 0; flex: 1; overflow: auto; }
+  .dlg-stage { background: #0b1120; padding: 20px; display: flex; align-items: center; justify-content: center; min-height: 360px; }
+  .dlg-stage svg { max-width: 100%; max-height: 68vh; width: auto; height: auto; box-shadow: 0 14px 40px rgba(0,0,0,.6); }
+  .dlg-side { padding: 14px; background: #141c28; border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 10px; }
+  .role-list { display: grid; gap: 4px; }
+  .role-row { display: flex; align-items: center; gap: 7px; font-size: 11px; padding: 3px 6px; background: #0f172a; border: 1px solid #263248; border-radius: 4px; }
+  .role-row i { width: 16px; height: 16px; border-radius: 3px; border: 1px solid rgba(255,255,255,.25); flex: none; }
+  .role-row code { margin-left: auto; color: #94a3b8; font-size: 10px; }
+  @media (max-width: 780px) { .dlg-body { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<header class="top">
+  <div class="brand"><span class="dot"></span>PressCraft &amp; Card Studio <small>Public Template &amp; Example Gallery</small></div>
+  <div class="sp"></div>
+  <input type="search" id="q" class="inp" placeholder="Search templates, styles, formats…">
+  <button type="button" class="btn" id="btn-img" title="Upload any image to extract a 10-color theme and create a template">🖼 Make Template from Image</button>
+  <a class="btn pri" href="index.html">← Open PressCraft Studio</a>
+</header>
+
+<div class="toolbar" id="cats"></div>
+<div class="legend" id="legend"></div>
+
+<main>
+  <div class="grid" id="grid"></div>
+</main>
+
+<div class="ov" id="ov" hidden>
+  <div class="dlg" role="dialog" aria-modal="true">
+    <div class="dlg-hd">
+      <strong id="m-title" style="font-size:14px"></strong>
+      <button type="button" class="btn" id="m-close">✕ Close</button>
+    </div>
+    <div class="dlg-body">
+      <div class="dlg-stage" id="m-stage"></div>
+      <div class="dlg-side" id="m-side"></div>
+    </div>
+  </div>
+</div>
+
+<script src="js/craft-stationery-studio.js?v=20261214-p45"></script>
+<script>
+(function () {
+  'use strict';
+  const CS = window.CraftStationeryStudio;
+  if (!CS) return;
+
+  const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+  let curCat = 'all';
+  let query = '';
+
+  // Render 10-Color Semantic Legend
+  const leg = document.getElementById('legend');
+  leg.innerHTML = '<b>10-Color Theme Positions:</b> ' + CS.COLOR_ROLES.map((r) =>
+    `<span class="role" title="${esc(r.role)}"><b>${r.num}.</b> ${esc(r.name)}</span>`
+  ).join('');
+
+  function buildCatalog() {
+    const saved = CS.loadCustomTemplates().map((t) => ({
+      id: t.id, name: t.name, cat: t.cfg.format || 'custom', isCustom: true,
+      fmtName: (CS.FORMATS.find((f) => f.id === t.cfg.format) || CS.FORMATS[0]).name,
+      dims: (CS.FORMATS.find((f) => f.id === t.cfg.format) || CS.FORMATS[0]).dims,
+      cfg: t.cfg,
+    }));
+    const examples = CS.PACKS.map((p, idx) => {
+      const fmt = CS.FORMATS[idx % CS.FORMATS.length];
+      const cfg = {
+        format: fmt.id, pack: p.id, border: p.border,
+        bg: p.bg, accent: p.accent, accent2: p.accent2, ink: p.ink, font: p.font,
+        kicker: p.kicker, title: p.title, subtitle: p.subtitle, body: p.body, meta: p.meta, footer: p.footer,
+        panelBorders: true, showGuides: false, elementMode: 'full', borderInset: 16, borderWeight: 1.6,
+        spiro: { R: 28, r: 10, d: 14 }, stamps: { watermark: p.id === 'spiro' }, objects: [],
+      };
+      CS.ensureTheme(cfg);
+      return { id: p.id, name: p.name, cat: fmt.id, isCustom: false, fmtName: fmt.name, dims: fmt.dims, cfg };
+    });
+    return [...saved, ...examples];
+  }
+
+  function renderCats() {
+    const catsEl = document.getElementById('cats');
+    const list = [['all', 'All Templates'], ['saved', 'My Saved'], ...CS.FORMATS.map((f) => [f.id, f.name])];
+    catsEl.innerHTML = '';
+    list.forEach(([id, lbl]) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pill' + (curCat === id ? ' on' : '');
+      b.textContent = lbl;
+      b.onclick = () => { curCat = id; renderCats(); renderGrid(); };
+      catsEl.appendChild(b);
+    });
+  }
+
+  function openPreview(item) {
+    const ov = document.getElementById('ov');
+    document.getElementById('m-title').textContent = `${item.name} · ${item.fmtName} (${item.dims})`;
+    const svg = CS.renderTemplateSvg(Object.assign({}, item.cfg, { elementMode: 'full', showGuides: false }), 'front');
+    document.getElementById('m-stage').innerHTML = svg;
+    const th = CS.ensureTheme(item.cfg);
+    const side = document.getElementById('m-side');
+    side.innerHTML = '<div style="font-weight:700;font-size:11.5px;color:#5eead4;text-transform:uppercase;letter-spacing:.05em">10-Color Semantic Palette</div>';
+    const rl = document.createElement('div'); rl.className = 'role-list';
+    CS.COLOR_ROLES.forEach((cr) => {
+      const row = document.createElement('div'); row.className = 'role-row';
+      row.title = cr.role;
+      row.innerHTML = `<i style="background:${th[cr.key]}"></i><span><b>${cr.num}.</b> ${esc(cr.name)}</span><code>${esc(th[cr.key])}</code>`;
+      rl.appendChild(row);
+    });
+    side.appendChild(rl);
+
+    const editUrl = `index.html?studio=1&tpl=${encodeURIComponent(item.id)}`;
+    const bEdit = document.createElement('button');
+    bEdit.type = 'button'; bEdit.className = 'btn pri'; bEdit.style.justifyContent = 'center';
+    bEdit.textContent = '✎ Open in Card Studio Editor →';
+    bEdit.onclick = () => { window.location.assign(editUrl); };
+
+    const bSvg = document.createElement('button');
+    bSvg.type = 'button'; bSvg.className = 'btn'; bSvg.style.justifyContent = 'center';
+    bSvg.textContent = '⬇ Download Vector SVG';
+    bSvg.onclick = () => {
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+      a.download = `${item.id}.svg`; a.click();
+    };
+    const bPng = document.createElement('button');
+    bPng.type = 'button'; bPng.className = 'btn'; bPng.style.justifyContent = 'center';
+    bPng.textContent = '⬇ Download 300 DPI PNG';
+    bPng.onclick = async () => {
+      const blob = await CS.svgToPngBlob(svg, 2.5);
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = `${item.id}.png`; a.click();
+    };
+    side.append(bEdit, bSvg, bPng);
+    ov.hidden = false;
+  }
+
+  function renderGrid() {
+    const grid = document.getElementById('grid');
+    const all = buildCatalog().filter((it) => {
+      if (curCat === 'saved' && !it.isCustom) return false;
+      if (curCat !== 'all' && curCat !== 'saved' && it.cat !== curCat) return false;
+      if (query) {
+        const hay = `${it.name} ${it.fmtName} ${it.cfg.title || ''} ${it.cfg.border || ''}`.toLowerCase();
+        if (!hay.includes(query)) return false;
+      }
+      return true;
+    });
+    grid.innerHTML = '';
+    if (!all.length) {
+      grid.innerHTML = '<div style="grid-column:1/-1;padding:32px;text-align:center;color:#94a3b8">No matching templates yet. Click <b>🖼 Make Template from Image</b> or save one in Card Studio!</div>';
+      return;
+    }
+    all.forEach((item) => {
+      const th = CS.ensureTheme(item.cfg);
+      const card = document.createElement('article'); card.className = 'card';
+      const thumb = document.createElement('div'); thumb.className = 'thumb';
+      thumb.innerHTML = CS.renderTemplateSvg(Object.assign({}, item.cfg, { elementMode: 'full', showGuides: false }), 'front');
+      thumb.onclick = () => openPreview(item);
+
+      const bar10 = document.createElement('div'); bar10.className = 'bar10';
+      CS.COLOR_ROLES.forEach((cr) => {
+        const d = document.createElement('div'); d.style.background = th[cr.key];
+        d.title = `${cr.num}. ${cr.name}: ${cr.role} (${th[cr.key]})`;
+        bar10.appendChild(d);
+      });
+
+      const info = document.createElement('div'); info.className = 'info';
+      info.innerHTML = `<h3>${esc(item.name)}</h3><div class="sub"><span>${esc(item.fmtName)} · ${esc(item.dims)}</span>${item.isCustom ? '<span class="badge">Saved</span>' : ''}</div>`;
+      const acts = document.createElement('div'); acts.className = 'acts';
+      const bPrev = document.createElement('button'); bPrev.type = 'button'; bPrev.className = 'btn'; bPrev.textContent = '👁 Preview';
+      bPrev.onclick = () => openPreview(item);
+      const bOpen = document.createElement('button'); bOpen.type = 'button'; bOpen.className = 'btn pri'; bOpen.textContent = 'Edit →';
+      bOpen.onclick = () => { window.location.assign(`index.html?studio=1&tpl=${encodeURIComponent(item.id)}`); };
+      acts.append(bPrev, bOpen);
+      info.appendChild(acts);
+      card.append(thumb, bar10, info);
+      grid.appendChild(card);
+    });
+  }
+
+  document.getElementById('q').oninput = (e) => { query = e.target.value.trim().toLowerCase(); renderGrid(); };
+  document.getElementById('m-close').onclick = () => { document.getElementById('ov').hidden = true; };
+  document.getElementById('ov').onclick = (e) => { if (e.target.id === 'ov') e.target.hidden = true; };
+
+  // Make Template from Image right from the public Browse Page!
+  document.getElementById('btn-img').onclick = () => {
+    const inp = document.createElement('input');
+    inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = () => {
+      const file = inp.files && inp.files[0];
+      if (!file) return;
+      const fr = new FileReader();
+      fr.onload = async () => {
+        const src = String(fr.result || '');
+        const theme = await CS.extractThemeFromImage(src);
+        const cleanName = file.name.replace(/\.[^.]+$/, '') || 'Image Template';
+        const cfg = {
+          format: 'invitation', pack: 'custom', border: 'double',
+          font: CS.FONTS[0].css,
+          kicker: 'CREATED FROM IMAGE', title: cleanName, subtitle: 'Auto-extracted 10-color semantic palette',
+          body: 'Edit this template in Card Studio to adjust text, shapes, borders, or switch between Hero Frame, Background, and Trace Guide modes.',
+          meta: '300 DPI Vector Ready · PressCraft', footer: 'Saved to Public Template Gallery',
+          panelBorders: true, showGuides: false, elementMode: 'full', borderInset: 16, borderWeight: 1.6,
+          spiro: { R: 28, r: 10, d: 14 }, stamps: {}, objects: [],
+          theme, refImage: { src, mode: 'hero', opacity: 0.96 },
+        };
+        CS.ensureTheme(cfg);
+        const list = CS.loadCustomTemplates();
+        const entry = { id: 'tpl_' + Date.now().toString(36), name: cleanName, updatedAt: new Date().toISOString(), cfg };
+        list.unshift(entry);
+        CS.saveCustomTemplates(list);
+        curCat = 'all'; renderCats(); renderGrid();
+        openPreview({ id: entry.id, name: entry.name, cat: cfg.format, isCustom: true, fmtName: 'Invitation', dims: '5 × 7 in', cfg });
+      };
+      fr.readAsDataURL(file);
+    };
+    inp.click();
+  };
+
+  renderCats();
+  renderGrid();
+})();
+</script>
+</body>
+</html>

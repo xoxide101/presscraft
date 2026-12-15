@@ -26,9 +26,9 @@
     tree: '<svg viewBox="0 0 16 16"><rect x="2" y="2" width="4" height="3" rx="0.6"/><rect x="8.5" y="6.5" width="5.5" height="3" rx="0.6"/><rect x="8.5" y="11" width="5.5" height="3" rx="0.6"/><path d="M4 5v7.5h4.5M4 8h4.5"/></svg>',
   };
 
-  function openStudio(formatId) {
+  function openStudio(formatId, extraOpts) {
     if (!window.CraftStationeryStudio) return;
-    window.CraftStationeryStudio.open({
+    window.CraftStationeryStudio.open(Object.assign({
       target: 'presscraft',
       format: formatId || 'invitation',
       onInsert: async ({ pngBlob, cfg }) => {
@@ -46,7 +46,7 @@
           console.error('[PressCraft Studio Hook]', err);
         }
       },
-    });
+    }, extraOpts || {}));
   }
 
   function openLive3DPreview() {
@@ -431,6 +431,7 @@
           <span>New Publication · Page Layout, Print Production &amp; Stationery</span>
         </div>
         <input type="search" class="pc-hub-search" id="pc-hub-q" placeholder="Filter formats, sizes, Avery codes...">
+        <a class="pc-pro-btn" href="browse.html" style="text-decoration:none" title="Open the public Template &amp; Example Gallery viewable by everyone">Browse Templates</a>
         <button type="button" class="pc-pro-btn" id="pc-hub-open">Open Project...</button>
         <button type="button" class="pc-pro-btn pri" id="pc-hub-resume" hidden>Resume Last</button>
       </div>
@@ -601,6 +602,14 @@
   function init() {
     buildPrecisionChrome();
     wireStartAndBorders();
+    // Deep-link from public browse.html (?studio=1&tpl=...)
+    try {
+      const qs = new URLSearchParams(location.search);
+      if (qs.get('studio') === '1') {
+        const tpl = qs.get('tpl') || '';
+        setTimeout(() => openStudio('invitation', { templateId: tpl || undefined }), 350);
+      }
+    } catch {}
   }
 
   window.PressCraftStudioOpen = openStudio;
