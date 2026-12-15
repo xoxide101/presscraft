@@ -232,6 +232,7 @@
       addItem('Toggle Text Wrap', () => { if (o) { o.wrap = !o.wrap; if (window.PC.flow) window.PC.flow(c, window.PC.cur); c.requestRenderAll(); window.PC.changed(); notify(o.wrap ? 'Text wrap ON.' : 'Text wrap OFF.'); } }, !o);
       addHr();
       addItem('Layers Panel…', openLayersPanel, false);
+      addItem('Content & Section Tree…', () => window.PressCraftContentTree && window.PressCraftContentTree.open(), false);
       addItem('Master Pages…', openMasterPages, false);
       addItem('Delete', () => { if (o) { c.remove(o); c.discardActiveObject(); c.requestRenderAll(); window.PC.changed(); } }, !o);
 
