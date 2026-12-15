@@ -484,7 +484,8 @@
   /* --- Lower-Left Live Color & CMYK Separation Mini-Preview Dock --- */
   let miniMode = 'rgb'; // 'rgb' | 'cmyk' | 'bw' | 'c' | 'm' | 'y' | 'k' | 'quad'
   let miniApplyMain = false;
-  let miniCollapsed = false;
+  let miniSize = 'normal'; // 'min' | 'normal' | 'expanded'
+  try { const sv = localStorage.getItem('presscraft-color-dock-size'); if (sv === 'min' || sv === 'normal' || sv === 'expanded') miniSize = sv; } catch {}
   let miniTimer = 0;
 
   function applyMainCanvasViewFilter() {
@@ -508,14 +509,15 @@
     if (!dock) return;
     const hide = !window.PC || !window.PC.doc || (startEl && !startEl.hidden);
     dock.style.display = hide ? 'none' : 'flex';
-    if (hide || miniCollapsed) return;
+    if (hide || miniSize === 'min') return;
 
     const src = document.getElementById('c');
     const mc = document.getElementById('pc-mini-cv');
     const stat = document.getElementById('pc-mini-stat');
     if (!src || !mc || !src.width || !src.height) return;
 
-    const maxW = 196, maxH = 148;
+    const isBig = miniSize === 'expanded';
+    const maxW = isBig ? 390 : 196, maxH = isBig ? 290 : 148;
     const ratio = src.width / Math.max(1, src.height);
     let w = maxW, h = Math.round(maxW / ratio);
     if (h > maxH) { h = maxH; w = Math.round(maxH * ratio); }
@@ -596,7 +598,8 @@
     dock.style.cssText = 'position:fixed;left:56px;bottom:32px;z-index:2147483016;display:none;flex-direction:column;width:224px;background:#18202c;color:#f1f5f9;border:1px solid #334155;border-radius:7px;box-shadow:0 12px 32px rgba(0,0,0,0.42);overflow:hidden;font:11px/1.3 "Segoe UI",system-ui,sans-serif';
 
     const hd = document.createElement('div');
-    hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:linear-gradient(90deg,#075e54,#14363a);color:#fff';
+    hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:linear-gradient(90deg,#075e54,#14363a);color:#fff;cursor:pointer;user-select:none';
+    hd.title = 'Click header to minimize or expand';
     const title = document.createElement('strong');
     title.id = 'pc-mini-title';
     title.style.fontSize = '11px';
@@ -607,17 +610,27 @@
     const mkHB = (txt, tip, fn) => {
       const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip;
       b.style.cssText = 'border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;cursor:pointer';
-      b.onclick = fn; return b;
+      b.onclick = (e) => { e.stopPropagation(); fn(); }; return b;
     };
+
+    const applySize = (next) => {
+      miniSize = next;
+      try { localStorage.setItem('presscraft-color-dock-size', miniSize); } catch {}
+      body.style.display = miniSize === 'min' ? 'none' : 'grid';
+      dock.style.width = miniSize === 'min' ? '196px' : miniSize === 'expanded' ? '420px' : '224px';
+      mc.style.maxHeight = miniSize === 'expanded' ? '290px' : '148px';
+      bExp.textContent = miniSize === 'expanded' ? '⤡' : '⤢';
+      bExp.title = miniSize === 'expanded' ? 'Normal Mini-Preview size' : 'Expand larger preview';
+      bMin.textContent = miniSize === 'min' ? 'Expand' : '—';
+      bMin.title = miniSize === 'min' ? 'Expand Color Preview' : 'Minimize to pill';
+      if (miniSize !== 'min') renderMiniPreview();
+    };
+
     const bFull = mkHB('Full', 'Open full Prepress Separations & 4-Edge Calibration Proof', openSeparationsInspector);
-    const bMin = mkHB('—', 'Collapse / Expand Mini Preview', () => {
-      miniCollapsed = !miniCollapsed;
-      body.style.display = miniCollapsed ? 'none' : 'grid';
-      dock.style.width = miniCollapsed ? '186px' : '224px';
-      bMin.textContent = miniCollapsed ? '▢' : '—';
-      if (!miniCollapsed) renderMiniPreview();
-    });
-    hdActs.append(bFull, bMin);
+    const bExp = mkHB('⤢', 'Expand larger preview', () => applySize(miniSize === 'expanded' ? 'normal' : 'expanded'));
+    const bMin = mkHB('—', 'Minimize to pill', () => applySize(miniSize === 'min' ? 'normal' : 'min'));
+    hd.onclick = () => applySize(miniSize === 'min' ? 'normal' : 'min');
+    hdActs.append(bFull, bExp, bMin);
     hd.append(title, hdActs);
 
     const body = document.createElement('div');
@@ -673,6 +686,7 @@
     body.append(modesRow, stage, stat, mainChk);
     dock.append(hd, body);
     document.body.appendChild(dock);
+    applySize(miniSize);
   }
 
   let miniTries = 0;
