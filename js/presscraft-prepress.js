@@ -18,12 +18,28 @@
     ['cmyk-film', '4-Color CMYK Separations (Press Film K-Density: C, M, Y, K)'],
   ];
 
-  const PLATES = [
-    { key: 'c', name: 'CYAN PLATE (C)', short: 'C', angle: '15°', ink: [0, 174, 239], hex: '#00aeef' },
-    { key: 'm', name: 'MAGENTA PLATE (M)', short: 'M', angle: '75°', ink: [236, 0, 140], hex: '#ec008c' },
-    { key: 'y', name: 'YELLOW PLATE (Y)', short: 'Y', angle: '0°', ink: [255, 242, 0], hex: '#fff200' },
-    { key: 'k', name: 'BLACK / KEY PLATE (K)', short: 'K', angle: '45°', ink: [17, 17, 17], hex: '#111111' },
-  ];
+  const ALL_PLATES = {
+    c:  { key: 'c',  name: 'CYAN PLATE (C)', short: 'C', angle: '15°', ink: [0, 174, 239], hex: '#00aeef' },
+    m:  { key: 'm',  name: 'MAGENTA PLATE (M)', short: 'M', angle: '75°', ink: [236, 0, 140], hex: '#ec008c' },
+    y:  { key: 'y',  name: 'YELLOW PLATE (Y)', short: 'Y', angle: '0°', ink: [255, 242, 0], hex: '#fff200' },
+    k:  { key: 'k',  name: 'BLACK / KEY PLATE (K)', short: 'K', angle: '45°', ink: [17, 17, 17], hex: '#111111' },
+    lc: { key: 'lc', name: 'LIGHT CYAN (Lc)', short: 'Lc', angle: '15°', ink: [118, 212, 248], hex: '#76d4f8' },
+    lm: { key: 'lm', name: 'LIGHT MAGENTA (Lm)', short: 'Lm', angle: '75°', ink: [246, 148, 200], hex: '#f694c8' },
+    lk: { key: 'lk', name: 'LIGHT BLACK / GRAY (Lk)', short: 'Lk', angle: '45°', ink: [122, 122, 122], hex: '#7a7a7a' },
+    o:  { key: 'o',  name: 'ORANGE PLATE (O)', short: 'O', angle: '30°', ink: [255, 106, 0], hex: '#ff6a00' },
+    g:  { key: 'g',  name: 'GREEN PLATE (G)', short: 'G', angle: '60°', ink: [0, 166, 81], hex: '#00a651' },
+    v:  { key: 'v',  name: 'VIOLET PLATE (V)', short: 'V', angle: '105°', ink: [109, 40, 217], hex: '#6d28d9' },
+  };
+  const PLATES = [ALL_PLATES.c, ALL_PLATES.m, ALL_PLATES.y, ALL_PLATES.k];
+
+  const COLOR_SYSTEMS = {
+    cmyk:          { id: 'cmyk',          name: 'CMYK (4-Ink Process)',              short: 'CMYK',         channels: ['c', 'm', 'y', 'k'] },
+    cmyklclm:      { id: 'cmyklclm',      name: 'CMYKLcLm (6-Ink Photo)',            short: 'CMYKLcLm',     channels: ['c', 'm', 'y', 'k', 'lc', 'lm'] },
+    cmykog:        { id: 'cmykog',        name: 'CMYKOG (6-Ink Hexachrome)',         short: 'CMYKOG',       channels: ['c', 'm', 'y', 'k', 'o', 'g'] },
+    cmykogv:       { id: 'cmykogv',       name: 'CMYKOGV (7-Ink Expanded Gamut)',    short: 'CMYKOGV',      channels: ['c', 'm', 'y', 'k', 'o', 'g', 'v'] },
+    cmyklclmog:    { id: 'cmyklclmog',    name: 'CMYKLcLmOG (8-Ink Wide-Gamut)',     short: 'CMYKLcLmOG',   channels: ['c', 'm', 'y', 'k', 'lc', 'lm', 'o', 'g'] },
+    cmyklclmogvlk: { id: 'cmyklclmogvlk', name: 'CMYKLcLmOGV+Lk (10-Ink Fine-Art)',  short: '10-Ink Pro',   channels: ['c', 'm', 'y', 'k', 'lc', 'lm', 'lk', 'o', 'g', 'v'] },
+  };
 
   const MARGIN_MM = 14; // commercial prepress slug & marks margin around all 4 edges
 
@@ -34,6 +50,55 @@
     if (k >= 0.999) return [0, 0, 0, 1];
     const inv = 1 / (1 - k);
     return [(1 - rn - k) * inv, (1 - gn - k) * inv, (1 - bn - k) * inv, k];
+  }
+
+  // Multi-ink separation for 4, 6, 7, 8, and 10-channel print color systems
+  function rgbToSystemInks(r, g, b, sysId) {
+    let [c, m, y, k] = rgbToCmyk(r, g, b);
+    let lc = 0, lm = 0, lk = 0, o = 0, gr = 0, v = 0;
+    const ch = (COLOR_SYSTEMS[sysId] || COLOR_SYSTEMS.cmyk).channels;
+    if (ch.includes('o')) {
+      o = Math.min(m, y) * 0.85;
+      m = Math.max(0, m - o * 0.65);
+      y = Math.max(0, y - o * 0.65);
+    }
+    if (ch.includes('g')) {
+      gr = Math.min(c, y) * 0.85;
+      c = Math.max(0, c - gr * 0.65);
+      y = Math.max(0, y - gr * 0.65);
+    }
+    if (ch.includes('v')) {
+      v = Math.min(c, m) * 0.85;
+      c = Math.max(0, c - v * 0.65);
+      m = Math.max(0, m - v * 0.65);
+    }
+    if (ch.includes('lc')) {
+      lc = c <= 0.42 ? c / 0.42 : Math.max(0, 1 - (c - 0.42) / 0.35);
+      c = c <= 0.32 ? 0 : (c - 0.32) / 0.68;
+    }
+    if (ch.includes('lm')) {
+      lm = m <= 0.42 ? m / 0.42 : Math.max(0, 1 - (m - 0.42) / 0.35);
+      m = m <= 0.32 ? 0 : (m - 0.32) / 0.68;
+    }
+    if (ch.includes('lk')) {
+      lk = k <= 0.45 ? k / 0.45 : Math.max(0, 1 - (k - 0.45) / 0.35);
+      k = k <= 0.35 ? 0 : (k - 0.35) / 0.65;
+    }
+    return { c, m, y, k, lc, lm, lk, o, g: gr, v };
+  }
+
+  function blendInksToRgb(inks, activeKeys) {
+    let R = 1, G = 1, B = 1;
+    for (let j = 0; j < activeKeys.length; j++) {
+      const k = activeKeys[j];
+      const d = inks[k] || 0;
+      if (d <= 0.001) continue;
+      const p = ALL_PLATES[k];
+      R *= 1 - d * (1 - p.ink[0] / 255);
+      G *= 1 - d * (1 - p.ink[1] / 255);
+      B *= 1 - d * (1 - p.ink[2] / 255);
+    }
+    return [Math.round(R * 255), Math.round(G * 255), Math.round(B * 255)];
   }
 
   // Draw Registration Target (crosshair + circle) at (cx, cy) with radius r
@@ -364,20 +429,32 @@
     baseSnap.height = Math.max(120, Math.round(srcCanvas.height * scale));
     baseSnap.getContext('2d').drawImage(srcCanvas, 0, 0, baseSnap.width, baseSnap.height);
 
-    const state = { c: true, m: true, y: true, k: true, bw: false, film: false, marks: true };
+    let curSysId = miniSystem || 'cmyk';
+    const state = { bw: false, film: false, marks: true };
+    Object.keys(ALL_PLATES).forEach((k) => { state[k] = true; });
 
-    // Calculate live channel ink coverage & Peak TAC%
     const sData = baseSnap.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, baseSnap.width, baseSnap.height).data;
-    let sumC = 0, sumM = 0, sumY = 0, sumK = 0, peakTac = 0, nPx = sData.length / 4;
-    for (let i = 0; i < sData.length; i += 4) {
-      const [cc, mm, yy, kk] = rgbToCmyk(sData[i], sData[i + 1], sData[i + 2]);
-      sumC += cc; sumM += mm; sumY += yy; sumK += kk;
-      const tac = (cc + mm + yy + kk) * 100;
-      if (tac > peakTac) peakTac = tac;
+    const nPx = sData.length / 4;
+    let peakTac = 0;
+    let avgs = {};
+    function recalcCoverage() {
+      const sys = COLOR_SYSTEMS[curSysId] || COLOR_SYSTEMS.cmyk;
+      const sums = {};
+      sys.channels.forEach((k) => { sums[k] = 0; });
+      peakTac = 0;
+      for (let i = 0; i < sData.length; i += 4) {
+        const inks = rgbToSystemInks(sData[i], sData[i + 1], sData[i + 2], curSysId);
+        let tac = 0;
+        sys.channels.forEach((k) => { sums[k] += inks[k]; tac += inks[k] * 100; });
+        if (tac > peakTac) peakTac = tac;
+      }
+      avgs = {};
+      sys.channels.forEach((k) => { avgs[k] = ((sums[k] / Math.max(1, nPx)) * 100).toFixed(1) + '%'; });
     }
-    const avg = (v) => ((v / Math.max(1, nPx)) * 100).toFixed(1) + '%';
+    recalcCoverage();
 
     function renderProof() {
+      const sys = COLOR_SYSTEMS[curSysId] || COLOR_SYSTEMS.cmyk;
       const framed = state.marks ? wrapWithMarksBase(baseSnap, p.w, p.h, state.bw) : { canvas: baseSnap, m: 0, k: baseSnap.width / Math.max(1, p.w) };
       const w = framed.canvas.width, h = framed.canvas.height;
       previewCanvas.width = w; previewCanvas.height = h;
@@ -389,59 +466,81 @@
       } else {
         const fd = framed.canvas.getContext('2d', { willReadFrequently: true }).getImageData(0, 0, w, h).data;
         const out = pCtx.createImageData(w, h), od = out.data;
-        const activeCount = (state.c ? 1 : 0) + (state.m ? 1 : 0) + (state.y ? 1 : 0) + (state.k ? 1 : 0);
+        const activeKeys = sys.channels.filter((k) => state[k]);
+        const soloKey = state.film && activeKeys.length === 1 ? activeKeys[0] : null;
         for (let i = 0; i < fd.length; i += 4) {
-          const [cc, mm, yy, kk] = rgbToCmyk(fd[i], fd[i + 1], fd[i + 2]);
-          const C = state.c ? cc : 0, M = state.m ? mm : 0, Y = state.y ? yy : 0, K = state.k ? kk : 0;
-          if (state.film && activeCount === 1) {
-            const v = C || M || Y || K;
-            const g = Math.round(255 * (1 - v));
+          const inks = rgbToSystemInks(fd[i], fd[i + 1], fd[i + 2], curSysId);
+          if (soloKey) {
+            const g = Math.round(255 * (1 - (inks[soloKey] || 0)));
             od[i] = od[i + 1] = od[i + 2] = g;
           } else {
-            od[i] = Math.round(255 * (1 - C) * (1 - K));
-            od[i + 1] = Math.round(255 * (1 - M) * (1 - K));
-            od[i + 2] = Math.round(255 * (1 - Y) * (1 - K));
+            const [rr, gg, bb] = blendInksToRgb(inks, activeKeys);
+            od[i] = rr; od[i + 1] = gg; od[i + 2] = bb;
           }
           od[i + 3] = 255;
         }
         pCtx.putImageData(out, 0, 0);
       }
       if (state.marks) {
-        const activeList = state.bw ? 'B&W (K-ONLY)' : PLATES.filter((pl) => state[pl.key]).map((pl) => pl.short).join('+') || 'NONE';
+        const activeList = state.bw ? 'B&W (K-ONLY)' : sys.channels.filter((k) => state[k]).map((k) => ALL_PLATES[k].short).join('+') || 'NONE';
         drawRegistrationAndSlug(pCtx, w, h, framed.m, framed.k,
-          `${window.PC.doc.name || 'PressCraft'} · LIVE PROOF: ${activeList} · ${(p.w / 25.4).toFixed(2)}×${(p.h / 25.4).toFixed(2)}in`);
+          `${window.PC.doc.name || 'PressCraft'} · ${sys.short}: ${activeList} · ${(p.w / 25.4).toFixed(2)}×${(p.h / 25.4).toFixed(2)}in`);
       }
     }
 
-    const plateBox = document.createElement('div');
-    plateBox.style.cssText = 'display:grid;gap:6px;background:#0f172a;padding:9px;border-radius:6px;border:1px solid #334155';
-    plateBox.innerHTML = '<div style="font-weight:700;font-size:11px;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em">Process Plates (CMYK)</div>';
-
-    const avgs = { c: avg(sumC), m: avg(sumM), y: avg(sumY), k: avg(sumK) };
-    const plateChecks = {};
-    PLATES.forEach((pl) => {
-      const row = document.createElement('label');
-      row.style.cssText = 'display:flex;align-items:center;gap:8px;cursor:pointer;font-size:12px';
-      const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = true;
-      plateChecks[pl.key] = cb;
-      cb.onchange = () => { state.bw = false; bwCb.checked = false; state[pl.key] = cb.checked; renderProof(); };
-      const sw = document.createElement('span');
-      sw.style.cssText = `width:12px;height:12px;border-radius:2px;background:${pl.hex};border:1px solid rgba(255,255,255,0.35);display:inline-block`;
-      const tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = `${pl.short} · ${pl.angle}`;
-      const pc = document.createElement('span'); pc.style.cssText = 'color:#94a3b8;font-variant-numeric:tabular-nums'; pc.textContent = avgs[pl.key];
-      const solo = document.createElement('button'); solo.type = 'button'; solo.className = 'pc-pro-btn'; solo.style.cssText = 'padding:1px 7px;font-size:10px;color:#f1f5f9;background:#1e293b;border-color:#475569'; solo.textContent = 'Solo';
-      solo.onclick = (e) => {
-        e.preventDefault(); state.bw = false; bwCb.checked = false;
-        PLATES.forEach((x) => { state[x.key] = x.key === pl.key; plateChecks[x.key].checked = state[x.key]; });
-        renderProof();
-      };
-      row.append(cb, sw, tx, pc, solo);
-      plateBox.appendChild(row);
+    const sysWrap = document.createElement('div');
+    sysWrap.style.cssText = 'display:grid;gap:4px;background:#0f172a;padding:9px;border-radius:6px;border:1px solid #334155';
+    sysWrap.innerHTML = '<div style="font-weight:700;font-size:11px;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em">Color Ink System</div>';
+    const sysSel = document.createElement('select');
+    sysSel.style.cssText = 'background:#1e293b;color:#f1f5f9;border:1px solid #475569;border-radius:4px;padding:5px 7px;font:600 11.5px/1.2 inherit';
+    Object.values(COLOR_SYSTEMS).forEach((s) => {
+      const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name;
+      if (s.id === curSysId) opt.selected = true;
+      sysSel.appendChild(opt);
     });
+    sysWrap.appendChild(sysSel);
 
-    const bAll = document.createElement('button'); bAll.type = 'button'; bAll.className = 'pc-pro-btn'; bAll.style.cssText = 'justify-content:center;color:#f1f5f9;background:#1e293b;border-color:#475569'; bAll.textContent = 'All 4 Plates (Composite CMYK)';
-    bAll.onclick = () => { state.bw = false; bwCb.checked = false; PLATES.forEach((x) => { state[x.key] = true; plateChecks[x.key].checked = true; }); renderProof(); };
-    plateBox.appendChild(bAll);
+    const plateBox = document.createElement('div');
+    plateBox.style.cssText = 'display:grid;gap:5px;background:#0f172a;padding:9px;border-radius:6px;border:1px solid #334155';
+    const plateChecks = {};
+
+    function rebuildPlateRows() {
+      const sys = COLOR_SYSTEMS[curSysId] || COLOR_SYSTEMS.cmyk;
+      plateBox.innerHTML = `<div style="font-weight:700;font-size:11px;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em">Plates (${sys.channels.length}-Ink ${sys.short})</div>`;
+      sys.channels.forEach((k) => {
+        const pl = ALL_PLATES[k];
+        const row = document.createElement('label');
+        row.style.cssText = 'display:flex;align-items:center;gap:7px;cursor:pointer;font-size:11.5px';
+        const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = state[k] !== false;
+        plateChecks[k] = cb;
+        cb.onchange = () => { state.bw = false; bwCb.checked = false; state[k] = cb.checked; renderProof(); };
+        const sw = document.createElement('span');
+        sw.style.cssText = `width:12px;height:12px;border-radius:2px;background:${pl.hex};border:1px solid rgba(255,255,255,0.35);display:inline-block;flex:none`;
+        const tx = document.createElement('span'); tx.style.flex = '1'; tx.textContent = `${pl.short} · ${pl.angle}`;
+        const pc = document.createElement('span'); pc.style.cssText = 'color:#94a3b8;font-variant-numeric:tabular-nums'; pc.textContent = avgs[k] || '0.0%';
+        const solo = document.createElement('button'); solo.type = 'button'; solo.className = 'pc-pro-btn'; solo.style.cssText = 'padding:1px 7px;font-size:10px;color:#f1f5f9;background:#1e293b;border-color:#475569'; solo.textContent = 'Solo';
+        solo.onclick = (e) => {
+          e.preventDefault(); state.bw = false; bwCb.checked = false;
+          sys.channels.forEach((x) => { state[x] = x === k; if (plateChecks[x]) plateChecks[x].checked = state[x]; });
+          renderProof();
+        };
+        row.append(cb, sw, tx, pc, solo);
+        plateBox.appendChild(row);
+      });
+      const bAll = document.createElement('button'); bAll.type = 'button'; bAll.className = 'pc-pro-btn'; bAll.style.cssText = 'justify-content:center;color:#f1f5f9;background:#1e293b;border-color:#475569;margin-top:2px'; bAll.textContent = `All ${sys.channels.length} Plates (Composite)`;
+      bAll.onclick = () => { state.bw = false; bwCb.checked = false; sys.channels.forEach((x) => { state[x] = true; if (plateChecks[x]) plateChecks[x].checked = true; }); renderProof(); };
+      plateBox.appendChild(bAll);
+    }
+    rebuildPlateRows();
+    sysSel.onchange = () => {
+      curSysId = sysSel.value;
+      recalcCoverage();
+      rebuildPlateRows();
+      const tacWarn2 = peakTac > 300;
+      tacBox.innerHTML = `<div style="font-weight:700;color:${tacWarn2 ? '#fbbf24' : '#34d399'}">Peak Total Ink (TAC): ${peakTac.toFixed(0)}%</div>`
+        + `<div style="color:#94a3b8;margin-top:3px">${tacWarn2 ? 'Exceeds 300% coated offset limit — consider reducing rich blacks.' : 'Within 300% commercial offset print limit.'}</div>`;
+      renderProof();
+    };
 
     const optBox = document.createElement('div');
     optBox.style.cssText = 'display:grid;gap:7px;background:#0f172a;padding:9px;border-radius:6px;border:1px solid #334155';
@@ -472,7 +571,7 @@
       if (window.PC.openPrint) window.PC.openPrint();
     };
 
-    side.append(plateBox, optBox, tacBox, bPrint);
+    side.append(sysWrap, plateBox, optBox, tacBox, bPrint);
     body.append(stage, side);
     card.append(head, body);
     ov.appendChild(card);
@@ -481,8 +580,10 @@
     renderProof();
   }
 
-  /* --- Lower-Left Live Color & CMYK Separation Mini-Preview Dock --- */
-  let miniMode = 'rgb'; // 'rgb' | 'cmyk' | 'bw' | 'c' | 'm' | 'y' | 'k' | 'quad'
+  /* --- Lower-Left Live Color & Multi-Ink Separation Mini-Preview Dock --- */
+  let miniSystem = 'cmyk'; // 'cmyk' | 'cmyklclm' | 'cmykog' | 'cmykogv' | 'cmyklclmog' | 'cmyklclmogvlk'
+  try { const ms = localStorage.getItem('presscraft-color-system'); if (ms && COLOR_SYSTEMS[ms]) miniSystem = ms; } catch {}
+  let miniMode = 'rgb'; // 'rgb' | 'cmyk' | 'bw' | 'quad' | any plate key ('c','m','y','k','lc','lm','lk','o','g','v')
   let miniApplyMain = false;
   let miniSize = 'normal'; // 'min' | 'normal' | 'expanded'
   try { const sv = localStorage.getItem('presscraft-color-dock-size'); if (sv === 'min' || sv === 'normal' || sv === 'expanded') miniSize = sv; } catch {}
@@ -496,11 +597,14 @@
       return;
     }
     if (miniMode === 'bw') frame.style.filter = 'grayscale(1) contrast(1.04)';
-    else if (miniMode === 'cmyk') frame.style.filter = 'saturate(0.86) contrast(0.96)';
-    else if (miniMode === 'c') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(155deg) saturate(3.2)';
-    else if (miniMode === 'm') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(285deg) saturate(3.4)';
+    else if (miniMode === 'cmyk') frame.style.filter = 'saturate(0.88) contrast(0.97)';
+    else if (miniMode === 'c' || miniMode === 'lc') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(155deg) saturate(3.0)';
+    else if (miniMode === 'm' || miniMode === 'lm') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(285deg) saturate(3.2)';
     else if (miniMode === 'y') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(12deg) saturate(3.8) brightness(1.08)';
-    else if (miniMode === 'k') frame.style.filter = 'grayscale(1) contrast(1.35)';
+    else if (miniMode === 'o') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(-14deg) saturate(4.0)';
+    else if (miniMode === 'g') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(85deg) saturate(3.2)';
+    else if (miniMode === 'v') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(235deg) saturate(3.2)';
+    else if (miniMode === 'k' || miniMode === 'lk') frame.style.filter = 'grayscale(1) contrast(1.35)';
   }
 
   function renderMiniPreview() {
@@ -520,6 +624,7 @@
     const stat = document.getElementById('pc-mini-stat');
     if (!src || !mc || !src.width || !src.height) return;
 
+    const sys = COLOR_SYSTEMS[miniSystem] || COLOR_SYSTEMS.cmyk;
     const isBig = miniSize === 'expanded';
     const maxW = isBig ? 390 : 196, maxH = isBig ? 290 : 148;
     const ratio = src.width / Math.max(1, src.height);
@@ -528,22 +633,37 @@
     w = Math.max(60, w); h = Math.max(60, h);
 
     if (miniMode === 'quad') {
-      const qw = Math.round(w * 0.5), qh = Math.round(h * 0.5);
-      mc.width = qw * 2 + 4; mc.height = qh * 2 + 4;
+      const ch = sys.channels;
+      const cols = ch.length <= 4 ? 2 : ch.length <= 6 ? 3 : ch.length <= 8 ? 4 : 5;
+      const rows = Math.ceil(ch.length / cols);
+      const cw = Math.max(38, Math.round(w / cols)), chH = Math.max(40, Math.round(cw / ratio));
+      mc.width = cols * cw + (cols - 1) * 3;
+      mc.height = rows * chH + (rows - 1) * 3;
       const ctx = mc.getContext('2d');
       ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, mc.width, mc.height);
-      const tmp = document.createElement('canvas'); tmp.width = qw; tmp.height = qh;
-      tmp.getContext('2d').drawImage(src, 0, 0, qw, qh);
-      const sep = separateCMYK(tmp, true);
-      const pos = [[0, 0], [qw + 4, 0], [0, qh + 4], [qw + 4, qh + 4]];
-      sep.forEach((s, idx) => {
-        const [ox, oy] = pos[idx];
-        ctx.drawImage(s.canvas, ox, oy);
-        ctx.fillStyle = 'rgba(15,23,42,0.82)'; ctx.fillRect(ox + 2, oy + 2, 16, 13);
-        ctx.fillStyle = s.plate.key === 'k' ? '#ffffff' : s.plate.hex;
-        ctx.font = '700 9.5px "Segoe UI",sans-serif'; ctx.fillText(s.plate.short, ox + 6, oy + 11.5);
+      const tmp = document.createElement('canvas'); tmp.width = cw; tmp.height = chH;
+      const tCtx = tmp.getContext('2d', { willReadFrequently: true });
+      tCtx.fillStyle = '#ffffff'; tCtx.fillRect(0, 0, cw, chH);
+      tCtx.drawImage(src, 0, 0, cw, chH);
+      const sd = tCtx.getImageData(0, 0, cw, chH).data;
+      ch.forEach((key, idx) => {
+        const pl = ALL_PLATES[key];
+        const out = ctx.createImageData(cw, chH), od = out.data;
+        const [ir, ig, ib] = pl.ink;
+        for (let i = 0; i < sd.length; i += 4) {
+          const v = rgbToSystemInks(sd[i], sd[i + 1], sd[i + 2], miniSystem)[key] || 0;
+          od[i] = Math.round(255 - v * (255 - ir));
+          od[i + 1] = Math.round(255 - v * (255 - ig));
+          od[i + 2] = Math.round(255 - v * (255 - ib));
+          od[i + 3] = 255;
+        }
+        const ox = (idx % cols) * (cw + 3), oy = Math.floor(idx / cols) * (chH + 3);
+        ctx.putImageData(out, ox, oy);
+        ctx.fillStyle = 'rgba(15,23,42,0.84)'; ctx.fillRect(ox + 1, oy + 1, pl.short.length > 1 ? 20 : 15, 12);
+        ctx.fillStyle = key === 'k' ? '#ffffff' : pl.hex;
+        ctx.font = '700 9px "Segoe UI",sans-serif'; ctx.fillText(pl.short, ox + 4, oy + 10);
       });
-      if (stat) stat.textContent = '4-Up CMYK Plates · C 15° · M 75° · Y 0° · K 45°';
+      if (stat) stat.textContent = `${ch.length}-Up ${sys.short} Plates`;
       return;
     }
 
@@ -553,28 +673,32 @@
     ctx.drawImage(src, 0, 0, w, h);
 
     const img = ctx.getImageData(0, 0, w, h), d = img.data;
-    let sumC = 0, sumM = 0, sumY = 0, sumK = 0, peak = 0;
-    const pIdxMap = { c: 0, m: 1, y: 2, k: 3 };
-    const plate = PLATES[pIdxMap[miniMode]];
+    const sums = {};
+    sys.channels.forEach((k) => { sums[k] = 0; });
+    let peak = 0;
+    const plate = ALL_PLATES[miniMode];
 
     for (let i = 0; i < d.length; i += 4) {
       const r = d[i], g = d[i + 1], b = d[i + 2];
-      const [cc, mm, yy, kk] = rgbToCmyk(r, g, b);
-      sumC += cc; sumM += mm; sumY += yy; sumK += kk;
-      const tac = (cc + mm + yy + kk) * 100;
+      const inks = rgbToSystemInks(r, g, b, miniSystem);
+      let tac = 0;
+      for (let j = 0; j < sys.channels.length; j++) {
+        const k = sys.channels[j];
+        sums[k] += inks[k];
+        tac += inks[k] * 100;
+      }
       if (tac > peak) peak = tac;
 
       if (miniMode === 'bw') {
         const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
         d[i] = d[i + 1] = d[i + 2] = lum;
       } else if (miniMode === 'cmyk') {
-        // Commercial offset CMYK soft-proof simulation (slight ink gamut compression)
-        const C = Math.min(1, cc * 0.94), M = Math.min(1, mm * 0.92), Y = Math.min(1, yy * 0.95), K = Math.min(1, kk * 0.96);
-        d[i] = Math.round(252 * (1 - C) * (1 - K));
-        d[i + 1] = Math.round(251 * (1 - M) * (1 - K));
-        d[i + 2] = Math.round(248 * (1 - Y) * (1 - K));
+        const [rr, gg, bb] = blendInksToRgb(inks, sys.channels);
+        d[i] = Math.round(rr * 0.985);
+        d[i + 1] = Math.round(gg * 0.98);
+        d[i + 2] = Math.round(bb * 0.97);
       } else if (plate) {
-        const v = [cc, mm, yy, kk][pIdxMap[miniMode]];
+        const v = inks[miniMode] || 0;
         const [ir, ig, ib] = plate.ink;
         d[i] = Math.round(255 - v * (255 - ir));
         d[i + 1] = Math.round(255 - v * (255 - ig));
@@ -586,7 +710,8 @@
     if (stat) {
       const n = Math.max(1, d.length / 4);
       const pct = (v) => Math.round((v / n) * 100) + '%';
-      stat.textContent = `C ${pct(sumC)} · M ${pct(sumM)} · Y ${pct(sumY)} · K ${pct(sumK)} · TAC ${Math.round(peak)}%`;
+      const chStr = sys.channels.slice(0, 6).map((k) => `${ALL_PLATES[k].short} ${pct(sums[k])}`).join(' · ');
+      stat.textContent = `${chStr}${sys.channels.length > 6 ? ' · …' : ''} · TAC ${Math.round(peak)}%`;
     }
   }
 
@@ -760,34 +885,79 @@
     body.id = 'pc-mini-body';
     body.style.cssText = 'padding:7px 8px;display:grid;gap:6px';
 
+    const sysSelect = document.createElement('select');
+    sysSelect.id = 'pc-mini-sys';
+    sysSelect.title = 'Select Print Ink Color System (4, 6, 7, 8, or 10 inks)';
+    sysSelect.style.cssText = 'width:100%;background:#0f172a;color:#e2e8f0;border:1px solid #334155;border-radius:4px;padding:3px 6px;font:600 10.5px/1.2 inherit;cursor:pointer';
+    Object.values(COLOR_SYSTEMS).forEach((s) => {
+      const opt = document.createElement('option'); opt.value = s.id; opt.textContent = s.name;
+      if (s.id === miniSystem) opt.selected = true;
+      sysSelect.appendChild(opt);
+    });
+
     const modesRow = document.createElement('div');
     modesRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:3px';
-    const modeBtns = [];
-    [
-      ['rgb', 'RGB', '#334155'],
-      ['cmyk', 'CMYK', '#077568'],
-      ['bw', 'B&W', '#475569'],
-      ['quad', '4-Up', '#0f766e'],
-      ['c', 'C', '#0284c7'],
-      ['m', 'M', '#db2777'],
-      ['y', 'Y', '#ca8a04'],
-      ['k', 'K', '#111827'],
-    ].forEach(([m, lbl, col]) => {
+    const chanRow = document.createElement('div');
+    chanRow.id = 'pc-mini-chans';
+    chanRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:3px';
+    let modeBtns = [];
+
+    const CH_BG = {
+      c: '#0284c7', m: '#db2777', y: '#ca8a04', k: '#111827',
+      lc: '#0ea5e9', lm: '#ec4899', lk: '#52525b',
+      o: '#ea580c', g: '#16a34a', v: '#7c3aed',
+    };
+
+    function syncModeBtnStyles() {
+      modeBtns.forEach(({ btn, id, bg }) => {
+        btn.style.background = id === miniMode ? bg : '#0f172a';
+        btn.style.borderColor = id === miniMode ? '#14b8a6' : '#334155';
+      });
+    }
+
+    function mkModeBtn(m, lbl, col, tip) {
       const b = document.createElement('button'); b.type = 'button'; b.dataset.cmode = m;
-      b.textContent = lbl;
+      b.textContent = lbl; if (tip) b.title = tip;
       b.style.cssText = `padding:3px 2px;border-radius:3px;border:1px solid ${m === miniMode ? '#14b8a6' : '#334155'};background:${m === miniMode ? col : '#0f172a'};color:#f8fafc;font:700 10px/1.2 inherit;cursor:pointer`;
       b.onclick = () => {
         miniMode = m;
-        modeBtns.forEach(({ btn, id, bg }) => {
-          btn.style.background = id === miniMode ? bg : '#0f172a';
-          btn.style.borderColor = id === miniMode ? '#14b8a6' : '#334155';
-        });
+        syncModeBtnStyles();
         applyMainCanvasViewFilter();
         renderMiniPreview();
       };
       modeBtns.push({ btn: b, id: m, bg: col });
-      modesRow.appendChild(b);
-    });
+      return b;
+    }
+
+    function rebuildMiniButtons() {
+      const sys = COLOR_SYSTEMS[miniSystem] || COLOR_SYSTEMS.cmyk;
+      if (ALL_PLATES[miniMode] && !sys.channels.includes(miniMode)) miniMode = 'cmyk';
+      modesRow.innerHTML = '';
+      chanRow.innerHTML = '';
+      modeBtns = [];
+      [
+        ['rgb', 'RGB', '#334155', 'Full RGB view'],
+        ['cmyk', 'Proof', '#077568', `${sys.short} Composite Soft-Proof`],
+        ['bw', 'B&W', '#475569', 'Black & White K-Only Proof'],
+        ['quad', `${sys.channels.length}-Up`, '#0f766e', `All ${sys.channels.length} plates side-by-side`],
+      ].forEach(([m, lbl, col, tip]) => modesRow.appendChild(mkModeBtn(m, lbl, col, tip)));
+
+      const cols = sys.channels.length <= 4 ? 4 : sys.channels.length <= 6 ? 6 : sys.channels.length <= 8 ? 4 : 5;
+      chanRow.style.gridTemplateColumns = `repeat(${cols}, 1fr)`;
+      sys.channels.forEach((k) => {
+        const pl = ALL_PLATES[k];
+        chanRow.appendChild(mkModeBtn(k, pl.short, CH_BG[k] || '#334155', `${pl.name} (${pl.angle})`));
+      });
+    }
+    rebuildMiniButtons();
+
+    sysSelect.onchange = () => {
+      miniSystem = sysSelect.value;
+      try { localStorage.setItem('presscraft-color-system', miniSystem); } catch {}
+      rebuildMiniButtons();
+      applyMainCanvasViewFilter();
+      renderMiniPreview();
+    };
 
     const stage = document.createElement('div');
     stage.style.cssText = 'background:#0b1120;border:1px solid #334155;border-radius:4px;padding:4px;display:grid;place-items:center;min-height:112px';
@@ -806,7 +976,7 @@
     cb.onchange = () => { miniApplyMain = cb.checked; applyMainCanvasViewFilter(); };
     mainChk.append(cb, document.createTextNode('Apply view mode to main canvas'));
 
-    body.append(modesRow, stage, stat, mainChk);
+    body.append(sysSelect, modesRow, chanRow, stage, stat, mainChk);
     dock.append(hd, body);
     stack.append(lDock, dock);
     document.body.appendChild(stack);
