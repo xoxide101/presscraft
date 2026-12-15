@@ -1,0 +1,623 @@
+/* PressCraft Rich Multi-Page Templates & Full-Sheet Example Builders
+   Fills every page of Newsletters, 4-Pane Folding Newspapers (Tabloid & Broadsheet),
+   Magazines (4/8/12 pages), Flyers, and Brochures with all PressCraft elements:
+   mastheads, ear-boxes, multi-column threaded stories, contour/oval/square text wrap,
+   pull-quote callout boxes, data tables, star badges, Screen Magic accents, dashed coupons,
+   and running headers/folios. 100% offline. */
+(function () {
+  'use strict';
+
+  const CATALOG = {
+    newsletter: [
+      ['gazette', 'Classic Community Gazette', 'Blackletter masthead, contour wrap, events table & full pages'],
+      ['digest', 'Modern Business & Tech Digest', 'Publisher Teal header, KPI table, callout sidebar & wrap'],
+      ['campus', 'School & Campus Chronicle', 'Athletics standings table, oval wrap, pull-quote & RSVP'],
+    ],
+    broadsheet: [
+      ['metro', 'Metro Daily Chronicle (4-Pane)', 'Full 4-pane newspaper: ear-boxes, contour wrap, tables, classifieds'],
+      ['ledger', 'Financial & Civic Ledger (4-Pane)', 'Teal/Slate broadsheet: market table, civic report & directory'],
+      ['weekend', 'Weekend Arts & Living (4-Pane)', 'Warm editorial edition: dining table, arts feature & listings'],
+    ],
+    magazine: [
+      ['northstar', 'Northstar Editorial & Print', 'Full 4/8/12-page magazine: cover, TOC, spreads, tables & back'],
+      ['arch', 'Design & Architecture Quarterly', 'Swiss slate & copper grid across every signature page'],
+      ['culinary', 'Table & Harvest Culinary', 'Forest & terracotta editorial with recipe tables & spreads'],
+    ],
+    flyer: [
+      ['music', 'Lessons & Tear-Off Tabs', '3-D headline, clip art, info block & cut-out tear-off tabs'],
+      ['event', 'Community Festival Flyer', 'Framed border, schedule table, star badge & highlights'],
+      ['promo', 'Grand Opening & Coupon', 'Bold sale banner, pricing table & dashed clip-out coupon'],
+    ],
+    brochure: [
+      ['garden', 'Lakeside Garden Club', 'Classic nature brochure with threaded inside story'],
+      ['studio', 'Studio Services & Pricing', 'Modern teal agency brochure with services table & contact'],
+    ],
+  };
+
+  // Rich, publication-length stories so even Tabloid (11x17) and Broadsheet (17x22) sheets fill completely
+  const COPY = {
+    civicLead:
+      'Spring cleanup day is set for Saturday morning across all four downtown districts. Neighbors will meet at the corner of Elm and Third at 9 a.m. with gloves, rakes, paint rollers, and plenty of good cheer. Fresh coffee, cider, and warm donuts will be waiting at the pavilion picnic tables, courtesy of the Lakeside Garden Club and downtown merchants.\n' +
+      'Last year more than one hundred and forty volunteers filled two hundred bags of leaves, restored six historic streetlamp planters, and planted five hundred tulip and daffodil bulbs along the riverfront walking path. This season the organizing committee has expanded the work list to repaint the 1924 wooden bandstand, install three cedar benches beside the duck pond, and rebuild the cedar pergola overlooking the north meadow.\n' +
+      'Families and students are warmly invited to join every shift. A sidewalk chalk drawing contest will run from 10 a.m. to noon on the basketball court, with ribbon prizes for the brightest neighborhood scene, the most creative wildlife portrait, and the best architectural sketch of Main Street.\n' +
+      'Hardware donations make a huge difference. If you can lend an extension ladder, a steel wheelbarrow, pruning shears, or a cordless paint sprayer, please drop a note in the community box at the library desk or scan the volunteer desk roster before Friday evening. Hot chili and cornbread lunch will be served at noon sharp, followed by the brass bandstand concert at four o\'clock.\n' +
+      'City parks director Elena Vasquez noted that volunteer hours logged this weekend directly unlock matching state forestry grants for autumn shade-tree planting along Maple Avenue and the elementary school bikeway. Every hour counts toward our goal of two hundred new street trees before winter arrives.\n' +
+      'Organizers have also arranged free tool sharpening at the west pavilion and complimentary compost bags for home gardeners. Rain date is Sunday at 10 a.m., with live updates posted on the community bulletin board.',
+
+    readingFeat:
+      'The municipal library summer reading club launches next month with an expanded program for every age group, from picture-book toddlers to lifelong history buffs. Readers can pick up a stamped linen reading log at the front desk and add a gold foil sticker for every book, audiobook, or graphic novel completed.\n' +
+      'Participants who complete ten books before August earn a free hand-scooped ice cream cone at the corner creamery and have their name hand-lettered onto the wooden honor board in the main rotunda. Youth librarians have scheduled four special Friday evenings, including a lantern-lit pajama story night, a bookbinding craft table, and a live Q&A with visiting regional illustrators.\n' +
+      'New this season is the Community Swap Shelf just inside the east reading room, where neighbors can trade a well-loved paperback for something fresh from the mystery, biography, gardening, or local history shelves. Over six hundred donated titles are already cataloged and ready for opening day.\n' +
+      'Adult evening workshops will run every Thursday at 6:30 p.m., covering family archive preservation, letterpress poster printing, and neighborhood oral history recording. Registration is free with any library card, and light refreshments are provided by the Friends of the Library.',
+
+    gardenSpot:
+      'Volunteers cultivate heirloom vegetables, culinary herbs, and pollinator flowers across eighteen raised cedar beds behind the civic library. Every member household receives a dedicated plot, shared wheelbarrows, rainwater cistern access, and seasonal planting guides tailored to our local frost dates.\n' +
+      'Hands-on workshops run continuously from March through October: indoor seed starting, hot-pile composting, fruit-tree espalier pruning, small-balcony container gardening, and preserving late-summer harvests. Sessions are free for garden members and five dollars for visiting guests.\n' +
+      'Each June the club opens its gates for the Lakeside Garden Tour—twelve private and community gardens on one walking map, with cold mint lemonade and acoustic fiddle music at every stop. Proceeds fund free seed packets for local school science classrooms.\n' +
+      'Annual household membership is twenty dollars, with sliding-scale scholarships available at the library desk. Youth gardeners participate free alongside a parent or mentor.',
+
+    techBrief:
+      'Regional studios and independent print shops are reporting a strong resurgence in tactile print publications—from quarterly neighborhood journals and saddle-stitched zines to four-pane folding broadsheets. Production managers cite faster prepress proofing, accurate four-color CMYK separation checks, and crisp vector typography as the primary drivers behind shorter turnaround times.\n' +
+      'In a survey of forty-two print coordinators across the valley, seventy-eight percent said combining multi-column automated text flow with live contour wrapping cut page-layout revisions nearly in half. Instead of exporting back and forth between separate illustration and typesetting tools, editors now adjust kerning, margins, tab stops, and wrap clearance on a single calibrated canvas.\n' +
+      'Local schools have also adopted standardized millimeter and inch precision rulers in journalism classes, allowing student reporters on different laptops to collaborate on the same 11×17 tabloid signature without layout drift. Print-ready PDFs export cleanly with crop marks, registration targets, and color control bars.\n' +
+      'Looking ahead to Q4, the regional press cooperative plans to host open-house demonstrations covering duplex saddle-stitch imposition, monochrome dot-matrix retro editions, and custom 16-spot decorative borders for certificates and event programs.',
+
+    artsCulture:
+      'The Riverfront Arts Conservatory opens its autumn exhibition next Friday with forty-eight original woodblock prints, hand-set letterpress broadsides, and architectural watercolors by regional makers. Curators arranged the main gallery chronologically, tracing a century of local poster design from 1920s civic flyers to contemporary digital-to-press studio editions.\n' +
+      'Highlights include an interactive press demonstration table where visitors can inspect real four-color cyan, magenta, yellow, and black halftone plates under a loupe and pull a commemorative bookmark on heavy cotton stock. Evening chamber concerts will accompany the gallery on the first and third Thursdays of each month.\n' +
+      'Downstairs in the studio wing, weekend classes welcome beginners in botanical sketching, calligraphy, bookbinding, and editorial layout. Materials are included in the single-session fee, and student work will be featured in the December winter showcase.\n' +
+      'Gallery admission is free to residents every Saturday morning from 9 a.m. to noon, with docent-led tours starting on the hour beneath the main skylight.',
+  };
+
+  function getCtx(helpers) {
+    const PC = window.PC;
+    const { px, ptPx, fam } = PC;
+    const canvas = PC.canvas;
+    return { PC, px, ptPx, fam, canvas, ...helpers };
+  }
+
+  function addFooter(ctx, p, m, leftText, rightText, accent) {
+    const { PC, px, ptPx, fam, canvas } = ctx;
+    canvas.add(PC.buildShape({ type: 'line', w: p.w - 2 * m, h: 0, stroke: accent || '#94a3b8', sw: 0.35 }).set({ left: px(m), top: px(p.h - 11.5) }));
+    canvas.add(new fabric.IText(leftText, { fontFamily: fam('Segoe UI'), fontSize: ptPx(7.5), fill: '#64748b', left: px(m), top: px(p.h - 9.5), kind: 'text', wrap: false }));
+    const rt = new fabric.IText(rightText, { fontFamily: fam('Segoe UI'), fontSize: ptPx(7.5), fontWeight: 'bold', fill: accent || '#334155', top: px(p.h - 9.5), kind: 'text', wrap: false });
+    rt.set({ left: px(p.w - m) - rt.width });
+    canvas.add(rt);
+  }
+
+  function addRunningHeader(ctx, p, m, text, accent) {
+    const { PC, px, ptPx, fam, canvas, add } = ctx;
+    add(new fabric.IText(text, { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), charSpacing: 110, fill: accent, kind: 'text', wrap: false }), p.w / 2, 10.5);
+    canvas.add(PC.buildShape({ type: 'line', w: p.w - 2 * m, h: 0, stroke: accent, sw: 0.6 }).set({ left: px(m), top: px(15) }));
+  }
+
+  function addPullQuote(ctx, xMm, yMm, wMm, hMm, quote, attrib, accent, bg) {
+    const { PC, px, canvas } = ctx;
+    const box = PC.buildShape({
+      type: 'rect', w: wMm, h: hMm, round: 14,
+      fill: bg || '#f0fdfa', stroke: accent || '#0d7377', sw: 0.6,
+      text: `${quote}\n— ${attrib}`,
+      font: 'Georgia', size: 9.5, italic: true, color: '#0f172a',
+      align: 'center', valign: 'middle', pad: 3, lead: 1.28,
+      shadow: { color: 'rgba(15,23,42,0.18)', blur: 1.2, x: 0.7, y: 0.7 },
+    });
+    box.set({ left: px(xMm), top: px(yMm), wrap: true, wrapMode: 'both', wrapShape: 'square', wrapMargin: { t: 2, r: 2.5, b: 2, l: 2.5 }, wrapJustify: true });
+    canvas.add(box);
+    return box;
+  }
+
+  function addTableAt(ctx, xMm, yMm, opts) {
+    const { PC, px, canvas } = ctx;
+    const tb = PC.buildTable(PC.defaultTable({ wrap: true, ...opts }));
+    tb.set({ left: px(xMm), top: px(yMm), wrap: opts.wrap ?? true, wrapMode: 'both', wrapShape: 'square', wrapMargin: { t: 2, r: 2.5, b: 2, l: 2.5 } });
+    canvas.add(tb);
+    return tb;
+  }
+
+  async function addWrappedClip(ctx, id, sizeFrac, cxMm, cyMm, shape = 'contour', margin = 1.2) {
+    const { px, ins } = ctx;
+    const pic = await ins.clip(id, { size: sizeFrac, at: { x: px(cxMm), y: px(cyMm) } });
+    if (pic) {
+      pic.wrap = true;
+      pic.wrapMode = 'both';
+      pic.wrapShape = shape;
+      pic.wrapJustify = true;
+      pic.wrapMargin = { t: margin, r: margin, b: margin, l: margin };
+    }
+    return pic;
+  }
+
+  function addStarBadge(ctx, cxMm, cyMm, sizeMm, text, fill, ink) {
+    const { PC, px, canvas, put } = ctx;
+    const star = PC.buildShape({
+      type: 'star', points: 10, w: sizeMm, h: sizeMm,
+      fill: fill || '#0d7377', stroke: '#ffffff', sw: 0.5,
+      text, font: 'Oswald', size: 8, bold: true, color: ink || '#ffffff',
+      align: 'center', valign: 'middle', pad: 1.5, lead: 1.1,
+      shadow: { color: 'rgba(0,0,0,0.28)', blur: 1.2, x: 0.7, y: 0.7 },
+    });
+    star.wrap = true; star.wrapMode = 'both'; star.wrapShape = 'contour'; star.wrapMargin = { t: 1.2, r: 1.2, b: 1.2, l: 1.2 };
+    put(star, cxMm, cyMm);
+    return star;
+  }
+
+  function addCouponBox(ctx, xMm, yMm, wMm, hMm, title, body, accent) {
+    const { PC, px, canvas } = ctx;
+    const box = PC.buildShape({
+      type: 'rect', w: wMm, h: hMm, round: 10,
+      fill: '#fffbeb', stroke: accent || '#b45309', sw: 0.65, dash: true,
+      text: `${title}\n${body}`,
+      font: 'Oswald', size: 9, bold: true, color: '#1e293b',
+      align: 'center', valign: 'middle', pad: 2.5, lead: 1.3,
+    });
+    box.set({ left: px(xMm), top: px(yMm), wrap: true, wrapMode: 'both', wrapMargin: { t: 2, r: 2, b: 2, l: 2 } });
+    canvas.add(box);
+    return box;
+  }
+
+  // ---- 1. FULL-PAGE & MULTI-PAGE NEWSLETTER TEMPLATES ----
+  async function buildNewsletter(ctx, tpl) {
+    const { PC, px, ptPx, fam, canvas, on, T, put, fit, ins } = ctx;
+    const d = PC.doc;
+    const month = new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const isDigest = tpl === 'digest';
+    const isCampus = tpl === 'campus';
+    const theme = isDigest
+      ? { title: 'NORTHSTAR DIGEST', font: 'Oswald', accent: '#0d7377', ink: '#0f172a', soft: '#e6f4f1', h1: 'Print Workflows & Studio Automation Surge', h2: 'Q4 Production Metrics & Workshops', s1: COPY.techBrief, s2: COPY.readingFeat, clip1: 'gear', clip2: 'book', badge: 'Q4\nREPORT' }
+      : isCampus
+        ? { title: 'The Campus Chronicle', font: 'Playfair Display', accent: '#1d4ed8', ink: '#1e293b', soft: '#eff6ff', h1: 'Spring Science Fair & Athletics Preview', h2: 'Library Reading Challenge & Clubs', s1: COPY.civicLead, s2: COPY.readingFeat, clip1: 'star', clip2: 'book', badge: 'HONOR\nROLL' }
+        : { title: 'The Neighborhood News', font: 'UnifrakturMaguntia', accent: '#0d7377', ink: '#1e293b', soft: '#f0fdfa', h1: 'Cleanup Day Brings Out the Best', h2: 'Summer Reading Club Returns', s1: COPY.civicLead, s2: COPY.readingFeat, clip1: 'house', clip2: 'book', badge: 'SPRING\nEDITION' };
+
+    const sLead = PC.newStory(theme.s1, { size: 9.5, lead: 1.26, typeset: 'newspaper', kerning: -8, hyphenate: true, indent: 4, gap: 0 });
+    const sSub = PC.newStory(theme.s2, { size: 9.5, lead: 1.26, typeset: 'newspaper', kerning: -6, hyphenate: true, indent: 4, gap: 0 });
+    const sPage2 = PC.newStory(COPY.gardenSpot + '\n\n' + COPY.artsCulture, { size: 9.5, lead: 1.26, typeset: 'newspaper', kerning: -6, hyphenate: true, indent: 4, gap: 0 });
+
+    // Page 1: Full Front Page (adapts cleanly to Letter, Legal, Tabloid, A4)
+    await on(0, async (p) => {
+      const m = 12, W = p.w - 2 * m;
+      const cols = p.w >= 260 ? 4 : 3;
+      const earW = Math.min(34, W * 0.17);
+
+      if (isDigest) {
+        canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: 34, fill: theme.accent, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+        put(fit({ text: theme.title, font: theme.font, size: 42, fill: '#ffffff', effect: 'solid', bold: true }, p, 0.72), p.w / 2, 16);
+        put(new fabric.IText(`EXECUTIVE BRIEFING  ·  ${month.toUpperCase()}  ·  VOL. 14`, { fontFamily: fam('Segoe UI'), fontSize: ptPx(8.5), fill: '#ccfbf1', kind: 'text', wrap: false }), p.w / 2, 29);
+      } else {
+        // Classic Masthead with Left & Right Ear-Boxes
+        canvas.add(PC.buildShape({ type: 'rect', w: earW, h: 15, round: 8, fill: theme.soft, stroke: theme.accent, sw: 0.45, text: 'FORECAST\nSunny · 72°F', font: 'Oswald', size: 7.5, color: theme.ink, align: 'center', valign: 'middle', pad: 1.5 }).set({ left: px(m), top: px(12) }));
+        canvas.add(PC.buildShape({ type: 'rect', w: earW, h: 15, round: 8, fill: theme.soft, stroke: theme.accent, sw: 0.45, text: 'EDITION\nFree Local Copy', font: 'Oswald', size: 7.5, color: theme.ink, align: 'center', valign: 'middle', pad: 1.5 }).set({ left: px(p.w - m - earW), top: px(12) }));
+        put(fit({ text: theme.title, font: theme.font, size: Math.round(46 * p.w / 215.9), fill: theme.ink, effect: 'solid' }, p, 0.58), p.w / 2, 19.5);
+        canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: theme.accent, sw: 0.9 }).set({ left: px(m), top: px(30.5) }));
+        put(new fabric.IText(`Volume 1 · Number 1 · ${month} · All-Elements Interactive Edition`, { fontFamily: fam('Old Standard TT'), fontSize: ptPx(9), fill: '#334155', kind: 'text', wrap: false }), p.w / 2, 34.5);
+        canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: theme.ink, sw: 0.4 }).set({ left: px(m), top: px(38.5) }));
+      }
+
+      // Lead Headline + Byline
+      const yLead = isDigest ? 38 : 42;
+      const h1 = T({ text: theme.h1, font: isDigest ? 'Oswald' : 'Old Standard TT', size: Math.round(20 * p.w / 215.9), fill: theme.ink, effect: 'solid', bold: true, align: 'left' });
+      h1.set({ left: px(m), top: px(yLead) }); h1.wrap = false; canvas.add(h1);
+      canvas.add(new fabric.IText('By Staff Editorial Desk  ·  Community & Regional Report', { fontFamily: fam('Libre Baskerville'), fontStyle: 'italic', fontSize: ptPx(8.5), fill: '#64748b', left: px(m), top: px(yLead + 9.5), kind: 'text', wrap: false }));
+
+      // Upper Story Frame (approx 47% of page height)
+      const story1Y = yLead + 14.5;
+      const story1H = Math.max(92, p.h * 0.44);
+      const f1 = PC.newFrame(sLead, W, story1H, cols);
+      f1.set({ left: px(m), top: px(story1Y) }); canvas.add(f1);
+
+      // Contour-Wrapped Illustration centered inside Column 2
+      const colW = (W - 4 * (cols - 1)) / cols;
+      await addWrappedClip(ctx, theme.clip1, 0.15, m + colW + 4 + colW * 0.5, story1Y + story1H * 0.42, 'contour', 1.0);
+
+      // Pull-Quote Box tucked neatly in right column
+      addPullQuote(ctx, p.w - m - colW + 1, story1Y + story1H - 28, colW - 2, 26, '“Every neighbor who lends a hand helps build a stronger block.”', 'Committee Chair', theme.accent, theme.soft);
+
+      // Mid-page Rule
+      const yMid = story1Y + story1H + 4;
+      canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: theme.accent, sw: 0.7 }).set({ left: px(m), top: px(yMid) }));
+
+      // Lower Section: Left 62% Secondary 2-Col Story + Oval-Wrapped Book | Right 35% Events/KPI Table + Star Badge
+      const leftW = W * 0.62, rightW = W - leftW - 5;
+      const yLow = yMid + 4;
+      const lowH = Math.max(46, p.h - yLow - 15);
+      const h2 = T({ text: theme.h2, font: isDigest ? 'Oswald' : 'Old Standard TT', size: 15, fill: theme.ink, effect: 'solid', bold: true, align: 'left' });
+      h2.set({ left: px(m), top: px(yLow) }); h2.wrap = false; canvas.add(h2);
+
+      const f2 = PC.newFrame(sSub, leftW, lowH - 9, 2);
+      f2.set({ left: px(m), top: px(yLow + 8.5) }); canvas.add(f2);
+      await addWrappedClip(ctx, theme.clip2, 0.11, m + leftW * 0.52, yLow + 8.5 + (lowH - 9) * 0.52, 'oval', 1.2);
+
+      // Right Column: Structured Data Table
+      const tableText = isDigest
+        ? 'Metric | Q3 | Q4\nPrint Runs | 42 | 68\nAvg Proof | 18m | 7m\nCMYK Pass | 94% | 99%\nTurnaround | 4d | 2d'
+        : isCampus
+          ? 'Club / Team | Day | Room\nRobotics | Mon | 204\nJournalism | Tue | 112\nTrack Team | Wed | Field\nArt Guild | Thu | Studio'
+          : 'Event | Time | Place\nCleanup | 9:00 | Elm & 3rd\nChalk Art | 10:00 | Courts\nLunch | 12:00 | Pavilion\nConcert | 4:00 | Bandstand';
+      addTableAt(ctx, m + leftW + 5, yLow + 2, {
+        text: tableText, cols: [44, 24, 32], w: rightW, rowH: 6.2, size: 7.8,
+        header: true, headFill: theme.accent, headInk: '#ffffff', stripe: theme.soft, line: '#94a3b8', lw: 0.25, right: [], wrap: false,
+      });
+
+      // Star Badge or Coupon below table if room
+      if (lowH > 46) {
+        addCouponBox(ctx, m + leftW + 5, yLow + 37, rightW, Math.min(24, lowH - 38), 'CLIP & SAVE · FREE ENTRY', 'Bring this voucher to the Pavilion\nfor a complimentary coffee & map.', theme.accent);
+      }
+
+      addFooter(ctx, p, m, `${theme.title} · ${month}`, 'Page 1', theme.accent);
+      PC.flow(canvas, 0);
+    });
+
+    // Populate Pages 2..N (never leave extra pages blank!)
+    for (let pi = 1; pi < d.panels.length; pi++) {
+      await on(pi, async (p) => {
+        const m = 12, W = p.w - 2 * m;
+        const cols = p.w >= 260 ? 4 : 3;
+        addRunningHeader(ctx, p, m, `${theme.title.toUpperCase()}  ·  PAGE ${pi + 1}  ·  FEATURES, EVENTS & DIRECTORY`, theme.accent);
+        const h = T({ text: pi === 1 ? 'Community Gardens, Arts & Workshops' : `Local Spotlight & Directory (Page ${pi + 1})`, font: isDigest ? 'Oswald' : 'Old Standard TT', size: 17, fill: theme.ink, effect: 'solid', bold: true, align: 'left' });
+        h.set({ left: px(m), top: px(19) }); h.wrap = false; canvas.add(h);
+
+        const bodyH = Math.max(90, p.h * 0.5);
+        const f = PC.newFrame(pi === 1 ? sPage2 : sLead, W, bodyH, cols);
+        f.set({ left: px(m), top: px(29) }); canvas.add(f);
+        await addWrappedClip(ctx, pi % 2 === 1 ? 'flower' : 'tree', 0.14, m + W * 0.5, 29 + bodyH * 0.45, 'contour', 1.2);
+        addStarBadge(ctx, p.w - m - 16, 29 + 16, 26, theme.badge, theme.accent, '#ffffff');
+
+        // Bottom half: Directory Table + Coupon / Callout
+        const yBot = 29 + bodyH + 6;
+        const botH = Math.max(40, p.h - yBot - 16);
+        addTableAt(ctx, m, yBot, {
+          text: 'Community Resource | Contact | Hours\nPublic Library Desk | (555) 010-1100 | 9am–8pm\nParks & Pavilion | (555) 010-2200 | 8am–5pm\nLakeside Garden Club | (555) 010-0142 | Tue 7pm\nArts Conservatory | (555) 010-3340 | Wed–Sun',
+          cols: [42, 30, 28], w: W * 0.62, rowH: 6.5, size: 8,
+          header: true, headFill: theme.accent, headInk: '#ffffff', stripe: theme.soft, line: '#94a3b8', lw: 0.25, right: [], wrap: false,
+        });
+        addCouponBox(ctx, m + W * 0.65, yBot, W * 0.35, Math.min(34, botH), 'VOLUNTEER SIGN-UP', 'Drop off at Library Desk\nor call (555) 010-2026\nAll ages welcome!', theme.accent);
+        addFooter(ctx, p, m, `${theme.title} · ${month}`, `Page ${pi + 1}`, theme.accent);
+        PC.flow(canvas, pi);
+      });
+    }
+  }
+
+  // ---- 2. FULL 4-PANE FOLDING NEWSPAPER (TABLOID 11x17 & BROADSHEET 17x22) ----
+  async function buildBroadsheet(ctx, tpl) {
+    const { PC, px, ptPx, fam, canvas, on, T, put, fit, add } = ctx;
+    const d = PC.doc;
+    const month = new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const biz = (window.PressCraftPublisher && window.PressCraftPublisher.getProfile) ? window.PressCraftPublisher.getProfile() : { org: 'The Daily Chronicle', tagline: 'Independent Regional Edition', phone: '(555) 010-2026', web: 'presscraft.local' };
+
+    const isLedger = tpl === 'ledger';
+    const isWeekend = tpl === 'weekend';
+    const theme = isLedger
+      ? { name: 'THE CIVIC LEDGER', font: 'Oswald', accent: '#0f766e', ink: '#0f172a', soft: '#f0fdfa', h1: 'Regional Print & Civic Infrastructure Report', h3: 'Municipal Budget & Transit Updates', h4: 'Market Indices & Business Directory' }
+      : isWeekend
+        ? { name: 'Weekend Arts & Living', font: 'Playfair Display', accent: '#b45309', ink: '#1c1917', soft: '#fffbeb', h1: 'Autumn Print Exhibition Opens Riverfront Hall', h3: 'Lakeside Gardens & Home Workshops', h4: 'Weekend Dining, Concerts & Listings' }
+        : { name: biz.org || 'The Daily Chronicle', font: 'UnifrakturMaguntia', accent: '#077568', ink: '#1b2428', soft: '#eef7f6', h1: 'Community Revitalization Leads Front Page', h3: 'Summer Reading & Riverfront Arts Festival', h4: 'Gardens, Standings & Local Directory' };
+
+    const isBig = d.paper === 'Broadsheet';
+    const sLead = PC.newStory(
+      COPY.civicLead + '\n\n' + COPY.techBrief + '\n\n' + COPY.gardenSpot + '\n\n' + COPY.readingFeat +
+      (isBig ? '\n\n' + COPY.artsCulture + '\n\n' + COPY.civicLead + '\n\n' + COPY.techBrief : ''),
+      { size: isBig ? 10.5 : 9.5, lead: 1.26, typeset: 'newspaper', kerning: -8, hyphenate: true, indent: 4, gap: 0 }
+    );
+    const sFeat = PC.newStory(
+      COPY.artsCulture + '\n\n' + COPY.readingFeat + '\n\n' + COPY.gardenSpot +
+      (isBig ? '\n\n' + COPY.techBrief + '\n\n' + COPY.artsCulture : ''),
+      { size: isBig ? 10.5 : 9.5, lead: 1.26, typeset: 'newspaper', kerning: -8, hyphenate: true, indent: 4, gap: 0 }
+    );
+    const sBack = PC.newStory(
+      COPY.gardenSpot + '\n\n' + COPY.civicLead +
+      (isBig ? '\n\n' + COPY.readingFeat + '\n\n' + COPY.techBrief : ''),
+      { size: isBig ? 10.5 : 9.5, lead: 1.26, typeset: 'newspaper', kerning: -8, hyphenate: true, indent: 4, gap: 0 }
+    );
+
+    // PANE 1: FULL FRONT PAGE
+    await on(0, async (p) => {
+      const m = 12, W = p.w - 2 * m;
+      const cols = p.w >= 260 ? 4 : 3;
+      const earW = Math.min(38, W * 0.18);
+
+      // Masthead Ear-Boxes + Main Flag
+      canvas.add(PC.buildShape({ type: 'rect', w: earW, h: 17, round: 6, fill: theme.soft, stroke: theme.accent, sw: 0.5, text: 'TODAY\'S WEATHER\nClear · High 74°F', font: 'Oswald', size: 7.5, color: theme.ink, align: 'center', valign: 'middle', pad: 1.5 }).set({ left: px(m), top: px(10) }));
+      canvas.add(PC.buildShape({ type: 'rect', w: earW, h: 17, round: 6, fill: theme.soft, stroke: theme.accent, sw: 0.5, text: `${d.paper.toUpperCase()} FOLD\n4-Pane · $1.50`, font: 'Oswald', size: 7.5, color: theme.ink, align: 'center', valign: 'middle', pad: 1.5 }).set({ left: px(p.w - m - earW), top: px(10) }));
+      put(fit({ text: theme.name, font: theme.font, size: Math.round(44 * p.w / 215.9), fill: theme.ink, effect: 'solid' }, p, 0.58), p.w / 2, 18.5);
+      canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: theme.accent, sw: 1.0 }).set({ left: px(m), top: px(30) }));
+      add(new fabric.IText(`4-Pane Folding Edition  ·  ${d.paper} Signature  ·  ${month}  ·  ${biz.tagline || 'Complete Print Proof'}`, { fontFamily: fam('Old Standard TT'), fontSize: ptPx(8.5), fill: '#475569', kind: 'text', wrap: false }), p.w / 2, 34);
+      canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: '#334155', sw: 0.4 }).set({ left: px(m), top: px(38) }));
+
+      // Lead Headline + Deck
+      const h1 = T({ text: theme.h1, font: 'Libre Baskerville', size: Math.round(19 * p.w / 215.9), fill: theme.ink, effect: 'solid', bold: true, align: 'left' });
+      h1.set({ left: px(m), top: px(41) }); h1.wrap = false; canvas.add(h1);
+      canvas.add(new fabric.IText('By Editorial Bureau  ·  Continued on Page 2 (Inside Left)', { fontFamily: fam('Libre Baskerville'), fontStyle: 'italic', fontSize: ptPx(8.5), fill: '#64748b', left: px(m), top: px(50.5), kind: 'text', wrap: false }));
+
+      // Main Story + Contour-Wrapped House + Index Table + Pull-Quote
+      const yBody = 56, hBody = p.h - 94;
+      const f1 = PC.newFrame(sLead, W, hBody, cols);
+      f1.set({ left: px(m), top: px(yBody) }); canvas.add(f1);
+
+      const colW = (W - 4 * (cols - 1)) / cols;
+      await addWrappedClip(ctx, isWeekend ? 'flower' : 'house', 0.16, m + colW + 4 + colW * 0.5, yBody + hBody * 0.36, 'contour', 1.0);
+      addPullQuote(ctx, p.w - m - colW + 0.5, yBody + 2, colW - 1, 28, '“Four-pane broadsheet layout unites classic print craft with live prepress tools.”', 'Press Desk', theme.accent, theme.soft);
+
+      // Bottom Strip: In This Issue Index Table + Star Seal
+      const yIdx = p.h - 35;
+      addTableAt(ctx, m, yIdx, {
+        text: 'INSIDE THIS 4-PANE EDITION | PANE | SECTION\nLead Story Continuation & Budget Table | Pane 2 | Inside Left\nRiverfront Arts, Reading & Star Feature | Pane 3 | Inside Right\nSports, Weather, Classifieds & Colophon | Pane 4 | Back Page',
+        cols: [56, 18, 26], w: W - 30, rowH: 5.8, size: 7.8,
+        header: true, headFill: theme.accent, headInk: '#ffffff', stripe: theme.soft, line: '#94a3b8', lw: 0.25, right: [], wrap: false,
+      });
+      addStarBadge(ctx, p.w - m - 13, yIdx + 12, 24, '4-PANE\nPROOF', theme.accent, '#ffffff');
+      addFooter(ctx, p, m, `${theme.name} · Front Page`, 'Pane 1 of 4', theme.accent);
+      PC.flow(canvas, 0);
+    });
+
+    // PANE 2: INSIDE LEFT (Threaded Continuation + Data Table + Opinion Box + Screen Magic Accent)
+    await on(1, async (p) => {
+      const m = 12, W = p.w - 2 * m;
+      const cols = p.w >= 260 ? 4 : 3;
+      addRunningHeader(ctx, p, m, `PAGE 2  ·  INSIDE LEFT  ·  CONTINUED FROM FRONT PAGE & CIVIC DATA`, theme.accent);
+
+      const topH = Math.max(85, p.h * 0.45);
+      const f2 = PC.newFrame(sLead, W, topH, cols);
+      f2.set({ left: px(m), top: px(20) }); canvas.add(f2);
+      await addWrappedClip(ctx, 'tree', 0.13, m + W * 0.5, 20 + topH * 0.48, 'oval', 1.2);
+
+      // Decorative Screen Magic thin banner divider
+      const yDiv = 20 + topH + 4;
+      try {
+        const mag = await PC.buildMagic({ seed: 202612, style: 'waves', palette: 'Ocean', sym: 8, weight: 0.8, w: W, h: 9 });
+        mag.set({ left: px(m), top: px(yDiv), opacity: 0.55, wrap: false });
+        canvas.add(mag);
+      } catch (e) {}
+
+      // Lower Section: Civic/Market Table + Editorial Opinion Box
+      const yLow = yDiv + 13, lowH = Math.max(46, p.h - yLow - 16);
+      const tText = isLedger
+        ? 'Index / Sector | Last | Chg | YTD\nRegional Craft | 412.8 | +2.4% | +14%\nPaper & Print | 198.4 | +1.1% | +9%\nCivic Bonds | 102.6 | +0.3% | +4%\nLocal Retail | 318.2 | +1.8% | +11%\nGreen Energy | 274.5 | +3.1% | +19%'
+        : 'Civic Initiative | Volunteers | Budget | Status\nBandstand Restore | 45 | $3,200 | Saturday\nPond Benches | 18 | $1,450 | Active\nShade Trees | 62 | $6,800 | Funded\nChalk Contest | 24 | $450 | 10 a.m.\nLibrary Swap | 31 | $600 | Open';
+      addTableAt(ctx, m, yLow, {
+        text: tText, cols: [38, 20, 20, 22], w: W * 0.6, rowH: 6.4, size: 8,
+        header: true, headFill: theme.accent, headInk: '#ffffff', stripe: theme.soft, line: '#94a3b8', lw: 0.25, right: [1, 2], wrap: false,
+      });
+      addPullQuote(ctx, m + W * 0.63, yLow, W * 0.37, Math.min(38, lowH), '“Working together across every block turns a neighborhood into a lasting community.”', 'Editorial Board', theme.accent, theme.soft);
+      addFooter(ctx, p, m, `${theme.name} · Inside Left`, 'Pane 2 of 4', theme.accent);
+      PC.flow(canvas, 1);
+    });
+
+    // PANE 3: INSIDE RIGHT (Arts & Culture Feature + Contour Wrap + Listings Table + Star Badge)
+    await on(2, async (p) => {
+      const m = 12, W = p.w - 2 * m;
+      const cols = p.w >= 260 ? 4 : 3;
+      addRunningHeader(ctx, p, m, `PAGE 3  ·  INSIDE RIGHT  ·  ARTS, READING & WEEKEND CULTURE`, theme.accent);
+      const h3 = T({ text: theme.h3, font: 'Libre Baskerville', size: Math.round(17 * p.w / 215.9), fill: theme.ink, effect: 'solid', bold: true, align: 'left' });
+      h3.set({ left: px(m), top: px(19) }); h3.wrap = false; canvas.add(h3);
+
+      const featH = Math.max(95, p.h * 0.56);
+      const f3 = PC.newFrame(sFeat, W, featH, cols);
+      f3.set({ left: px(m), top: px(30) }); canvas.add(f3);
+      await addWrappedClip(ctx, 'book', 0.15, m + W * 0.5, 30 + featH * 0.45, 'contour', 1.1);
+      addStarBadge(ctx, p.w - m - 16, 30 + 16, 26, 'FREE\nGALLERY', theme.accent, '#ffffff');
+
+      // Bottom Arts Schedule Table
+      const yTbl = 30 + featH + 5;
+      addTableAt(ctx, m, yTbl, {
+        text: 'Arts & Culture Calendar | Day & Time | Venue | Admission\nWoodblock & Press Exhibit | Fri–Sun 10–6 | Riverfront Hall | Free\nLetterpress Bookmark Demo | Sat 11:00 a.m. | Studio Wing | Free\nChamber Music Evening | Thu 7:00 p.m. | Main Skylight | $10\nPajama Story Night | Fri 6:30 p.m. | Library Rotunda | Free',
+        cols: [38, 22, 24, 16], w: W, rowH: 6.2, size: 8,
+        header: true, headFill: theme.accent, headInk: '#ffffff', stripe: theme.soft, line: '#94a3b8', lw: 0.25, right: [], wrap: false,
+      });
+      addFooter(ctx, p, m, `${theme.name} · Inside Right`, 'Pane 3 of 4', theme.accent);
+      PC.flow(canvas, 2);
+    });
+
+    // PANE 4: BACK PAGE (Spotlight + Standings Table + Classifieds Coupon + Colophon)
+    await on(3, async (p) => {
+      const m = 12, W = p.w - 2 * m;
+      const cols = p.w >= 260 ? 3 : 2;
+      addRunningHeader(ctx, p, m, `PAGE 4  ·  BACK PAGE  ·  COMMUNITY DIRECTORY, SPORTS & CLASSIFIEDS`, theme.accent);
+      const h4 = T({ text: theme.h4, font: 'Libre Baskerville', size: Math.round(17 * p.w / 215.9), fill: theme.ink, effect: 'solid', bold: true, align: 'left' });
+      h4.set({ left: px(m), top: px(19) }); h4.wrap = false; canvas.add(h4);
+
+      const topH = Math.max(82, p.h * 0.44);
+      const f4 = PC.newFrame(sBack, W, topH, cols);
+      f4.set({ left: px(m), top: px(30) }); canvas.add(f4);
+      await addWrappedClip(ctx, 'sun', 0.13, m + W * 0.5, 30 + topH * 0.42, 'oval', 1.2);
+
+      // Standings / Directory Table + Dashed Coupon
+      const yMid = 30 + topH + 5;
+      addTableAt(ctx, m, yMid, {
+        text: 'Neighborhood League | W | L | Next Match\nElm Street Oaks | 8 | 2 | Sat 2 p.m.\nRiverfront Swifts | 7 | 3 | Sat 4 p.m.\nMaple Hill Foxes | 5 | 5 | Sun 1 p.m.\nLakeside Herons | 4 | 6 | Sun 3 p.m.',
+        cols: [44, 12, 12, 32], w: W * 0.58, rowH: 6.2, size: 8,
+        header: true, headFill: theme.accent, headInk: '#ffffff', stripe: theme.soft, line: '#94a3b8', lw: 0.25, right: [1, 2], wrap: false,
+      });
+      addCouponBox(ctx, m + W * 0.61, yMid, W * 0.39, 31, 'CLASSIFIEDS & SUBSCRIPTIONS', 'Place a free community notice!\nCall (555) 010-2026 · Clip & mail.', theme.accent);
+
+      // Publisher Colophon Bar
+      canvas.add(PC.buildShape({ type: 'rect', w: W, h: 18, round: 6, fill: theme.soft, stroke: theme.accent, sw: 0.6 }).set({ left: px(m), top: px(p.h - 32) }));
+      add(new fabric.IText(`${biz.org || theme.name}  ·  ${biz.phone || '(555) 010-2026'}  ·  ${biz.web || 'presscraft.local'}  ·  Printed in PressCraft Studio`, { fontFamily: fam('Segoe UI'), fontSize: ptPx(8.5), fontWeight: 'bold', fill: theme.accent, kind: 'text', wrap: false }), p.w / 2, p.h - 23);
+      addFooter(ctx, p, m, `${theme.name} · Back Page`, 'Pane 4 of 4', theme.accent);
+      PC.flow(canvas, 3);
+    });
+  }
+
+  // ---- 3. FULL 4 / 8 / 12-PAGE SADDLE-STITCH MAGAZINE ----
+  async function buildMagazine(ctx, tpl) {
+    const { PC, px, ptPx, fam, canvas, on, T, put, fit } = ctx;
+    const d = PC.doc;
+    const month = new Date().toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    const biz = window.PressCraftPublisher ? window.PressCraftPublisher.getProfile() : { org: 'Northstar Publishing Co.', phone: '(555) 014-8920', web: 'www.northstarpub.local' };
+
+    const isArch = tpl === 'arch';
+    const isCul = tpl === 'culinary';
+    const sc = isArch
+      ? { title: 'ATELIER', sub: 'DESIGN & ARCHITECTURE QUARTERLY', accent: '#b45309', accent2: '#1e293b', soft: '#fef3c7', ink: '#1e293b', hero: 'house', hl: 'TIMELESS FORMS\nIN MODERN PRINT' }
+      : isCul
+        ? { title: 'HARVEST', sub: 'TABLE & SEASONAL CULINARY ISSUE', accent: '#15803d', accent2: '#14532d', soft: '#dcfce7', ink: '#1c1917', hero: 'flower', hl: 'AUTUMN GARDENS\n& HEARTH RECIPES' }
+        : { title: 'NORTHSTAR', sub: 'QUARTERLY MAGAZINE · PRINT & DESIGN', accent: '#077568', accent2: '#0f172a', soft: '#e6f4f1', ink: '#1e293b', hero: 'mountain', hl: 'THE NEW CRAFT\nOF PRINT DESIGN' };
+
+    const total = d.panels.length;
+
+    // Page 1: Glossy Cover
+    await on(0, async (p) => {
+      p.bg = '#f8fafc'; canvas.backgroundColor = p.bg;
+      canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: 48, fill: sc.accent2, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+      put(fit({ text: sc.title, font: 'Playfair Display', size: 68, fill: '#ffffff', effect: 'solid', bold: true }, p, 0.88), p.w / 2, 23);
+      canvas.add(new fabric.IText(`${sc.sub}  ·  ${month.toUpperCase()}  ·  ${total} PAGES  ·  $8.95`, { fontFamily: fam('Oswald'), fontSize: ptPx(9), fill: '#99f6e4', left: px(14), top: px(40), kind: 'text', wrap: false }));
+      canvas.add(PC.buildShape({ type: 'rect', w: p.w - 28, h: p.h * 0.44, fill: sc.soft, stroke: sc.accent, sw: 0.8 }).set({ left: px(14), top: px(56) }));
+      await ctx.ins.clip(sc.hero, { size: 0.44, at: { x: px(p.w * 0.5), y: px(56 + p.h * 0.22) } });
+      const cl1 = T({ text: sc.hl, font: 'Oswald', size: 32, fill: sc.accent2, effect: 'solid', bold: true, align: 'left' });
+      cl1.set({ left: px(14), top: px(56 + p.h * 0.47) }); canvas.add(cl1);
+      canvas.add(new fabric.IText('Inside 4-Color CMYK Press Workflows, Contour Text Wrapping,\nTypesetter Kerning & Modern Studio Publishing Systems', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(10.5), fill: '#334155', left: px(14), top: px(56 + p.h * 0.62), lineHeight: 1.35, kind: 'text', wrap: false }));
+      addStarBadge(ctx, p.w - 30, 56 + 18, 30, `ISSUE 14\n${total} PGS`, sc.accent, '#ffffff');
+      canvas.add(PC.buildShape({ type: 'rect', w: 58, h: 24, round: 6, fill: sc.accent, stroke: null, sw: 0, text: 'SPECIAL ISSUE\nCMYK + B&W\nPREPRESS GUIDE', font: 'Oswald', size: 8, bold: true, color: '#ffffff', align: 'center', valign: 'middle', pad: 2 }).set({ left: px(p.w - 72), top: px(p.h - 36) }));
+    });
+
+    // Page 2: Table of Contents + Editor's Note
+    if (d.panels[1]) await on(1, async (p) => {
+      canvas.add(PC.buildShape({ type: 'rect', w: 66, h: p.h, fill: sc.soft, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+      const th = T({ text: 'CONTENTS', font: 'Oswald', size: 26, fill: sc.accent, effect: 'solid', bold: true, align: 'left' });
+      th.set({ left: px(9), top: px(14) }); canvas.add(th);
+      const tocRows = ['Page | Feature', '02 | Editor\'s Note'];
+      for (let k = 3; k < total; k++) tocRows.push(`${String(k).padStart(2, '0')} | ${k % 2 === 1 ? 'Feature Spread' : 'Data & Workshop'}`);
+      tocRows.push(`${String(total).padStart(2, '0')} | Studio Back Cover`);
+      addTableAt(ctx, 8, 30, {
+        text: tocRows.join('\n'), cols: [26, 74], w: 50, rowH: 6.4, size: 7.8,
+        header: true, headFill: sc.accent, headInk: '#ffffff', stripe: '#ffffff', line: '#cbd5e1', lw: 0.2, right: [], wrap: false,
+      });
+      const edH = T({ text: 'From the Editor', font: 'Playfair Display', size: 22, fill: sc.accent2, effect: 'solid', bold: true, align: 'left' });
+      edH.set({ left: px(74), top: px(16) }); canvas.add(edH);
+      canvas.add(PC.buildShape({ type: 'line', w: p.w - 86, h: 0, stroke: sc.accent, sw: 0.7 }).set({ left: px(74), top: px(29) }));
+      const sEd = PC.newStory(COPY.readingFeat + '\n\n' + COPY.techBrief, { size: 9.5, lead: 1.28, typeset: 'newspaper', kerning: -6, hyphenate: true, indent: 4, gap: 0 });
+      const fEd = PC.newFrame(sEd, p.w - 86, p.h - 74, 2);
+      fEd.set({ left: px(74), top: px(34) }); canvas.add(fEd);
+      await addWrappedClip(ctx, 'book', 0.13, 74 + (p.w - 86) * 0.5, 34 + (p.h - 74) * 0.45, 'contour', 1.2);
+      addPullQuote(ctx, 74, p.h - 36, p.w - 86, 22, '“Good typography disappears into the joy of reading.”', biz.org, sc.accent, sc.soft);
+      addFooter(ctx, p, 12, `${sc.title} · Contents`, 'Page 2', sc.accent);
+      PC.flow(canvas, 1);
+    });
+
+    // Interior Pages 3 .. total-1 (fills EVERY page even on 8-page and 12-page signatures!)
+    const interiors = [
+      { kicker: 'FEATURE STORY · PRINT & DESIGN', title: 'Precision Color & Multi-Column Craft', copy: COPY.techBrief + '\n\n' + COPY.civicLead, clip: 'sun', shape: 'contour', tbl: 'Press Spec | Standard | Studio Pro\nResolution | 300 DPI | 600 DPI\nTotal Ink | <=300% | Calibrated\nBleed | 3.0 mm | 3.2 mm\nBinding | Fold | Saddle-Stitch' },
+      { kicker: 'WORKSHOP & STUDIO GUIDE', title: 'Mastering Contour Wrap & Typography', copy: COPY.artsCulture + '\n\n' + COPY.gardenSpot, clip: 'flower', shape: 'oval', tbl: 'Wrap Mode | Best For | Clearance\nContour | Illustrations | 0.8–1.5 mm\nSquare | Callout Boxes | 2.0–3.0 mm\nOval | Round Badges | 1.2–2.0 mm\nTop/Bot | Wide Charts | 2.5 mm' },
+      { kicker: 'COMMUNITY & LOCAL MAKERS', title: 'Inside Independent Print Rooms', copy: COPY.civicLead + '\n\n' + COPY.readingFeat, clip: 'house', shape: 'contour', tbl: 'Format | Sheet Size | Panes\nLetter | 8.5×11 in | 1–4 pgs\nTabloid | 11×17 in | 4 Panes\nBroadsheet | 17×22 in | 4 Panes\nMagazine | 8.5×11 in | 4–12 pgs' },
+      { kicker: 'ARCHIVE & EXHIBITION', title: 'A Century of Civic Poster Craft', copy: COPY.gardenSpot + '\n\n' + COPY.artsCulture, clip: 'tree', shape: 'contour', tbl: 'Era | Typeface | Print Method\n1920s | Blackletter | Letterpress\n1950s | Grotesque | Offset\n1980s | Pixel Serif | Dot-Matrix\n2026 | Variable | PressCraft' },
+    ];
+    for (let pi = 2; pi < total - 1; pi++) {
+      const spec = interiors[(pi - 2) % interiors.length];
+      await on(pi, async (p) => {
+        const m = 13, W = p.w - 2 * m;
+        addRunningHeader(ctx, p, m, `${sc.title}  ·  ${spec.kicker}`, sc.accent);
+        const fh = T({ text: spec.title, font: 'Playfair Display', size: 22, fill: sc.accent2, effect: 'solid', bold: true, align: 'left' });
+        fh.set({ left: px(m), top: px(19) }); fh.wrap = false; canvas.add(fh);
+        canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: sc.accent2, sw: 0.7 }).set({ left: px(m), top: px(31.5) }));
+
+        const storyH = Math.max(95, p.h * 0.56);
+        const s = PC.newStory(spec.copy, { size: 9.5, lead: 1.26, typeset: 'newspaper', kerning: -6, hyphenate: true, indent: 4, gap: 0 });
+        const f = PC.newFrame(s, W, storyH, 3);
+        f.set({ left: px(m), top: px(36) }); canvas.add(f);
+        await addWrappedClip(ctx, spec.clip, 0.15, m + W * 0.5, 36 + storyH * 0.44, spec.shape, 1.1);
+
+        const yBot = 36 + storyH + 5;
+        addTableAt(ctx, m, yBot, {
+          text: spec.tbl, cols: [34, 33, 33], w: W * 0.62, rowH: 6.2, size: 8,
+          header: true, headFill: sc.accent, headInk: '#ffffff', stripe: sc.soft, line: '#94a3b8', lw: 0.25, right: [], wrap: false,
+        });
+        addPullQuote(ctx, m + W * 0.65, yBot, W * 0.35, 31, '“Every spread is calibrated to exact millimeter & inch print specs.”', `Page ${pi + 1}`, sc.accent, sc.soft);
+        addFooter(ctx, p, m, `${sc.title} · ${month}`, `Page ${pi + 1} of ${total}`, sc.accent);
+        PC.flow(canvas, pi);
+      });
+    }
+
+    // Last Page: Full-Bleed Back Cover
+    const lastIdx = total - 1;
+    if (lastIdx >= 3) await on(lastIdx, async (p) => {
+      p.bg = sc.accent2; canvas.backgroundColor = p.bg;
+      put(fit({ text: `${sc.title}\nSTUDIO`, font: 'Playfair Display', size: 46, fill: '#ffffff', effect: 'solid', bold: true }, p, 0.78), p.w / 2, p.h * 0.26);
+      canvas.add(PC.buildShape({ type: 'line', w: p.w * 0.55, h: 0, stroke: '#5eead4', sw: 0.8 }).set({ left: px(p.w * 0.225), top: px(p.h * 0.41) }));
+      addPullQuote(ctx, p.w * 0.16, p.h * 0.46, p.w * 0.68, 34, '“Crafted for print rooms, classrooms, newsrooms, and independent studios.”', biz.org || 'Northstar Publishing Co.', '#5eead4', '#1e293b');
+      // Fix pull quote ink to white on dark cover
+      const lastObj = canvas.getObjects()[canvas.getObjects().length - 1];
+      if (lastObj && lastObj.shape) {
+        const rebuilt = PC.buildShape({ ...lastObj.shape, color: '#f8fafc', stroke: '#5eead4' });
+        rebuilt.set({ left: lastObj.left, top: lastObj.top });
+        canvas.remove(lastObj); canvas.add(rebuilt);
+      }
+      put(new fabric.IText(`${biz.org || 'Northstar Publishing Co.'}\n${biz.phone || '(555) 014-8920'}  ·  ${biz.web || 'www.northstarpub.local'}\nSaddle-Stitch ${total}-Page Signature · PressCraft`, { fontFamily: fam('Segoe UI'), fontSize: ptPx(10), fill: '#cbd5e1', textAlign: 'center', lineHeight: 1.5, kind: 'text', wrap: false }), p.w / 2, p.h * 0.78);
+    });
+  }
+
+  // ---- 4. EXTRA FLYER & BROCHURE TEMPLATES ----
+  async function buildFlyerTemplate(ctx, tpl) {
+    if (tpl === 'music' || !tpl) return false; // fall back to classic built-in Piano Lessons flyer
+    const { PC, px, ptPx, fam, canvas, on, put, fit, ins } = ctx;
+    await on(0, async (p) => {
+      const m = 14, W = p.w - 2 * m;
+      const isPromo = tpl === 'promo';
+      const accent = isPromo ? '#b91c1c' : '#0d7377';
+      const soft = isPromo ? '#fef2f2' : '#f0fdfa';
+      await ins.border(isPromo ? 'thickthin' : 'deco', { color: accent, size: 6 });
+      put(fit({ text: isPromo ? 'GRAND\nOPENING' : 'SPRING\nFESTIVAL', font: 'Bungee', size: 96, fill: accent, shade: '#1e293b', effect: '3d', depth: 2.2 }, p, 0.78), p.w / 2, p.h * 0.2);
+      await ins.clip(isPromo ? 'tag' : 'flower', { size: 0.24, at: { x: px(p.w * 0.5), y: px(p.h * 0.43) } });
+      addStarBadge(ctx, p.w - m - 18, p.h * 0.36, 30, isPromo ? '25% OFF\nALL WEEK' : 'FREE\nENTRY', accent, '#ffffff');
+      addTableAt(ctx, m + 4, p.h * 0.58, {
+        text: isPromo
+          ? 'Department | Opening Special | Hours\nStationery | Buy 2 Get 1 Free | 9–7\nArt Supplies | 25% Off Storewide | 9–7\nCustom Print | Free Proof Sheet | 10–6'
+          : 'Activity | Time | Location\nFarmers Market | 9:00 a.m. | Town Square\nLive Folk Band | 1:00 p.m. | Bandstand\nLantern Walk | 7:30 p.m. | Riverfront',
+        cols: [36, 36, 28], w: W - 8, rowH: 7.2, size: 9,
+        header: true, headFill: accent, headInk: '#ffffff', stripe: soft, line: '#94a3b8', lw: 0.25, right: [], wrap: false,
+      });
+      addCouponBox(ctx, m + 4, p.h * 0.81, W - 8, 26, isPromo ? 'CLIP FOR EXTRA $5 OFF ANY PURCHASE' : 'BRING THIS FLYER FOR A FREE LEMONADE', '412 Maple Street · Saturday & Sunday · (555) 010-2026', accent);
+    });
+    return true;
+  }
+
+  async function buildBrochureTemplate(ctx, tpl) {
+    if (tpl !== 'studio') return false;
+    const { PC, px, ptPx, fam, canvas, on, T, put, fit, ins } = ctx;
+    const tri = PC.doc.fold !== 'bi', back = tri ? 1 : 3;
+    await on(0, async (p) => {
+      p.bg = '#0f172a'; canvas.backgroundColor = p.bg;
+      canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: 10, fill: '#0d7377', stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+      put(fit({ text: 'NORTHSTAR\nSTUDIO', font: 'Oswald', size: 36, fill: '#ffffff', effect: 'solid', bold: true }, p, 0.84), p.w / 2, p.h * 0.24);
+      await ins.clip('star', { size: 0.42, at: { x: px(p.w / 2), y: px(p.h * 0.54) } });
+      put(new fabric.IText('Editorial Design · Prepress · Print', { fontFamily: fam('Segoe UI'), fontSize: ptPx(10), fill: '#5eead4', kind: 'text', wrap: false }), p.w / 2, p.h * 0.82);
+    });
+    await on(back, async (p) => {
+      put(fit({ text: 'Contact Us', font: 'Oswald', size: 22, fill: '#0d7377', effect: 'solid', bold: true }, p, 0.72), p.w / 2, p.h * 0.24);
+      put(new fabric.IText('Northstar Publishing Co.\n123 Maple Street · Suite 4B\n(555) 014-8920\nwww.northstarpub.local', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(9.5), fill: '#1e293b', textAlign: 'center', lineHeight: 1.5, kind: 'text', wrap: false }), p.w / 2, p.h * 0.52);
+    });
+    if (tri) await on(2, async (p) => {
+      put(fit({ text: 'Pricing', font: 'Oswald', size: 22, fill: '#0d7377', effect: 'solid', bold: true }, p, 0.7), p.w / 2, p.h * 0.14);
+      addTableAt(ctx, 6, p.h * 0.24, {
+        text: 'Package | Turnaround | Price\nFlyer Pack | 2 Days | $140\nNewsletter | 3 Days | $320\nBroadsheet | 5 Days | $580\nMagazine | 7 Days | $890',
+        cols: [42, 30, 28], w: p.w - 12, rowH: 7.5, size: 8,
+        header: true, headFill: '#0d7377', headInk: '#ffffff', stripe: '#f0fdfa', line: '#94a3b8', lw: 0.25, right: [2], wrap: false,
+      });
+      addCouponBox(ctx, 6, p.h * 0.68, p.w - 12, 30, 'FREE CMYK PROOF', 'Mention this brochure for a\ncomplimentary press proof.', '#0d7377');
+    });
+    const inside = tri ? [3, 4, 5] : [1, 2];
+    const s = PC.newStory(COPY.techBrief + '\n\n' + COPY.artsCulture, { size: 9.5, lead: 1.28, typeset: 'newspaper', kerning: -4, hyphenate: true, indent: 3, gap: 0 });
+    for (const [n, i] of inside.entries()) {
+      await on(i, async (p) => {
+        const head = ['Editorial Craft', 'CMYK Prepress', 'Print Delivery'][n] || 'Services';
+        const h = T({ text: head, font: 'Oswald', size: 18, fill: '#0d7377', effect: 'solid', bold: true, align: 'left' });
+        h.set({ left: px(8), top: px(12) }); h.wrap = false; canvas.add(h);
+        const f = PC.newFrame(s, p.w - 16, p.h - 46, 1);
+        f.set({ left: px(8), top: px(25) }); canvas.add(f);
+        await addWrappedClip(ctx, ['book', 'sun', 'house'][n] || 'star', 0.26, p.w * 0.5, p.h * 0.55, 'contour', 1.2);
+        PC.flow(canvas, i);
+      });
+    }
+    return true;
+  }
+
+  window.PressCraftTemplates = {
+    CATALOG,
+    async build(kind, tpl, helpers) {
+      const ctx = getCtx(helpers);
+      if (kind === 'newsletter') { await buildNewsletter(ctx, tpl || 'gazette'); return true; }
+      if (kind === 'broadsheet') { await buildBroadsheet(ctx, tpl || 'metro'); return true; }
+      if (kind === 'magazine') { await buildMagazine(ctx, tpl || 'northstar'); return true; }
+      if (kind === 'flyer') return await buildFlyerTemplate(ctx, tpl);
+      if (kind === 'brochure') return await buildBrochureTemplate(ctx, tpl);
+      return false;
+    },
+  };
+})();

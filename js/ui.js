@@ -1446,6 +1446,10 @@
         : [['Letter', 'Letter', '8.5 × 11 in'], ['A4', 'A4', '210 × 297 mm']];
       body += `<div class="field"><span>Paper</span>${choice('paper', papers, (navigator.language || '').startsWith('en-US') ? 'Letter' : 'A4')}</div>`;
     }
+    const tpls = window.PressCraftTemplates && window.PressCraftTemplates.CATALOG[kind];
+    if (tpls && tpls.length) {
+      body += `<div class="field"><span>Template style (all elements pre-filled)</span>${choice('template', tpls, tpls[0][0])}</div>`;
+    }
     body += `<div class="field"><span>Look</span>${choice('look', [['modern', 'Modern', 'Smooth and sharp'], ['bw', 'Retro', '1980s black and white dots'], ['color', 'Retro colour', 'Eight-colour ribbon']], 'modern')}</div>`;
     body += `<div class="field"><span>Start with</span>${choice('start', [['example', 'An example', 'A ready-made design to change'], ['blank', 'A blank page', '']], 'example')}</div>`;
     $('setup-title').textContent = `New ${PC.KINDS[kind].name.toLowerCase()}`;
@@ -1460,7 +1464,7 @@
     const d = PC.newDoc({ kind: setupKind, paper, pcSize, stock: f.get('stock') || undefined, form: f.get('form') || undefined, orient: f.get('orient') || undefined, fold: f.get('fold') || undefined, bannerPages: +(f.get('pages') || 4), pages: +(f.get('pages') || 1), retro: look !== 'modern', retroMode: look === 'color' ? 'color' : 'bw' });
     $('setup').hidden = true; $('start').hidden = true;
     PC.doc = d; PC.cur = 0; Object.keys(thumbs).forEach((k) => delete thumbs[k]);
-    if (f.get('start') === 'example') await PC.examples(d.kind, { month: +(f.get('month') ?? new Date().getMonth()), year: +(f.get('year') || new Date().getFullYear()) });
+    if (f.get('start') === 'example') await PC.examples(d.kind, { template: f.get('template') || '', month: +(f.get('month') ?? new Date().getMonth()), year: +(f.get('year') || new Date().getFullYear()) });
     else if (d.kind === 'calendar') { await PC.loadPanel(0); ins.calendar({ month: +f.get('month'), year: +f.get('year') }); canvas.discardActiveObject(); PC.saveLive(); }
     await PC.loadPanel(0);
     PC.resetHistory(); PC.dirty = false; fileName = null; myFile = null;
@@ -1482,6 +1486,7 @@
     const add = put;
     const fit = (t, p, wk = 0.88) => fitTitle(PC.defaultTitle(t), px(p.w) * wk, px(p.h) * 0.6);
     await PC.loadFonts(FONTS.slice(0, 19));
+    if (window.PressCraftTemplates && await window.PressCraftTemplates.build(kind, o.template, { on, T, put, add, fit, ins })) return;
     if (kind === 'card') {
       await on(0, async (p) => {
         await ins.border('stars', { color: '#f5c518', size: 5 });
