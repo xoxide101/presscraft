@@ -1,5 +1,40 @@
 [
   {
+    "id": "comm_tech_palette",
+    "name": "Tech — Cloud & Digital Violet",
+    "author": "Life Hacks Collection",
+    "updatedAt": "2026-12-15T19:10:00.000Z",
+    "cfg": {
+      "format": "invitation",
+      "pack": "techPalette",
+      "border": "modern",
+      "font": "Georgia, \"Times New Roman\", serif",
+      "kicker": "LIFE HACKS COLLECTION",
+      "title": "Tech",
+      "subtitle": "The Color Palette · Cloud Blue to Midnight Slate",
+      "body": "Airy pastel sky tones balanced with Digital Violet, Midnight Slate, and Graphite for clean modern editorial, flyers, and stationery.",
+      "meta": "Cloud #A8D5FF · Sky #C9E0FB · Mist #E3DDFB · Violet #9C88EB",
+      "footer": "Midnight Slate #486389 · Graphite #48505A",
+      "panelBorders": true,
+      "showGuides": false,
+      "elementMode": "full",
+      "borderInset": 16,
+      "borderWeight": 1.6,
+      "spiro": { "R": 28, "r": 10, "d": 14 },
+      "stamps": {},
+      "objects": [
+        { "id": "tp_sw1", "type": "pill", "label": "Cloud Blue", "x": 150, "y": 545, "w": 110, "h": 30, "rot": 0, "opacity": 1, "fill": "#a8d5ff", "stroke": "#486389", "sw": 1, "text": "Cloud Blue", "textColor": "#1c2638", "fontSize": 10 },
+        { "id": "tp_sw2", "type": "pill", "label": "Digital Violet", "x": 270, "y": 545, "w": 110, "h": 30, "rot": 0, "opacity": 1, "fill": "#9c88eb", "stroke": "#486389", "sw": 1, "text": "Digital Violet", "textColor": "#ffffff", "fontSize": 10 },
+        { "id": "tp_sw3", "type": "pill", "label": "Graphite", "x": 390, "y": 545, "w": 96, "h": 30, "rot": 0, "opacity": 1, "fill": "#48505a", "stroke": "#1c2638", "sw": 1, "text": "Graphite", "textColor": "#ffffff", "fontSize": 10 }
+      ],
+      "theme": {
+        "paper": "#ffffff", "surface": "#e3ddfb", "primary": "#486389", "secondary": "#9c88eb",
+        "highlight": "#a8d5ff", "heading": "#1c2638", "body": "#48505a", "muted": "#6b7585",
+        "border": "#c9e0fb", "badgeInk": "#ffffff"
+      }
+    }
+  },
+  {
     "id": "comm_teal_invite",
     "name": "Northstar Studio Open House",
     "author": "PressCraft Community",

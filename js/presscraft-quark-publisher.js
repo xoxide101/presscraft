@@ -16,6 +16,7 @@
 
   const SCHEMES = [
     { id: 'teal', name: 'Publisher Teal', accent: '#077568', accent2: '#0284c7', ink: '#1b2428', bg: '#ffffff', soft: '#eef6f5' },
+    { id: 'tech-cloud', name: 'Tech — Cloud & Digital Violet', accent: '#486389', accent2: '#9c88eb', ink: '#1c2638', bg: '#ffffff', soft: '#e3ddfb' },
     { id: 'navy', name: 'Editorial Navy', accent: '#1e3a8a', accent2: '#b45309', ink: '#0f172a', bg: '#ffffff', soft: '#eff6ff' },
     { id: 'newsprint', name: 'Newsprint Classic', accent: '#1c1917', accent2: '#991b1b', ink: '#1c1917', bg: '#faf8f3', soft: '#f3efe6' },
     { id: 'botanical', name: 'Botanical Sage', accent: '#3f6212', accent2: '#9c7a3c', ink: '#1f2937', bg: '#fbfaf6', soft: '#f4f7ee' },

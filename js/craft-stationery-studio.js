@@ -70,6 +70,7 @@
     { id: 'crimsonGazette',name: 'Crimson Gazette',          colors: { paper: '#fcfbf7', surface: '#f7ece9', primary: '#991b1b', secondary: '#b45309', highlight: '#dc2626', heading: '#1c1917', body: '#292524', muted: '#78716c', border: '#991b1b', badgeInk: '#ffffff' } },
     { id: 'coastalAir',    name: 'Coastal Air-Mail',         colors: { paper: '#faf6eb', surface: '#eef4fb', primary: '#dc2626', secondary: '#1d4ed8', highlight: '#0284c7', heading: '#0f172a', body: '#1e293b', muted: '#64748b', border: '#1d4ed8', badgeInk: '#ffffff' } },
     { id: 'swissCopper',   name: 'Swiss Slate & Copper',     colors: { paper: '#ffffff', surface: '#f1f5f9', primary: '#b45309', secondary: '#334155', highlight: '#0d7377', heading: '#0f172a', body: '#1e293b', muted: '#64748b', border: '#334155', badgeInk: '#ffffff' } },
+    { id: 'techCloud',     name: 'Tech — Cloud & Digital Violet', colors: { paper: '#ffffff', surface: '#e3ddfb', primary: '#486389', secondary: '#9c88eb', highlight: '#a8d5ff', heading: '#1c2638', body: '#48505a', muted: '#6b7585', border: '#c9e0fb', badgeInk: '#ffffff' } },
   ];
 
   function ensureTheme(cfg) {
@@ -203,6 +204,13 @@
       kicker: 'PAR AVION · GREETINGS FROM', title: 'Wish You Were Here', subtitle: 'Postcard from the Pacific Northwest',
       body: 'Having an unforgettable week exploring coastal trails, local bookstores, and cozy coffee shops. Sending warm wishes your way!',
       meta: 'Postmarked · Scenic Route 101', footer: 'PLACE STAMP HERE',
+    },
+    {
+      id: 'techPalette', name: 'Tech — Cloud & Violet', border: 'modern',
+      bg: '#ffffff', accent: '#486389', accent2: '#9c88eb', ink: '#48505a', font: FONTS[0].css,
+      kicker: 'LIFE HACKS COLLECTION', title: 'Tech', subtitle: 'Cloud Blue · Soft Sky · Lavender Mist · Digital Violet',
+      body: 'Clean editorial minimalism pairing Midnight Slate and Graphite typography with airy Cloud Blue, Soft Sky, and Digital Violet accents.',
+      meta: 'Cloud #A8D5FF · Violet #9C88EB · Slate #486389 · Graphite #48505A', footer: 'PressCraft 10-Color Semantic Palette',
     },
   ];
 
