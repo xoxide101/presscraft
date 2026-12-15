@@ -16,6 +16,64 @@
     { id: 'decimal', glyph: '⊥.', name: 'Decimal Tab' },
   ];
 
+  const UNITS = [
+    { id: 'in', label: 'Inches (in)', mmPerUnit: 25.4, dec: 2 },
+    { id: 'mm', label: 'Millimeters (mm)', mmPerUnit: 1, dec: 1 },
+    { id: 'cm', label: 'Centimeters (cm)', mmPerUnit: 10, dec: 2 },
+    { id: 'cc', label: 'Ciceros (cc)', mmPerUnit: 4.512, dec: 2 },
+    { id: 'pc', label: 'Picas (pc)', mmPerUnit: 4.2333, dec: 2 },
+    { id: 'pt', label: 'Points (pt)', mmPerUnit: 25.4 / 72, dec: 1 },
+  ];
+  let activeUnit = 'in';
+  try { const su = localStorage.getItem('presscraft-margin-unit'); if (UNITS.some((u) => u.id === su)) activeUnit = su; } catch {}
+  const unitMeta = () => UNITS.find((u) => u.id === activeUnit) || UNITS[0];
+  const fmtUnit = (mm) => { const u = unitMeta(); return `${(mm / u.mmPerUnit).toFixed(u.dec)} ${u.id}`; };
+  function setUnit(id) {
+    if (!UNITS.some((u) => u.id === id)) return;
+    activeUnit = id;
+    try { localStorage.setItem('presscraft-margin-unit', id); } catch {}
+    const corner = document.querySelector('.pc-ruler-corner');
+    if (corner) corner.textContent = id;
+    renderMarkers();
+    notify(`Ruler & margin units: ${unitMeta().label}`);
+  }
+
+  function openUnitContextMenu(x, y) {
+    document.querySelectorAll('.pc-unit-ctx').forEach((e) => e.remove());
+    const d = ensureDocMetrics();
+    const menu = document.createElement('div');
+    menu.className = 'pc-unit-ctx';
+    menu.style.cssText = `position:fixed;left:${Math.min(innerWidth - 210, x)}px;top:${Math.min(innerHeight - 310, y)}px;width:196px;z-index:2147483030;background:var(--panel);color:var(--fg);border:1px solid var(--line);border-radius:6px;box-shadow:0 12px 30px rgba(15,23,42,0.3);padding:5px;display:grid;gap:2px;font:12px/1.3 "Segoe UI",system-ui,sans-serif`;
+
+    const addHdr = (t) => { const h = document.createElement('div'); h.style.cssText = 'font:700 10px/1.3 inherit;text-transform:uppercase;color:#077568;padding:3px 6px;letter-spacing:.04em'; h.textContent = t; menu.appendChild(h); };
+    const addBtn = (lbl, active, fn) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.style.cssText = `text-align:left;padding:4px 8px;border:0;border-radius:4px;background:${active ? 'rgba(13,148,136,0.16)' : 'transparent'};color:var(--fg);font:${active ? '700' : '400'} 12px/1.3 inherit;cursor:pointer`;
+      b.textContent = (active ? '✓ ' : '') + lbl;
+      b.onmouseenter = () => { if (!active) b.style.background = 'rgba(13,148,136,0.1)'; };
+      b.onmouseleave = () => { if (!active) b.style.background = 'transparent'; };
+      b.onclick = () => { menu.remove(); fn(); };
+      menu.appendChild(b);
+    };
+
+    addHdr('Measurement Units');
+    UNITS.forEach((u) => addBtn(u.label, u.id === activeUnit, () => setUnit(u.id)));
+
+    const hr = document.createElement('hr'); hr.style.cssText = 'border:0;border-top:1px solid var(--line);margin:3px 0'; menu.appendChild(hr);
+    addHdr('Quick All-Margins');
+    [['0.25 in (6.4 mm)', 6.35], ['0.50 in (12.7 mm)', 12.7], ['0.75 in (19.1 mm)', 19.05], ['1.00 in (25.4 mm)', 25.4]].forEach(([lbl, mm]) => {
+      addBtn(lbl, false, () => {
+        if (!d) return;
+        d.margins = { top: mm, right: mm, bottom: mm, left: mm };
+        window.PC.changed(); renderMarkers();
+        notify(`All margins set to ${fmtUnit(mm)}.`);
+      });
+    });
+    addBtn('Margins & Tabs Studio…', false, openMarginsTabsPanel);
+
+    document.body.appendChild(menu);
+  }
+
   let showMarginPoints = true;
 
   function ensureDocMetrics() {
@@ -116,23 +174,37 @@
           window.removeEventListener('mousemove', onMove);
           window.removeEventListener('mouseup', onUp);
           window.PC.changed();
-          notify(`Margin ${num} (${side}): ${(m[side] / 25.4).toFixed(2)} in (${m[side].toFixed(1)} mm)`);
+          notify(`Margin ${num} (${side}): ${fmtUnit(m[side])} (${m[side].toFixed(1)} mm)`);
         };
         window.addEventListener('mousemove', onMove);
         window.addEventListener('mouseup', onUp);
       });
+      b.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); openUnitContextMenu(e.clientX, e.clientY); });
       ov.appendChild(b);
     };
 
-    mkEdgePt(1, 'top', W / 2, mTop, 'ns-resize', `Border 1 · Top Margin (${(m.top / 25.4).toFixed(2)}")`);
-    mkEdgePt(2, 'right', W - mRight, H / 2, 'ew-resize', `Border 2 · Right Margin (${(m.right / 25.4).toFixed(2)}")`);
-    mkEdgePt(3, 'bottom', W / 2, H - mBot, 'ns-resize', `Border 3 · Bottom Margin (${(m.bottom / 25.4).toFixed(2)}")`);
-    mkEdgePt(4, 'left', mLeft, H / 2, 'ew-resize', `Border 4 · Left Margin (${(m.left / 25.4).toFixed(2)}")`);
+    mkEdgePt(1, 'top', W / 2, mTop, 'ns-resize', `Border 1 · Top Margin (${fmtUnit(m.top)})`);
+    mkEdgePt(2, 'right', W - mRight, H / 2, 'ew-resize', `Border 2 · Right Margin (${fmtUnit(m.right)})`);
+    mkEdgePt(3, 'bottom', W / 2, H - mBot, 'ns-resize', `Border 3 · Bottom Margin (${fmtUnit(m.bottom)})`);
+    mkEdgePt(4, 'left', mLeft, H / 2, 'ew-resize', `Border 4 · Left Margin (${fmtUnit(m.left)})`);
 
-    // 2. Horizontal Ruler Markers (Indents ▽ △ ▲ + Tab Stops L ⊥ ⅃ ⊥.) aligned with #frame's left edge!
+    // 1b. Selected Object Margin-Projection Highlight Lines (shows exact Top/Bottom/Left/Right hits on margins & rulers!)
+    const c = window.PC && window.PC.canvas;
+    const selObj = c && c.getActiveObject();
+    let vLayer = document.getElementById('pc-ruler-markers-v');
+    if (!vLayer) {
+      vLayer = document.createElement('div');
+      vLayer.id = 'pc-ruler-markers-v';
+      vLayer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:35;overflow:visible';
+      leftR.appendChild(vLayer);
+    }
+    vLayer.innerHTML = '';
+
     const fr = frame.getBoundingClientRect();
     const tr = topR.getBoundingClientRect();
+    const lr = leftR.getBoundingClientRect();
     const pageLeftInRuler = fr.left - tr.left;
+    const pageTopInRuler = fr.top - lr.top;
 
     let hLayer = document.getElementById('pc-ruler-markers-h');
     if (!hLayer) {
@@ -142,6 +214,37 @@
       topR.appendChild(hLayer);
     }
     hLayer.innerHTML = '';
+
+    if (selObj && selObj.visible !== false) {
+      const ob = selObj.getBoundingRect(true, true);
+      const sx1 = ob.left * z, sy1 = ob.top * z;
+      const sx2 = (ob.left + ob.width) * z, sy2 = (ob.top + ob.height) * z;
+      const col = '#f59e0b';
+
+      // Horizontal & vertical projection hairlines hitting all 4 page margins
+      const mkLine = (css) => { const d2 = document.createElement('div'); d2.className = 'pc-sel-proj'; d2.style.cssText = css; ov.appendChild(d2); };
+      mkLine(`position:absolute;left:0;right:0;top:${sy1}px;height:0;border-top:1px dashed ${col};pointer-events:none`);
+      mkLine(`position:absolute;left:0;right:0;top:${sy2}px;height:0;border-top:1px dashed ${col};pointer-events:none`);
+      mkLine(`position:absolute;top:0;bottom:0;left:${sx1}px;width:0;border-left:1px dashed ${col};pointer-events:none`);
+      mkLine(`position:absolute;top:0;bottom:0;left:${sx2}px;width:0;border-left:1px dashed ${col};pointer-events:none`);
+
+      // Highlight bars directly on Top & Left margins showing exact span
+      mkLine(`position:absolute;left:${sx1}px;width:${Math.max(2, sx2 - sx1)}px;top:${mTop - 1}px;height:3px;background:${col};border-radius:2px;pointer-events:none`);
+      mkLine(`position:absolute;left:${sx1}px;width:${Math.max(2, sx2 - sx1)}px;top:${H - mBot - 1}px;height:3px;background:${col};border-radius:2px;pointer-events:none`);
+      mkLine(`position:absolute;top:${sy1}px;height:${Math.max(2, sy2 - sy1)}px;left:${mLeft - 1}px;width:3px;background:${col};border-radius:2px;pointer-events:none`);
+      mkLine(`position:absolute;top:${sy1}px;height:${Math.max(2, sy2 - sy1)}px;left:${W - mRight - 1}px;width:3px;background:${col};border-radius:2px;pointer-events:none`);
+
+      // Highlight span bands on Top & Left Rulers
+      const hSpan = document.createElement('div');
+      hSpan.className = 'pc-ruler-sel-span';
+      hSpan.style.cssText = `position:absolute;left:${pageLeftInRuler + sx1}px;width:${Math.max(2, sx2 - sx1)}px;top:0;bottom:0;background:rgba(245,158,11,0.32);border-left:1.5px solid ${col};border-right:1.5px solid ${col};pointer-events:none`;
+      hLayer.appendChild(hSpan);
+
+      const vSpan = document.createElement('div');
+      vSpan.className = 'pc-ruler-sel-span';
+      vSpan.style.cssText = `position:absolute;top:${pageTopInRuler + sy1}px;height:${Math.max(2, sy2 - sy1)}px;left:0;right:0;background:rgba(245,158,11,0.32);border-top:1.5px solid ${col};border-bottom:1.5px solid ${col};pointer-events:none`;
+      vLayer.appendChild(vSpan);
+    }
 
     // Draggable Indent Markers on Top Ruler
     const mkIndent = (id, glyph, posMm, topPx, color, tip) => {
@@ -343,17 +446,29 @@
     renderMarkers();
   }
 
-  // Re-sync markers on zoom, scroll, resize, or panel switch
+  // Re-sync markers on zoom, scroll, resize, selection, object move, or panel switch
   let tries = 0;
   const iv = setInterval(() => {
     const c = window.PC && window.PC.canvas;
     const desk = document.getElementById('desk');
     if (c && !c.__pcMarginPtsHooked) {
       c.__pcMarginPtsHooked = true;
-      c.on('after:render', () => { if (!window.PC.exporting) renderMarkers(); });
+      ['after:render', 'selection:created', 'selection:updated', 'selection:cleared', 'object:moving', 'object:scaling'].forEach((ev) => {
+        c.on(ev, () => { if (!window.PC.exporting) renderMarkers(); });
+      });
       if (window.PC.on) window.PC.on('panel', renderMarkers);
       if (desk) desk.addEventListener('scroll', renderMarkers);
       window.addEventListener('resize', renderMarkers);
+
+      // Right-click on Top Ruler, Left Ruler, or Ruler Corner opens Unit & Margin Menu (in/mm/cm/cc/pc/pt)
+      document.querySelectorAll('.pc-ruler-top, .pc-ruler-left, .pc-ruler-corner').forEach((el) => {
+        el.addEventListener('contextmenu', (e) => { e.preventDefault(); e.stopPropagation(); openUnitContextMenu(e.clientX, e.clientY); });
+      });
+      document.addEventListener('mousedown', (e) => {
+        if (!e.target.closest('.pc-unit-ctx')) document.querySelectorAll('.pc-unit-ctx').forEach((m) => m.remove());
+      });
+      const corner = document.querySelector('.pc-ruler-corner');
+      if (corner) corner.textContent = activeUnit;
       renderMarkers();
     }
     if (++tries > 40) clearInterval(iv);
@@ -362,6 +477,8 @@
   window.PressCraftMarginsTabs = {
     open: openMarginsTabsPanel,
     renderMarkers,
+    setUnit,
+    openUnitContextMenu,
     toggle() { showMarginPoints = !showMarginPoints; renderMarkers(); notify(showMarginPoints ? 'Page Margin Points (1–4), Indents & Tabs ON.' : 'Margin & Tab Markers OFF.'); },
   };
 })();
