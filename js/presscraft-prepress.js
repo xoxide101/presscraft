@@ -615,10 +615,12 @@
     if (!dock) return;
     const hide = !window.PC || !window.PC.doc || (startEl && !startEl.hidden) || !!document.querySelector('.bl-back');
     if (stack) stack.style.display = hide ? 'none' : 'flex';
-    dock.style.display = hide ? 'none' : 'flex';
+    if (!dock.classList.contains('pc-dock-panel')) dock.style.display = hide ? 'none' : 'flex';
     if (hide) return;
     renderLayerDock();
-    if (miniSize === 'min') return;
+    const dockEntry = window.PressCraftDock && window.PressCraftDock.get('colors');
+    if (dockEntry && !dockEntry.open) return;
+    if (miniSize === 'min' && !dockEntry) return;
 
     const src = document.getElementById('c');
     const mc = document.getElementById('pc-mini-cv');
@@ -748,10 +750,12 @@
     const list = document.getElementById('pc-ld-list');
     const cnt = document.getElementById('pc-ld-cnt');
     const c = window.PC && window.PC.canvas;
-    if (!c || !cnt) return;
+    if (!c || !list) return;
     const objs = c.getObjects();
-    cnt.textContent = `(${objs.length})`;
-    if (!layerDockOpen || !list) return;
+    if (cnt) cnt.textContent = `(${objs.length})`;
+    const layerDock = window.PressCraftDock && window.PressCraftDock.get('layers');
+    const isOpen = layerDock ? layerDock.open : layerDockOpen;
+    if (!isOpen) return;
 
     list.innerHTML = '';
     if (!objs.length) {
@@ -839,7 +843,7 @@
     lHd.onclick = () => applyLayerOpen(!layerDockOpen);
     lActs.append(bTree, bLToggle);
     lHd.appendChild(lActs);
-    lDock.append(lHd, lBody);
+    lDock.append(lBody);
 
     // 2. Color / CMYK Preview Dock (Bottom of lower-left stack)
     const dock = document.createElement('div');
@@ -978,11 +982,38 @@
     mainChk.append(cb, document.createTextNode('Apply view mode to main canvas'));
 
     body.append(sysSelect, modesRow, chanRow, stage, stat, mainChk);
-    dock.append(hd, body);
-    stack.append(lDock, dock);
-    document.body.appendChild(stack);
-    applyLayerOpen(layerDockOpen);
-    applySize(miniSize);
+    lDock.append(lBody);
+    dock.append(body);
+    if (window.PressCraftDock) {
+      lBody.style.display = 'grid';
+      lBody.style.maxHeight = '420px';
+      body.style.display = 'grid';
+      window.PressCraftDock.register({
+        id: 'layers', label: 'Layer Explorer', tabLabel: 'LAYERS', el: lDock,
+        defaultSide: 'left', defaultOpen: false, accent: '#6d28d9', hi: '#a78bfa',
+        onOpen: () => renderLayerDock(),
+        extraHeaderBtns: (acts) => {
+          const bT = mkLB(PS_ICO.tree, 'Open Pictorial Content & Section Tree', () => window.PressCraftContentTree && window.PressCraftContentTree.open(), true);
+          acts.appendChild(bT);
+        },
+      });
+      window.PressCraftDock.register({
+        id: 'colors', label: 'Color / CMYK', tabLabel: 'COLORS', el: dock,
+        defaultSide: 'left', defaultOpen: false, accent: '#0284c7', hi: '#38bdf8',
+        onOpen: () => renderMiniPreview(),
+        extraHeaderBtns: (acts) => {
+          const bF = mkHB('Full', 'Open full Prepress Separations & 4-Edge Calibration Proof', openSeparationsInspector);
+          acts.appendChild(bF);
+        },
+      });
+    } else {
+      lDock.prepend(lHd);
+      dock.prepend(hd);
+      stack.append(lDock, dock);
+      document.body.appendChild(stack);
+      applyLayerOpen(layerDockOpen);
+      applySize(miniSize);
+    }
   }
 
   let miniTries = 0;

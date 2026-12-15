@@ -177,7 +177,7 @@ body { font-size: 12px !important; }
 }
 .statusbar b { color: #ffffff !important; }
 
-/* Full-Width Canvas + Floating, Border-Minimizable Left & Right Panels (never interferes with System Bar) */
+/* Full-Width Canvas + Unified Color-Coded Dockable Floating Panels (Left & Right Movable!) */
 .work {
   position: relative !important;
   grid-template-columns: minmax(0, 1fr) !important;
@@ -187,119 +187,125 @@ body { font-size: 12px !important; }
   grid-column: 1 / -1 !important;
   min-width: 0;
   width: 100%;
+  position: relative;
+  padding: 58px 36px 24px 72px !important;
+  background: var(--desk) !important;
+  transition: padding-left 0.16s ease, padding-right 0.16s ease;
 }
+.work.pc-has-left .desk { padding-left: 286px !important; }
+.work.pc-has-right .desk { padding-right: 274px !important; }
+.work.pc-static-canvas .desk,
+.work.pc-static-canvas.pc-has-left .desk,
+.work.pc-static-canvas.pc-has-right .desk {
+  padding-left: 72px !important;
+  padding-right: 24px !important;
+}
+
+/* Any Dockable Floating Panel (Assets, Layers, Colors, Props) */
 .work .side.left,
-.work .side.right {
+.work .side.right,
+.work .pc-dock-panel {
   display: flex !important;
   flex-direction: column;
   position: absolute !important;
   top: 34px !important;
+  bottom: 10px !important;
   z-index: 62 !important;
   border: 1px solid #475569 !important;
   border-radius: 7px !important;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34) !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.36) !important;
   background: var(--panel) !important;
-  overflow: hidden !important;
-  transition: transform 0.16s ease, opacity 0.16s ease;
-}
-/* Left Floating Menu sits cleanly to the right of the 38px toolstrip (and .work is already offset past System Bar) */
-.work .side.left {
-  left: 44px !important;
-  bottom: 84px !important;
-  width: min(232px, calc(100vw - 110px)) !important;
-}
-.work .side.right {
-  right: 8px !important;
-  bottom: 8px !important;
-  width: min(256px, calc(100vw - 110px)) !important;
   overflow-y: auto !important;
   overflow-x: hidden !important;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+  width: min(252px, calc(100vw - 110px)) !important;
 }
-.work.pc-hide-left .side.left {
+.work .pc-dock-panel[data-dock-side="left"] {
+  left: 44px !important;
+  right: auto !important;
+}
+.work .pc-dock-panel[data-dock-side="right"] {
+  right: 8px !important;
+  left: auto !important;
+}
+.work .pc-dock-panel.pc-dock-hidden[data-dock-side="left"] {
   transform: translateX(calc(-100% - 56px)) !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
-.work.pc-hide-right .side.right {
+.work .pc-dock-panel.pc-dock-hidden[data-dock-side="right"] {
   transform: translateX(calc(100% + 24px)) !important;
   opacity: 0 !important;
   pointer-events: none !important;
 }
+/* Dark studio look for Layer Explorer & Color Preview when docked */
+.work #pc-layer-dock.pc-dock-panel,
+.work #pc-color-dock.pc-dock-panel {
+  background: #18202c !important;
+  color: #f1f5f9 !important;
+  bottom: auto !important;
+  max-height: calc(100% - 46px) !important;
+}
 
-/* Floating Panel Header Bars (obvious top menu with Minimize-to-Border pill button) */
+/* Floating Panel Header Bars (with Move Left/Right ⇄ + Hide pill button) */
 .pc-flt-hd {
-  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  display: flex; align-items: center; justify-content: space-between; gap: 5px;
   padding: 5px 8px;
-  background: linear-gradient(90deg, #1e293b, #13363b);
-  border-bottom: 1px solid #0d7377;
+  background: linear-gradient(90deg, #1e293b, var(--dock-accent, #13363b));
+  border-bottom: 2px solid var(--dock-hi, #14b8a6);
   color: #f8fafc;
   font: 700 11.5px/1.2 var(--font-ui);
   flex: none;
   user-select: none;
 }
+.pc-flt-acts { display: inline-flex; align-items: center; gap: 4px; flex: none; }
+.pc-flt-move,
 .pc-flt-min {
-  border: 1px solid #14b8a6;
-  background: #0d7377;
+  border: 1px solid rgba(255,255,255,0.28);
+  background: rgba(15,23,42,0.55);
   color: #fff;
   border-radius: 4px;
-  padding: 2px 8px;
+  padding: 2px 7px;
   font: 700 10.5px/1.25 var(--font-ui);
   cursor: pointer;
   white-space: nowrap;
 }
-.pc-flt-min:hover { background: #14b8a6; color: #0f172a; }
+.pc-flt-min { background: var(--dock-accent, #0d7377); border-color: var(--dock-hi, #14b8a6); }
+.pc-flt-move:hover, .pc-flt-min:hover { background: var(--dock-hi, #14b8a6); color: #0f172a; }
 
-/* Minimized Border Edge Tabs (visible only when panel is minimized to the border) */
-.pc-edge-tab {
+/* Stacked Color-Coded Edge Tab Rails (Left border past System Bar & Tool Strip; Right border flush) */
+.pc-edge-rail {
   position: absolute;
   top: 50%;
   transform: translateY(-50%);
-  z-index: 64;
-  display: none;
+  z-index: 66;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  pointer-events: none;
+}
+.pc-edge-rail.left { left: 38px; align-items: flex-start; }
+.pc-edge-rail.right { right: 0; align-items: flex-end; }
+.pc-edge-tab {
+  pointer-events: auto;
+  display: flex;
   align-items: center;
   justify-content: center;
-  padding: 12px 6px;
+  padding: 10px 6px;
   writing-mode: vertical-rl;
   text-orientation: mixed;
-  background: linear-gradient(180deg, #0d7377, #13363b);
+  background: linear-gradient(180deg, var(--dock-accent, #0d7377), #0f172a);
   color: #fff;
-  border: 1px solid #14b8a6;
-  font: 700 11px/1 var(--font-ui);
+  border: 1px solid var(--dock-hi, #14b8a6);
+  font: 700 10.5px/1 var(--font-ui);
   letter-spacing: 0.06em;
   cursor: pointer;
-  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.42);
+  box-shadow: 0 5px 16px rgba(0, 0, 0, 0.42);
 }
-.pc-edge-tab:hover { background: #14b8a6; color: #0f172a; }
-.pc-edge-tab.left {
-  left: 38px;
-  border-left: 0;
-  border-radius: 0 6px 6px 0;
-}
-.pc-edge-tab.right {
-  right: 0;
-  border-right: 0;
-  border-radius: 6px 0 0 6px;
-}
-.work.pc-hide-left .pc-edge-tab.left { display: flex; }
-.work.pc-hide-right .pc-edge-tab.right { display: flex; }
-
-/* Pasteboard with Vertical 38px Tool Strip + 26px Control Bar + 18px Live Rulers
-   Dynamic view-space centering: automatically optimizes padding for open floating panels
-   unless .pc-static-canvas is active (toggled via Left Tool Strip button). */
-.desk {
-  position: relative;
-  padding: 58px 274px 24px 286px !important;
-  background: var(--desk) !important;
-  transition: padding-left 0.16s ease, padding-right 0.16s ease;
-}
-.work.pc-hide-left .desk { padding-left: 72px !important; }
-.work.pc-hide-right .desk { padding-right: 36px !important; }
-.work.pc-static-canvas .desk,
-.work.pc-static-canvas.pc-hide-left .desk,
-.work.pc-static-canvas.pc-hide-right .desk {
-  padding-left: 72px !important;
-  padding-right: 24px !important;
-}
+.pc-edge-tab:hover { filter: brightness(1.18); }
+.pc-edge-rail.left .pc-edge-tab { border-left: 0; border-radius: 0 6px 6px 0; }
+.pc-edge-rail.right .pc-edge-tab { border-right: 0; border-radius: 6px 0 0 6px; }
+.pc-edge-tab[hidden] { display: none !important; }
 .sheet-frame {
   box-shadow: 0 4px 22px rgba(0, 0, 0, 0.48), 0 0 0 1px rgba(0, 0, 0, 0.28) !important;
 }

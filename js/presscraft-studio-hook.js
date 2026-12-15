@@ -205,12 +205,18 @@
     };
     const addHr = () => strip.appendChild(document.createElement('hr'));
 
-    // Floating Left & Right Panel Headers + Minimized Border Edge Tabs + Dynamic vs Static Canvas Centering
-    const leftSide = document.querySelector('.side.left') || document.getElementById('left');
-    const rightSide = document.querySelector('.side.right') || document.getElementById('props');
+    // Unified Color-Coded Left/Right Dockable Panel Manager (Assets, Layers, Colors, Properties)
+    const railL = document.createElement('div'); railL.id = 'pc-rail-left'; railL.className = 'pc-edge-rail left';
+    const railR = document.createElement('div'); railR.id = 'pc-rail-right'; railR.className = 'pc-edge-rail right';
+    work.append(railL, railR);
+
     let btnLeftTool = null, btnRightTool = null, btnStaticTool = null;
     let isStaticCanvas = false;
     try { isStaticCanvas = localStorage.getItem('presscraft-static-center') === '1'; } catch {}
+    let savedSides = {};
+    try { savedSides = JSON.parse(localStorage.getItem('presscraft-dock-sides-v1') || '{}') || {}; } catch {}
+
+    const panels = new Map();
 
     const triggerRefit = () => {
       setTimeout(() => {
@@ -218,6 +224,21 @@
         const fitBtn = document.querySelector('.zb-fit');
         if (fitBtn && !isStaticCanvas) fitBtn.click();
       }, 175);
+    };
+
+    const syncWorkPadding = () => {
+      let hasL = false, hasR = false;
+      panels.forEach((p) => {
+        if (p.open) {
+          if (p.side === 'left') hasL = true;
+          else hasR = true;
+        }
+      });
+      work.classList.toggle('pc-has-left', hasL);
+      work.classList.toggle('pc-has-right', hasR);
+      const pAssets = panels.get('assets'), pProps = panels.get('props');
+      if (btnLeftTool && pAssets) btnLeftTool.classList.toggle('on', pAssets.open);
+      if (btnRightTool && pProps) btnRightTool.classList.toggle('on', pProps.open);
     };
 
     const setStaticCanvas = (on) => {
@@ -233,79 +254,159 @@
       triggerRefit();
     };
 
-    const setLeftOpen = (open) => {
-      work.classList.toggle('pc-hide-left', !open);
-      if (btnLeftTool) btnLeftTool.classList.toggle('on', open);
-      try { localStorage.setItem('presscraft-float-left', open ? '1' : '0'); } catch {}
+    function syncPanelDom(p) {
+      p.el.dataset.dockSide = p.side;
+      p.el.classList.toggle('pc-dock-hidden', !p.open);
+      p.tab.hidden = p.open;
+      p.tab.textContent = p.side === 'left' ? `▸ ${p.tabLabel}` : `◂ ${p.tabLabel}`;
+      p.tab.title = `Open ${p.label} (${p.side} border)`;
+      const targetRail = p.side === 'left' ? railL : railR;
+      if (p.tab.parentNode !== targetRail) targetRail.appendChild(p.tab);
+      const hd = p.el.querySelector('.pc-flt-hd');
+      if (hd) {
+        const mv = hd.querySelector('.pc-flt-move');
+        const mn = hd.querySelector('.pc-flt-min');
+        if (mv) mv.title = p.side === 'left' ? 'Move panel to right border' : 'Move panel to left border';
+        if (mn) mn.textContent = p.side === 'left' ? '◂ Hide' : 'Hide ▸';
+      }
+    }
+
+    function setPanelOpen(id, open, silent) {
+      const p = panels.get(id);
+      if (!p) return;
+      if (open) {
+        // Minimize other open panels on the SAME side so they never overlap
+        panels.forEach((other) => {
+          if (other.id !== id && other.side === p.side && other.open) {
+            other.open = false;
+            syncPanelDom(other);
+          }
+        });
+      }
+      p.open = !!open;
+      syncPanelDom(p);
+      if (p.open && p.onOpen) p.onOpen();
+      try { localStorage.setItem(`presscraft-dock-open-${id}`, p.open ? '1' : '0'); } catch {}
+      syncWorkPadding();
+      if (!silent && !isStaticCanvas) triggerRefit();
+    }
+
+    function flipPanelSide(id) {
+      const p = panels.get(id);
+      if (!p) return;
+      const nextSide = p.side === 'left' ? 'right' : 'left';
+      p.side = nextSide;
+      savedSides[id] = nextSide;
+      try { localStorage.setItem('presscraft-dock-sides-v1', JSON.stringify(savedSides)); } catch {}
+      if (p.open) {
+        panels.forEach((other) => {
+          if (other.id !== id && other.side === nextSide && other.open) {
+            other.open = false;
+            syncPanelDom(other);
+          }
+        });
+      }
+      syncPanelDom(p);
+      syncWorkPadding();
       if (!isStaticCanvas) triggerRefit();
-    };
-    const setRightOpen = (open) => {
-      work.classList.toggle('pc-hide-right', !open);
-      if (btnRightTool) btnRightTool.classList.toggle('on', open);
-      try { localStorage.setItem('presscraft-float-right', open ? '1' : '0'); } catch {}
-      if (!isStaticCanvas) triggerRefit();
+    }
+
+    function buildDockHeader(p) {
+      const hd = document.createElement('div');
+      hd.className = 'pc-flt-hd';
+      if (p.stickyHeader) hd.style.cssText = 'position:sticky;top:0;z-index:10;margin:0;width:100%';
+      const ttl = document.createElement('span');
+      ttl.textContent = p.label;
+      const acts = document.createElement('div');
+      acts.className = 'pc-flt-acts';
+      if (p.extraHeaderBtns) p.extraHeaderBtns(acts);
+      const bMove = document.createElement('button');
+      bMove.type = 'button'; bMove.className = 'pc-flt-move'; bMove.textContent = '⇄';
+      bMove.title = p.side === 'left' ? 'Move panel to right border' : 'Move panel to left border';
+      bMove.onclick = (e) => { e.stopPropagation(); flipPanelSide(p.id); };
+      const bMin = document.createElement('button');
+      bMin.type = 'button'; bMin.className = 'pc-flt-min';
+      bMin.textContent = p.side === 'left' ? '◂ Hide' : 'Hide ▸';
+      bMin.title = 'Minimize to border tab';
+      bMin.onclick = (e) => { e.stopPropagation(); setPanelOpen(p.id, false); };
+      acts.append(bMove, bMin);
+      hd.append(ttl, acts);
+      return hd;
+    }
+
+    function registerDock(cfg) {
+      if (!cfg || !cfg.el || panels.has(cfg.id)) return;
+      const el = cfg.el;
+      el.classList.add('pc-dock-panel');
+      el.style.setProperty('--dock-accent', cfg.accent || '#0d7377');
+      el.style.setProperty('--dock-hi', cfg.hi || '#14b8a6');
+      if (el.parentNode !== work) work.appendChild(el);
+
+      const tab = document.createElement('button');
+      tab.id = `pc-tab-${cfg.id}`; tab.type = 'button'; tab.className = 'pc-edge-tab';
+      tab.style.setProperty('--dock-accent', cfg.accent || '#0d7377');
+      tab.style.setProperty('--dock-hi', cfg.hi || '#14b8a6');
+      tab.onclick = () => setPanelOpen(cfg.id, true);
+
+      const side = savedSides[cfg.id] || cfg.defaultSide || 'left';
+      let initOpen = !!cfg.defaultOpen;
+      if (window.innerWidth <= 980) initOpen = false;
+      else {
+        try {
+          const sv = localStorage.getItem(`presscraft-dock-open-${cfg.id}`);
+          if (sv !== null) initOpen = sv === '1';
+        } catch {}
+      }
+
+      const p = { ...cfg, el, tab, side, open: initOpen };
+      panels.set(cfg.id, p);
+
+      const ensureHd = () => {
+        if (!el.querySelector('.pc-flt-hd')) {
+          el.prepend(buildDockHeader(p));
+          syncPanelDom(p);
+        }
+      };
+      ensureHd();
+      if (cfg.observeHeader) {
+        new MutationObserver(() => ensureHd()).observe(el, { childList: true });
+      }
+      syncPanelDom(p);
+      syncWorkPadding();
+      return p;
+    }
+
+    window.PressCraftDock = {
+      register: registerDock,
+      setOpen: setPanelOpen,
+      flipSide: flipPanelSide,
+      toggle(id) { const p = panels.get(id); if (p) setPanelOpen(id, !p.open); },
+      get(id) { return panels.get(id); },
     };
 
-    if (leftSide && !leftSide.querySelector('.pc-flt-hd')) {
-      const lhd = document.createElement('div'); lhd.className = 'pc-flt-hd';
-      lhd.innerHTML = '<span>Pages &amp; Assets</span><button type="button" class="pc-flt-min" title="Minimize to left border">◂ Hide</button>';
-      lhd.querySelector('button').onclick = () => setLeftOpen(false);
-      leftSide.prepend(lhd);
+    const leftSide = document.querySelector('.side.left') || document.getElementById('left');
+    const rightSide = document.querySelector('.side.right') || document.getElementById('props');
+    if (leftSide) {
+      registerDock({ id: 'assets', label: 'Pages & Assets', tabLabel: 'ASSETS', el: leftSide, defaultSide: 'left', defaultOpen: true, accent: '#0d7377', hi: '#14b8a6' });
     }
-    const ensureRightHeader = () => {
-      if (!rightSide || rightSide.querySelector('.pc-flt-hd')) return;
-      const rhd = document.createElement('div'); rhd.className = 'pc-flt-hd';
-      rhd.style.cssText = 'position:sticky;top:0;z-index:10;margin:0;width:100%';
-      rhd.innerHTML = '<span>Properties</span><button type="button" class="pc-flt-min" title="Minimize to right border">Hide ▸</button>';
-      rhd.querySelector('button').onclick = () => setRightOpen(false);
-      rightSide.prepend(rhd);
-    };
     if (rightSide) {
-      ensureRightHeader();
-      new MutationObserver(() => ensureRightHeader()).observe(rightSide, { childList: true });
+      registerDock({ id: 'props', label: 'Properties', tabLabel: 'PROPS', el: rightSide, defaultSide: 'right', defaultOpen: true, accent: '#b45309', hi: '#f59e0b', stickyHeader: true, observeHeader: true });
     }
 
-    const tabL = document.createElement('button');
-    tabL.id = 'pc-tab-left'; tabL.type = 'button'; tabL.className = 'pc-edge-tab left';
-    tabL.title = 'Expand Left Pages & Assets menu';
-    tabL.textContent = '▸ ASSETS';
-    tabL.onclick = () => setLeftOpen(true);
-
-    const tabR = document.createElement('button');
-    tabR.id = 'pc-tab-right'; tabR.type = 'button'; tabR.className = 'pc-edge-tab right';
-    tabR.title = 'Expand Right Properties menu';
-    tabR.textContent = '◂ PROPS';
-    tabR.onclick = () => setRightOpen(true);
-    work.append(tabL, tabR);
-
-    btnLeftTool = addTool(ICO.leftPane, 'Toggle Left Pages & Assets Pane', () => setLeftOpen(work.classList.contains('pc-hide-left')), 'on');
-    btnRightTool = addTool(ICO.rightPane, 'Toggle Right Properties Inspector', () => setRightOpen(work.classList.contains('pc-hide-right')), 'on');
+    btnLeftTool = addTool(ICO.leftPane, 'Toggle Left Pages & Assets Pane', () => window.PressCraftDock.toggle('assets'), 'on');
+    btnRightTool = addTool(ICO.rightPane, 'Toggle Right Properties Inspector', () => window.PressCraftDock.toggle('props'), 'on');
     btnStaticTool = addTool(ICO.pinStatic, 'Canvas Position: AUTO-CENTER (click to Keep Static)', () => setStaticCanvas(!isStaticCanvas));
     btnStaticTool.id = 'pc-btn-static-center';
-
-    // Restore saved state (default minimized on narrow split-screen <= 980px so canvas is unobstructed)
-    let initL = window.innerWidth > 980, initR = window.innerWidth > 980;
-    try {
-      const sl = localStorage.getItem('presscraft-float-left');
-      const sr = localStorage.getItem('presscraft-float-right');
-      if (window.innerWidth > 980) {
-        if (sl !== null) initL = sl === '1';
-        if (sr !== null) initR = sr === '1';
-      }
-    } catch {}
     work.classList.toggle('pc-static-canvas', isStaticCanvas);
     if (btnStaticTool) btnStaticTool.classList.toggle('on', isStaticCanvas);
-    work.classList.toggle('pc-hide-left', !initL);
-    if (btnLeftTool) btnLeftTool.classList.toggle('on', initL);
-    work.classList.toggle('pc-hide-right', !initR);
-    if (btnRightTool) btnRightTool.classList.toggle('on', initR);
+    syncWorkPadding();
 
     addHr();
-    addTool(ICO.pages, 'Pages & Spreads', () => { setLeftOpen(true); document.querySelector('.tab[data-tab="pages"]')?.click(); });
-    addTool(ICO.assets, 'Picture & Graphic Assets', () => { setLeftOpen(true); document.querySelector('.tab[data-tab="art"]')?.click(); });
-    addTool(ICO.borders, 'Page & Frame Borders', () => { setLeftOpen(true); document.querySelector('.tab[data-tab="borders"]')?.click(); });
-    addTool(ICO.pattern, 'Geometric & Procedural Patterns', () => { setLeftOpen(true); document.querySelector('.tab[data-tab="magic"]')?.click(); });
-    addTool(ICO.glyphs, 'Glyphs & Symbols', () => { setLeftOpen(true); document.querySelector('.tab[data-tab="dingbats"]')?.click(); });
+    addTool(ICO.pages, 'Pages & Spreads', () => { setPanelOpen('assets', true); document.querySelector('.tab[data-tab="pages"]')?.click(); });
+    addTool(ICO.assets, 'Picture & Graphic Assets', () => { setPanelOpen('assets', true); document.querySelector('.tab[data-tab="art"]')?.click(); });
+    addTool(ICO.borders, 'Page & Frame Borders', () => { setPanelOpen('assets', true); document.querySelector('.tab[data-tab="borders"]')?.click(); });
+    addTool(ICO.pattern, 'Geometric & Procedural Patterns', () => { setPanelOpen('assets', true); document.querySelector('.tab[data-tab="magic"]')?.click(); });
+    addTool(ICO.glyphs, 'Glyphs & Symbols', () => { setPanelOpen('assets', true); document.querySelector('.tab[data-tab="dingbats"]')?.click(); });
     addHr();
     addTool(ICO.studio, 'Publication Templates, Spirograph & Stationery', () => openStudio());
     addTool(ICO.borderLab, 'Border Designer (16-Spot / 386 Vector Icons)', () => {
