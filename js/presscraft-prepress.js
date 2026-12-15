@@ -481,10 +481,224 @@
     renderProof();
   }
 
+  /* --- Lower-Left Live Color & CMYK Separation Mini-Preview Dock --- */
+  let miniMode = 'rgb'; // 'rgb' | 'cmyk' | 'bw' | 'c' | 'm' | 'y' | 'k' | 'quad'
+  let miniApplyMain = false;
+  let miniCollapsed = false;
+  let miniTimer = 0;
+
+  function applyMainCanvasViewFilter() {
+    const frame = document.getElementById('frame');
+    if (!frame) return;
+    if (!miniApplyMain || miniMode === 'rgb' || miniMode === 'quad') {
+      frame.style.filter = '';
+      return;
+    }
+    if (miniMode === 'bw') frame.style.filter = 'grayscale(1) contrast(1.04)';
+    else if (miniMode === 'cmyk') frame.style.filter = 'saturate(0.86) contrast(0.96)';
+    else if (miniMode === 'c') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(155deg) saturate(3.2)';
+    else if (miniMode === 'm') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(285deg) saturate(3.4)';
+    else if (miniMode === 'y') frame.style.filter = 'grayscale(1) sepia(1) hue-rotate(12deg) saturate(3.8) brightness(1.08)';
+    else if (miniMode === 'k') frame.style.filter = 'grayscale(1) contrast(1.35)';
+  }
+
+  function renderMiniPreview() {
+    const dock = document.getElementById('pc-color-dock');
+    const startEl = document.getElementById('start');
+    if (!dock) return;
+    const hide = !window.PC || !window.PC.doc || (startEl && !startEl.hidden);
+    dock.style.display = hide ? 'none' : 'flex';
+    if (hide || miniCollapsed) return;
+
+    const src = document.getElementById('c');
+    const mc = document.getElementById('pc-mini-cv');
+    const stat = document.getElementById('pc-mini-stat');
+    if (!src || !mc || !src.width || !src.height) return;
+
+    const maxW = 196, maxH = 148;
+    const ratio = src.width / Math.max(1, src.height);
+    let w = maxW, h = Math.round(maxW / ratio);
+    if (h > maxH) { h = maxH; w = Math.round(maxH * ratio); }
+    w = Math.max(60, w); h = Math.max(60, h);
+
+    if (miniMode === 'quad') {
+      const qw = Math.round(w * 0.5), qh = Math.round(h * 0.5);
+      mc.width = qw * 2 + 4; mc.height = qh * 2 + 4;
+      const ctx = mc.getContext('2d');
+      ctx.fillStyle = '#0f172a'; ctx.fillRect(0, 0, mc.width, mc.height);
+      const tmp = document.createElement('canvas'); tmp.width = qw; tmp.height = qh;
+      tmp.getContext('2d').drawImage(src, 0, 0, qw, qh);
+      const sep = separateCMYK(tmp, true);
+      const pos = [[0, 0], [qw + 4, 0], [0, qh + 4], [qw + 4, qh + 4]];
+      sep.forEach((s, idx) => {
+        const [ox, oy] = pos[idx];
+        ctx.drawImage(s.canvas, ox, oy);
+        ctx.fillStyle = 'rgba(15,23,42,0.82)'; ctx.fillRect(ox + 2, oy + 2, 16, 13);
+        ctx.fillStyle = s.plate.key === 'k' ? '#ffffff' : s.plate.hex;
+        ctx.font = '700 9.5px "Segoe UI",sans-serif'; ctx.fillText(s.plate.short, ox + 6, oy + 11.5);
+      });
+      if (stat) stat.textContent = '4-Up CMYK Plates · C 15° · M 75° · Y 0° · K 45°';
+      return;
+    }
+
+    mc.width = w; mc.height = h;
+    const ctx = mc.getContext('2d', { willReadFrequently: true });
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(0, 0, w, h);
+    ctx.drawImage(src, 0, 0, w, h);
+
+    const img = ctx.getImageData(0, 0, w, h), d = img.data;
+    let sumC = 0, sumM = 0, sumY = 0, sumK = 0, peak = 0;
+    const pIdxMap = { c: 0, m: 1, y: 2, k: 3 };
+    const plate = PLATES[pIdxMap[miniMode]];
+
+    for (let i = 0; i < d.length; i += 4) {
+      const r = d[i], g = d[i + 1], b = d[i + 2];
+      const [cc, mm, yy, kk] = rgbToCmyk(r, g, b);
+      sumC += cc; sumM += mm; sumY += yy; sumK += kk;
+      const tac = (cc + mm + yy + kk) * 100;
+      if (tac > peak) peak = tac;
+
+      if (miniMode === 'bw') {
+        const lum = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+        d[i] = d[i + 1] = d[i + 2] = lum;
+      } else if (miniMode === 'cmyk') {
+        // Commercial offset CMYK soft-proof simulation (slight ink gamut compression)
+        const C = Math.min(1, cc * 0.94), M = Math.min(1, mm * 0.92), Y = Math.min(1, yy * 0.95), K = Math.min(1, kk * 0.96);
+        d[i] = Math.round(252 * (1 - C) * (1 - K));
+        d[i + 1] = Math.round(251 * (1 - M) * (1 - K));
+        d[i + 2] = Math.round(248 * (1 - Y) * (1 - K));
+      } else if (plate) {
+        const v = [cc, mm, yy, kk][pIdxMap[miniMode]];
+        const [ir, ig, ib] = plate.ink;
+        d[i] = Math.round(255 - v * (255 - ir));
+        d[i + 1] = Math.round(255 - v * (255 - ig));
+        d[i + 2] = Math.round(255 - v * (255 - ib));
+      }
+    }
+    if (miniMode !== 'rgb') ctx.putImageData(img, 0, 0);
+
+    if (stat) {
+      const n = Math.max(1, d.length / 4);
+      const pct = (v) => Math.round((v / n) * 100) + '%';
+      stat.textContent = `C ${pct(sumC)} · M ${pct(sumM)} · Y ${pct(sumY)} · K ${pct(sumK)} · TAC ${Math.round(peak)}%`;
+    }
+  }
+
+  function scheduleMiniRender() {
+    clearTimeout(miniTimer);
+    miniTimer = setTimeout(renderMiniPreview, 90);
+  }
+
+  function buildMiniColorDock() {
+    if (document.getElementById('pc-color-dock')) return;
+    const dock = document.createElement('div');
+    dock.id = 'pc-color-dock';
+    dock.style.cssText = 'position:fixed;left:56px;bottom:32px;z-index:2147483016;display:none;flex-direction:column;width:224px;background:#18202c;color:#f1f5f9;border:1px solid #334155;border-radius:7px;box-shadow:0 12px 32px rgba(0,0,0,0.42);overflow:hidden;font:11px/1.3 "Segoe UI",system-ui,sans-serif';
+
+    const hd = document.createElement('div');
+    hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:linear-gradient(90deg,#075e54,#14363a);color:#fff';
+    const title = document.createElement('strong');
+    title.id = 'pc-mini-title';
+    title.style.fontSize = '11px';
+    title.textContent = 'Color / CMYK Preview';
+
+    const hdActs = document.createElement('div');
+    hdActs.style.cssText = 'display:flex;gap:3px';
+    const mkHB = (txt, tip, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip;
+      b.style.cssText = 'border:1px solid rgba(255,255,255,0.28);background:rgba(255,255,255,0.12);color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;cursor:pointer';
+      b.onclick = fn; return b;
+    };
+    const bFull = mkHB('Full', 'Open full Prepress Separations & 4-Edge Calibration Proof', openSeparationsInspector);
+    const bMin = mkHB('—', 'Collapse / Expand Mini Preview', () => {
+      miniCollapsed = !miniCollapsed;
+      body.style.display = miniCollapsed ? 'none' : 'grid';
+      dock.style.width = miniCollapsed ? '186px' : '224px';
+      bMin.textContent = miniCollapsed ? '▢' : '—';
+      if (!miniCollapsed) renderMiniPreview();
+    });
+    hdActs.append(bFull, bMin);
+    hd.append(title, hdActs);
+
+    const body = document.createElement('div');
+    body.id = 'pc-mini-body';
+    body.style.cssText = 'padding:7px 8px;display:grid;gap:6px';
+
+    const modesRow = document.createElement('div');
+    modesRow.style.cssText = 'display:grid;grid-template-columns:repeat(4,1fr);gap:3px';
+    const modeBtns = [];
+    [
+      ['rgb', 'RGB', '#334155'],
+      ['cmyk', 'CMYK', '#077568'],
+      ['bw', 'B&W', '#475569'],
+      ['quad', '4-Up', '#0f766e'],
+      ['c', 'C', '#0284c7'],
+      ['m', 'M', '#db2777'],
+      ['y', 'Y', '#ca8a04'],
+      ['k', 'K', '#111827'],
+    ].forEach(([m, lbl, col]) => {
+      const b = document.createElement('button'); b.type = 'button'; b.dataset.cmode = m;
+      b.textContent = lbl;
+      b.style.cssText = `padding:3px 2px;border-radius:3px;border:1px solid ${m === miniMode ? '#14b8a6' : '#334155'};background:${m === miniMode ? col : '#0f172a'};color:#f8fafc;font:700 10px/1.2 inherit;cursor:pointer`;
+      b.onclick = () => {
+        miniMode = m;
+        modeBtns.forEach(({ btn, id, bg }) => {
+          btn.style.background = id === miniMode ? bg : '#0f172a';
+          btn.style.borderColor = id === miniMode ? '#14b8a6' : '#334155';
+        });
+        applyMainCanvasViewFilter();
+        renderMiniPreview();
+      };
+      modeBtns.push({ btn: b, id: m, bg: col });
+      modesRow.appendChild(b);
+    });
+
+    const stage = document.createElement('div');
+    stage.style.cssText = 'background:#0b1120;border:1px solid #334155;border-radius:4px;padding:4px;display:grid;place-items:center;min-height:112px';
+    const mc = document.createElement('canvas'); mc.id = 'pc-mini-cv';
+    mc.style.cssText = 'max-width:100%;max-height:148px;display:block;border-radius:2px';
+    stage.appendChild(mc);
+
+    const stat = document.createElement('div');
+    stat.id = 'pc-mini-stat';
+    stat.style.cssText = 'font-size:10px;color:#94a3b8;text-align:center;font-variant-numeric:tabular-nums';
+    stat.textContent = 'RGB Live Proof';
+
+    const mainChk = document.createElement('label');
+    mainChk.style.cssText = 'display:flex;align-items:center;gap:5px;cursor:pointer;font-size:10.5px;color:#cbd5e1';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = miniApplyMain;
+    cb.onchange = () => { miniApplyMain = cb.checked; applyMainCanvasViewFilter(); };
+    mainChk.append(cb, document.createTextNode('Apply view mode to main canvas'));
+
+    body.append(modesRow, stage, stat, mainChk);
+    dock.append(hd, body);
+    document.body.appendChild(dock);
+  }
+
+  let miniTries = 0;
+  const miniIv = setInterval(() => {
+    buildMiniColorDock();
+    const c = window.PC && window.PC.canvas;
+    if (c && !c.__pcMiniHooked) {
+      c.__pcMiniHooked = true;
+      c.on('after:render', scheduleMiniRender);
+      if (window.PC.on) window.PC.on('panel', scheduleMiniRender);
+      scheduleMiniRender();
+    }
+    if (document.getElementById('pc-color-dock') && window.PC && window.PC.doc) renderMiniPreview();
+    if (++miniTries > 40) clearInterval(miniIv);
+  }, 300);
+
   window.PressCraftPrepress = {
     COLOR_MODES,
     PLATES,
     processSheets,
     openSeparationsInspector,
+    renderMiniPreview,
+    setMiniMode(m) {
+      miniMode = m;
+      const b = document.querySelector(`#pc-color-dock button[data-cmode="${m}"]`);
+      if (b) b.click();
+    },
   };
 })();
