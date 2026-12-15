@@ -97,50 +97,98 @@
       frame.appendChild(guides);
     }
 
-    // 18px Precision Rulers (click corner to cycle in -> mm -> cm) + Live Crosshair Trackers
-    let rulerUnit = 'in'; // 'in' | 'mm' | 'cm'
+    // 18px Precision Rulers — aligned to exact physical page origin (0,0) & scaled by true px/mm (immune to monitor DPI / zoom)
+    const UNIT_ORDER = ['in', 'mm', 'cm', 'cc', 'pc', 'pt'];
+    let rulerUnit = 'in';
+    try { const su = localStorage.getItem('presscraft-margin-unit'); if (UNIT_ORDER.includes(su)) rulerUnit = su; } catch {}
     const corner = document.createElement('button');
-    corner.type = 'button'; corner.className = 'pc-ruler-corner'; corner.textContent = 'in';
-    corner.title = 'Click to switch ruler units: in / mm / cm';
+    corner.type = 'button'; corner.className = 'pc-ruler-corner'; corner.textContent = rulerUnit;
+    corner.title = 'Click to cycle units (in / mm / cm / cc / pc / pt) or right-click for menu';
     corner.style.cssText = 'border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);cursor:pointer;padding:0';
 
     const topR = document.createElement('div'); topR.className = 'pc-ruler-top';
     const leftR = document.createElement('div'); leftR.className = 'pc-ruler-left';
 
+    function getPhysMetrics() {
+      const p = window.PC && window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
+      const c = document.getElementById('c');
+      const cr = c && c.getBoundingClientRect();
+      if (p && p.w > 0 && p.h > 0 && cr && cr.width > 10 && cr.height > 10) {
+        return { p, cr, pxPerMmX: cr.width / p.w, pxPerMmY: cr.height / p.h };
+      }
+      return null;
+    }
+
     function drawRulers() {
+      const savedU = localStorage.getItem('presscraft-margin-unit');
+      if (savedU && UNIT_ORDER.includes(savedU)) rulerUnit = savedU;
       corner.textContent = rulerUnit;
-      // 96 CSS px = 1 in = 25.4 mm = 2.54 cm
-      const stepPx = rulerUnit === 'in' ? 96 : (96 / 2.54); // 1 in or 1 cm (=10 mm)
+      const m = getPhysMetrics();
+      const tr = topR.getBoundingClientRect(), lr = leftR.getBoundingClientRect();
+      const rw = Math.max(400, Math.round(tr.width || 1400));
+      const rh = Math.max(300, Math.round(lr.height || 1000));
+      const uDef = (window.PC && window.PC.UNITS && window.PC.UNITS[rulerUnit]) || { mmPerUnit: 25.4 };
+
+      // Pick major step in chosen unit so major labels stay clean (>= 34 px apart) at any zoom!
+      const pxPerMmX = m ? m.pxPerMmX : (96 / 25.4);
+      const pxPerMmY = m ? m.pxPerMmY : (96 / 25.4);
+      const originX = m ? (m.cr.left - tr.left) : 0;
+      const originY = m ? (m.cr.top - lr.top) : 0;
+      const unitPxX = uDef.mmPerUnit * pxPerMmX;
+      const unitPxY = uDef.mmPerUnit * pxPerMmY;
+
+      const pickStep = (upx) => {
+        const cands = rulerUnit === 'mm' || rulerUnit === 'pt' ? [5, 10, 20, 25, 50, 100, 200] : [0.5, 1, 2, 5, 10, 20, 50];
+        for (const s of cands) if (s * upx >= 34) return s;
+        return cands[cands.length - 1];
+      };
+      const stepU_X = pickStep(unitPxX), stepPxX = stepU_X * unitPxX;
+      const stepU_Y = pickStep(unitPxY), stepPxY = stepU_Y * unitPxY;
       const subs = rulerUnit === 'in' ? 4 : 5;
-      const maxH = Math.ceil(1800 / stepPx);
-      const maxV = Math.ceil(1400 / stepPx);
+
       let topTicks = '', leftTicks = '';
-      for (let i = 0; i <= maxH; i++) {
-        const x = i * stepPx;
-        const lbl = rulerUnit === 'mm' ? i * 10 : i;
-        topTicks += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="18" stroke="currentColor" stroke-width="1" opacity=".55"/>`
+      const startIX = Math.floor(-originX / stepPxX) - 1;
+      const endIX = Math.ceil((rw - originX) / stepPxX) + 1;
+      for (let i = startIX; i <= endIX; i++) {
+        const x = originX + i * stepPxX;
+        const val = i * stepU_X;
+        const lbl = Number.isInteger(val) ? String(val) : val.toFixed(1);
+        topTicks += `<line x1="${x.toFixed(1)}" y1="0" x2="${x.toFixed(1)}" y2="18" stroke="currentColor" stroke-width="${val === 0 ? 1.4 : 1}" opacity="${val === 0 ? .9 : .55}"/>`
           + `<text x="${(x + 2.5).toFixed(1)}" y="9" fill="currentColor" font-size="8" font-family="Segoe UI,system-ui,sans-serif">${lbl}</text>`;
         for (let q = 1; q < subs; q++) {
-          const qx = x + (q * stepPx) / subs, h = (subs === 4 && q === 2) ? 9 : 5;
+          const qx = x + (q * stepPxX) / subs, h = (subs === 4 && q === 2) ? 9 : 5;
           topTicks += `<line x1="${qx.toFixed(1)}" y1="${18 - h}" x2="${qx.toFixed(1)}" y2="18" stroke="currentColor" stroke-width="0.7" opacity=".38"/>`;
         }
       }
-      for (let i = 0; i <= maxV; i++) {
-        const y = i * stepPx;
-        const lbl = rulerUnit === 'mm' ? i * 10 : i;
-        leftTicks += `<line x1="0" y1="${y.toFixed(1)}" x2="18" y2="${y.toFixed(1)}" stroke="currentColor" stroke-width="1" opacity=".55"/>`
+      const startIY = Math.floor(-originY / stepPxY) - 1;
+      const endIY = Math.ceil((rh - originY) / stepPxY) + 1;
+      for (let i = startIY; i <= endIY; i++) {
+        const y = originY + i * stepPxY;
+        const val = i * stepU_Y;
+        const lbl = Number.isInteger(val) ? String(val) : val.toFixed(1);
+        leftTicks += `<line x1="0" y1="${y.toFixed(1)}" x2="18" y2="${y.toFixed(1)}" stroke="currentColor" stroke-width="${val === 0 ? 1.4 : 1}" opacity="${val === 0 ? .9 : .55}"/>`
           + `<text x="1.5" y="${(y + 9).toFixed(1)}" fill="currentColor" font-size="7.5" font-family="Segoe UI,system-ui,sans-serif">${lbl}</text>`;
         for (let q = 1; q < subs; q++) {
-          const qy = y + (q * stepPx) / subs, w = (subs === 4 && q === 2) ? 9 : 5;
+          const qy = y + (q * stepPxY) / subs, w = (subs === 4 && q === 2) ? 9 : 5;
           leftTicks += `<line x1="${18 - w}" y1="${qy.toFixed(1)}" x2="18" y2="${qy.toFixed(1)}" stroke="currentColor" stroke-width="0.7" opacity=".38"/>`;
         }
       }
-      topR.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1800 18" preserveAspectRatio="none" style="color:var(--ruler-ink)">${topTicks}</svg><div class="pc-tick-x" id="pc-tick-x"></div>`;
-      leftR.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 18 1400" preserveAspectRatio="none" style="color:var(--ruler-ink)">${leftTicks}</svg><div class="pc-tick-y" id="pc-tick-y"></div>`;
+      // Preserve marker overlays while updating SVG ticks cleanly
+      let tSvg = topR.querySelector('svg.pc-r-svg');
+      if (!tSvg) { topR.insertAdjacentHTML('afterbegin', '<svg class="pc-r-svg" xmlns="http://www.w3.org/2000/svg" style="color:var(--ruler-ink)"></svg><div class="pc-tick-x" id="pc-tick-x"></div>'); tSvg = topR.querySelector('svg.pc-r-svg'); }
+      tSvg.setAttribute('viewBox', `0 0 ${rw} 18`); tSvg.innerHTML = topTicks;
+
+      let lSvg = leftR.querySelector('svg.pc-r-svg');
+      if (!lSvg) { leftR.insertAdjacentHTML('afterbegin', '<svg class="pc-r-svg" xmlns="http://www.w3.org/2000/svg" style="color:var(--ruler-ink)"></svg><div class="pc-tick-y" id="pc-tick-y"></div>'); lSvg = leftR.querySelector('svg.pc-r-svg'); }
+      lSvg.setAttribute('viewBox', `0 0 18 ${rh}`); lSvg.innerHTML = leftTicks;
     }
+    window.PressCraftRedrawRulers = drawRulers;
     drawRulers();
     corner.onclick = () => {
-      rulerUnit = rulerUnit === 'in' ? 'mm' : rulerUnit === 'mm' ? 'cm' : 'in';
+      const idx = UNIT_ORDER.indexOf(rulerUnit);
+      rulerUnit = UNIT_ORDER[(idx + 1) % UNIT_ORDER.length];
+      if (window.PressCraftMarginsTabs && window.PressCraftMarginsTabs.setUnit) window.PressCraftMarginsTabs.setUnit(rulerUnit);
+      else { try { localStorage.setItem('presscraft-margin-unit', rulerUnit); } catch {} }
       drawRulers();
       updateSheetSize();
     };
@@ -218,12 +266,12 @@
     const my = document.getElementById('pc-my');
     const msz = document.getElementById('pc-msz');
 
-    const fmtPair = (inches) => {
-      const mm = inches * 25.4;
-      const cm = inches * 2.54;
-      if (rulerUnit === 'cm') return `${cm.toFixed(1)}cm`;
-      if (rulerUnit === 'mm') return `${mm.toFixed(0)}mm`;
-      return `${inches.toFixed(2)}"(${mm.toFixed(0)}mm)`;
+    const fmtMmPair = (mm) => {
+      if (window.PC && window.PC.fmtMm) {
+        const primary = window.PC.fmtMm(mm, rulerUnit);
+        return rulerUnit === 'mm' ? primary : `${primary} (${mm.toFixed(1)}mm)`;
+      }
+      return `${(mm / 25.4).toFixed(2)}" (${mm.toFixed(1)}mm)`;
     };
 
     function updateSheetSize() {
@@ -232,6 +280,7 @@
       if (p && p.w > 0 && p.h > 0) {
         const wi = p.w / 25.4, hi = p.h / 25.4;
         msz.textContent = `${wi.toFixed(2)}×${hi.toFixed(2)}" (${p.w.toFixed(0)}×${p.h.toFixed(0)}mm)`;
+        drawRulers();
         return;
       }
       const c = document.getElementById('c');
@@ -242,6 +291,8 @@
       }
     }
     setInterval(updateSheetSize, 1200);
+    desk.addEventListener('scroll', drawRulers);
+    window.addEventListener('resize', drawRulers);
     updateSheetSize();
 
     desk.addEventListener('mousemove', (e) => {
@@ -250,15 +301,13 @@
       const ty = document.getElementById('pc-tick-y');
       if (tx) tx.style.left = Math.max(0, Math.round(e.clientX - dr.left - 56)) + 'px';
       if (ty) ty.style.top = Math.max(0, Math.round(e.clientY - dr.top - 44)) + 'px';
-      const c = document.getElementById('c');
-      if (c && mx && my) {
-        const cr = c.getBoundingClientRect();
-        if (cr.width > 0 && cr.height > 0) {
-          const ix = ((e.clientX - cr.left) / cr.width) * (c.width / 150);
-          const iy = ((e.clientY - cr.top) / cr.height) * (c.height / 150);
-          mx.textContent = fmtPair(ix);
-          my.textContent = fmtPair(iy);
-        }
+      const m = getPhysMetrics();
+      if (m && mx && my) {
+        // Exact physical page coordinates (zoom- and monitor-DPI-independent!)
+        const mmX = ((e.clientX - m.cr.left) / m.cr.width) * m.p.w;
+        const mmY = ((e.clientY - m.cr.top) / m.cr.height) * m.p.h;
+        mx.textContent = fmtMmPair(mmX);
+        my.textContent = fmtMmPair(mmY);
       }
     });
   }

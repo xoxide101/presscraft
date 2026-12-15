@@ -20,8 +20,8 @@
     { id: 'in', label: 'Inches (in)', mmPerUnit: 25.4, dec: 2 },
     { id: 'mm', label: 'Millimeters (mm)', mmPerUnit: 1, dec: 1 },
     { id: 'cm', label: 'Centimeters (cm)', mmPerUnit: 10, dec: 2 },
-    { id: 'cc', label: 'Ciceros (cc)', mmPerUnit: 4.512, dec: 2 },
-    { id: 'pc', label: 'Picas (pc)', mmPerUnit: 4.2333, dec: 2 },
+    { id: 'cc', label: 'Ciceros (cc)', mmPerUnit: 4.51165812456, dec: 2 },
+    { id: 'pc', label: 'Picas (pc)', mmPerUnit: 25.4 / 6, dec: 2 },
     { id: 'pt', label: 'Points (pt)', mmPerUnit: 25.4 / 72, dec: 1 },
   ];
   let activeUnit = 'in';
@@ -34,6 +34,7 @@
     try { localStorage.setItem('presscraft-margin-unit', id); } catch {}
     const corner = document.querySelector('.pc-ruler-corner');
     if (corner) corner.textContent = id;
+    if (typeof window.PressCraftRedrawRulers === 'function') window.PressCraftRedrawRulers();
     renderMarkers();
     notify(`Ruler & margin units: ${unitMeta().label}`);
   }
@@ -120,9 +121,11 @@
 
     const pan = d.panels[window.PC.cur];
     if (!pan) return;
-    const z = window.PC.zoom || 1;
-    const pxPerMm = (window.PC.DPI / 25.4) * z;
-    const W = pan.w * pxPerMm, H = pan.h * pxPerMm;
+    const fr = frame.getBoundingClientRect();
+    const W = fr.width > 10 ? fr.width : (pan.w * (window.PC.DPI / 25.4) * (window.PC.zoom || 1));
+    const H = fr.height > 10 ? fr.height : (pan.h * (window.PC.DPI / 25.4) * (window.PC.zoom || 1));
+    const pxPerMm = W / Math.max(0.001, pan.w);
+    const z = W / Math.max(1, window.PC.px(pan.w));
     const m = d.margins;
 
     // 1. Page Border / Margin Points Overlay (1=Top, 2=Right, 3=Bottom, 4=Left) directly on #frame
@@ -200,7 +203,6 @@
     }
     vLayer.innerHTML = '';
 
-    const fr = frame.getBoundingClientRect();
     const tr = topR.getBoundingClientRect();
     const lr = leftR.getBoundingClientRect();
     const pageLeftInRuler = fr.left - tr.left;
@@ -364,12 +366,7 @@
 
     function renderBody() {
       body.innerHTML = '';
-      const evalMm = (txt) => {
-        const s = String(txt || '').trim().toLowerCase();
-        if (s.endsWith('cm')) return parseFloat(s) * 10;
-        if (s.endsWith('mm')) return parseFloat(s);
-        return parseFloat(s) * 25.4; // default inches
-      };
+      const evalMm = (txt) => (window.PC && window.PC.parseToMm ? window.PC.parseToMm(txt, activeUnit) : parseFloat(txt) * 25.4);
 
       // Toggle visibility
       const chk = document.createElement('label');

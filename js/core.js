@@ -3,11 +3,33 @@
 (function () {
   'use strict';
   const A = window.PressArt;
-  const DPI = 150; // model pixels per inch
-  const px = (mm) => (mm / 25.4) * DPI;
-  const mmOf = (p) => (p / DPI) * 25.4;
-  const ptPx = (pt) => (pt / 72) * DPI;
-  const pxPt = (p) => (p * 72) / DPI;
+  const DPI = 150; // canonical internal model resolution (150 model px = 1 exact international inch = 25.4 mm)
+  const MM_PER_INCH = 25.4;
+  const PT_PER_INCH = 72;
+  const PC_PER_INCH = 6; // 1 pica = 12 pt = 1/6 in = 4.233333333333333 mm
+  const MM_PER_CICERO = 4.51165812456; // exact Didot Cicero (12 Didot points)
+  const px = (mm) => (mm / MM_PER_INCH) * DPI;
+  const mmOf = (p) => (p / DPI) * MM_PER_INCH;
+  const ptPx = (pt) => (pt / PT_PER_INCH) * DPI;
+  const pxPt = (p) => (p * PT_PER_INCH) / DPI;
+  const UNITS = {
+    in: { id: 'in', label: 'Inches (in)', mmPerUnit: MM_PER_INCH, dec: 2 },
+    mm: { id: 'mm', label: 'Millimeters (mm)', mmPerUnit: 1, dec: 1 },
+    cm: { id: 'cm', label: 'Centimeters (cm)', mmPerUnit: 10, dec: 2 },
+    pt: { id: 'pt', label: 'Points (pt)', mmPerUnit: MM_PER_INCH / PT_PER_INCH, dec: 1 },
+    pc: { id: 'pc', label: 'Picas (pc)', mmPerUnit: MM_PER_INCH / PC_PER_INCH, dec: 2 },
+    cc: { id: 'cc', label: 'Ciceros (cc)', mmPerUnit: MM_PER_CICERO, dec: 2 },
+  };
+  const toMm = (val, unit = 'mm') => Number(val) * (UNITS[unit] || UNITS.mm).mmPerUnit;
+  const fromMm = (mm, unit = 'mm') => Number(mm) / (UNITS[unit] || UNITS.mm).mmPerUnit;
+  const parseToMm = (raw, fallbackUnit = 'in') => {
+    const s = String(raw ?? '').trim().toLowerCase();
+    const m = /^([+-]?\d*\.?\d+)\s*(in|"|mm|cm|pt|pc|cc)?$/.exec(s);
+    if (!m) return NaN;
+    const u = m[2] === '"' ? 'in' : (m[2] || fallbackUnit);
+    return toMm(parseFloat(m[1]), u);
+  };
+  const fmtMm = (mm, unit = 'in') => { const u = UNITS[unit] || UNITS.in; return `${(mm / u.mmPerUnit).toFixed(u.dec)} ${u.id}`; };
   const PAPER = {
     Letter: [215.9, 279.4],
     Legal: [215.9, 355.6],
@@ -141,7 +163,8 @@
   const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapMargin', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
 
   const PC = (window.PC = {
-    DPI, px, mmOf, ptPx, pxPt, PAPER, KINDS, FONTS, fam, unfam, PROPS, LABEL_STOCK, BCARD, POSTCARD, DISC, ENVELOPE, FORMS,
+    DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,
+    px, mmOf, ptPx, pxPt, PAPER, KINDS, FONTS, fam, unfam, PROPS, LABEL_STOCK, BCARD, POSTCARD, DISC, ENVELOPE, FORMS,
     doc: null, cur: 0, canvas: null, zoom: 1, exporting: false,
     hooks: { changed: [], selected: [], panel: [] },
   });
@@ -351,7 +374,7 @@
   }
   PC.panelsFor = panelsFor;
   PC.newDoc = function (o) {
-    const d = { app: 'PressCraft', version: 2, kind: o.kind, paper: o.paper || 'Letter', orient: o.orient || (o.kind === 'calendar' || o.kind === 'certificate' ? 'landscape' : 'portrait'),
+    const d = { app: 'PressCraft', version: 2, metricSpec: { standard: 'ISO-DTP-150DPI', dpi: DPI, mmPerInch: MM_PER_INCH, ptPerInch: PT_PER_INCH, pcPerInch: PC_PER_INCH, mmPerCicero: MM_PER_CICERO }, kind: o.kind, paper: o.paper || 'Letter', orient: o.orient || (o.kind === 'calendar' || o.kind === 'certificate' ? 'landscape' : 'portrait'),
       fold: o.fold || (o.kind === 'brochure' ? 'tri' : 'quarter'), bannerPages: o.bannerPages || 4, pages: o.pages || 1, retro: !!o.retro, retroMode: o.retroMode || 'bw', retroDot: o.retroDot || 0.42,
       pcSize: o.pcSize || '4x6', stock: o.stock || (o.paper === 'A4' ? 'L7160' : '5160'), form: o.form || 'invoice', addresses: '', labelStart: 1,
       print: { dpi: 300, media: 'plain' }, stories: {}, nextStory: 1, name: o.name || KINDS[o.kind].name };
