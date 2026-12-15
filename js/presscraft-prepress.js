@@ -504,12 +504,16 @@
   }
 
   function renderMiniPreview() {
+    const stack = document.getElementById('pc-ll-stack');
     const dock = document.getElementById('pc-color-dock');
     const startEl = document.getElementById('start');
     if (!dock) return;
     const hide = !window.PC || !window.PC.doc || (startEl && !startEl.hidden);
+    if (stack) stack.style.display = hide ? 'none' : 'flex';
     dock.style.display = hide ? 'none' : 'flex';
-    if (hide || miniSize === 'min') return;
+    if (hide) return;
+    renderLayerDock();
+    if (miniSize === 'min') return;
 
     const src = document.getElementById('c');
     const mc = document.getElementById('pc-mini-cv');
@@ -591,11 +595,120 @@
     miniTimer = setTimeout(renderMiniPreview, 90);
   }
 
+  /* --- Docked Layer Explorer (Stacked Directly Above Color / CMYK Preview) --- */
+  let layerDockOpen = false;
+  try { layerDockOpen = localStorage.getItem('presscraft-layer-dock-open') === '1'; } catch {}
+
+  function layerNameOf(o, idx) {
+    if (o.masterRole) return `Master · ${o.masterRole}`;
+    if (o.kind === 'border') return 'Page Border';
+    if (o.kind === 'art') return 'Story Columns';
+    if (o.kind === 'title' && o.title && o.title.text) return `Title: ${o.title.text.replace(/\s+/g, ' ').slice(0, 18)}`;
+    if (typeof o.text === 'string' && o.text.trim()) return o.text.replace(/\s+/g, ' ').trim().slice(0, 20);
+    if (o.kind === 'shape') return `Shape (${(o.shape && o.shape.type) || 'vec'})`;
+    if (o.kind === 'clip' && o.clip) return `Art (${o.clip.id || 'clip'})`;
+    return `${o.kind || o.type || 'Layer'} #${idx + 1}`;
+  }
+
+  function renderLayerDock() {
+    const list = document.getElementById('pc-ld-list');
+    const cnt = document.getElementById('pc-ld-cnt');
+    const c = window.PC && window.PC.canvas;
+    if (!c || !cnt) return;
+    const objs = c.getObjects();
+    cnt.textContent = `(${objs.length})`;
+    if (!layerDockOpen || !list) return;
+
+    list.innerHTML = '';
+    if (!objs.length) {
+      list.innerHTML = '<div style="color:#94a3b8;padding:4px">No layers on this page.</div>';
+      return;
+    }
+    const act = c.getActiveObject();
+    for (let i = objs.length - 1; i >= 0; i--) {
+      const o = objs[i];
+      const isSel = act === o;
+      const row = document.createElement('div');
+      row.className = 'pc-ld-row';
+      row.style.cssText = `display:flex;align-items:center;gap:3px;padding:3px 5px;border-radius:3px;border:1px solid ${isSel ? '#14b8a6' : '#334155'};background:${isSel ? 'rgba(13,148,136,0.22)' : '#0f172a'};cursor:pointer`;
+      row.onclick = (e) => {
+        if (e.target.tagName === 'BUTTON') return;
+        if (o.selectable !== false) { c.setActiveObject(o); c.requestRenderAll(); }
+        renderLayerDock();
+      };
+
+      const lbl = document.createElement('span');
+      lbl.style.cssText = `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;opacity:${o.visible === false ? 0.42 : 1}`;
+      lbl.textContent = layerNameOf(o, i);
+
+      const mkB = (txt, tip, fn) => {
+        const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip;
+        b.style.cssText = 'border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:2px;padding:0 4px;font-size:9.5px;line-height:15px;cursor:pointer';
+        b.onclick = (e) => { e.stopPropagation(); fn(); c.requestRenderAll(); window.PC.changed(); renderLayerDock(); };
+        return b;
+      };
+      row.append(
+        lbl,
+        mkB(o.visible === false ? 'Off' : 'Eye', 'Show / Hide layer', () => { o.visible = o.visible === false; }),
+        mkB(o.lockMovementX ? 'Lck' : 'Unl', 'Lock / Unlock layer', () => {
+          const lk = !o.lockMovementX;
+          o.set({ lockMovementX: lk, lockMovementY: lk, lockScalingX: lk, lockScalingY: lk, lockRotation: lk, hasControls: !lk });
+        }),
+        mkB('▲', 'Move up', () => c.bringForward(o)),
+        mkB('▼', 'Move down', () => c.sendBackwards(o)),
+        mkB('✕', 'Delete layer', () => c.remove(o)),
+      );
+      list.appendChild(row);
+    }
+  }
+
   function buildMiniColorDock() {
     if (document.getElementById('pc-color-dock')) return;
+
+    // Shared lower-left flex stack so Layer Explorer sits cleanly right above Color / CMYK Preview
+    const stack = document.createElement('div');
+    stack.id = 'pc-ll-stack';
+    stack.style.cssText = 'position:fixed;left:56px;bottom:32px;z-index:2147483016;display:none;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none';
+
+    // 1. Layer Explorer Dock (Top of lower-left stack, opens & closes cleanly)
+    const lDock = document.createElement('div');
+    lDock.id = 'pc-layer-dock';
+    lDock.style.cssText = 'pointer-events:auto;display:flex;flex-direction:column;width:224px;background:#18202c;color:#f1f5f9;border:1px solid #334155;border-radius:7px;box-shadow:0 10px 28px rgba(0,0,0,0.38);overflow:hidden;font:11px/1.3 "Segoe UI",system-ui,sans-serif';
+
+    const lHd = document.createElement('div');
+    lHd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:linear-gradient(90deg,#1e293b,#0f172a);border-bottom:1px solid #334155;color:#fff;cursor:pointer;user-select:none';
+    lHd.title = 'Click to open or close Layer Explorer';
+    lHd.innerHTML = '<div style="display:flex;align-items:center;gap:5px"><strong style="font-size:11px">Layer Explorer</strong><span id="pc-ld-cnt" style="font-size:10px;color:#5eead4">(0)</span></div>';
+
+    const lActs = document.createElement('div'); lActs.style.cssText = 'display:flex;gap:3px';
+    const mkLB = (txt, tip, fn) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip;
+      b.style.cssText = 'border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.1);color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;cursor:pointer';
+      b.onclick = (e) => { e.stopPropagation(); fn(); }; return b;
+    };
+    const lBody = document.createElement('div');
+    lBody.id = 'pc-ld-list';
+    lBody.style.cssText = 'display:none;padding:6px;max-height:190px;overflow:auto;gap:3px';
+
+    const applyLayerOpen = (on) => {
+      layerDockOpen = on;
+      try { localStorage.setItem('presscraft-layer-dock-open', on ? '1' : '0'); } catch {}
+      lBody.style.display = on ? 'grid' : 'none';
+      lDock.style.width = on ? '252px' : '224px';
+      bLToggle.textContent = on ? 'Close' : 'Open';
+      if (on) renderLayerDock();
+    };
+    const bTree = mkLB('Tree', 'Open Pictorial Content & Section Tree', () => window.PressCraftContentTree && window.PressCraftContentTree.open());
+    const bLToggle = mkLB('Open', 'Open / Close Layer Explorer', () => applyLayerOpen(!layerDockOpen));
+    lHd.onclick = () => applyLayerOpen(!layerDockOpen);
+    lActs.append(bTree, bLToggle);
+    lHd.appendChild(lActs);
+    lDock.append(lHd, lBody);
+
+    // 2. Color / CMYK Preview Dock (Bottom of lower-left stack)
     const dock = document.createElement('div');
     dock.id = 'pc-color-dock';
-    dock.style.cssText = 'position:fixed;left:56px;bottom:32px;z-index:2147483016;display:none;flex-direction:column;width:224px;background:#18202c;color:#f1f5f9;border:1px solid #334155;border-radius:7px;box-shadow:0 12px 32px rgba(0,0,0,0.42);overflow:hidden;font:11px/1.3 "Segoe UI",system-ui,sans-serif';
+    dock.style.cssText = 'pointer-events:auto;display:flex;flex-direction:column;width:224px;background:#18202c;color:#f1f5f9;border:1px solid #334155;border-radius:7px;box-shadow:0 12px 32px rgba(0,0,0,0.42);overflow:hidden;font:11px/1.3 "Segoe UI",system-ui,sans-serif';
 
     const hd = document.createElement('div');
     hd.style.cssText = 'display:flex;align-items:center;justify-content:space-between;padding:5px 8px;background:linear-gradient(90deg,#075e54,#14363a);color:#fff;cursor:pointer;user-select:none';
@@ -685,7 +798,9 @@
 
     body.append(modesRow, stage, stat, mainChk);
     dock.append(hd, body);
-    document.body.appendChild(dock);
+    stack.append(lDock, dock);
+    document.body.appendChild(stack);
+    applyLayerOpen(layerDockOpen);
     applySize(miniSize);
   }
 
