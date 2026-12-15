@@ -160,7 +160,7 @@
       const sel = bd.querySelector('[aria-pressed=true]') || bd.querySelector('[data-f]'); sel.focus(); sel.scrollIntoView({ block: 'nearest' });
     });
   }
-  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'objId', 'revMeta', 'revLog', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
+  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'wrapProp', 'wrapPropPct', 'wrapAlpha', 'trimMask', 'objId', 'revMeta', 'revLog', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
 
   const PC = (window.PC = {
     DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,
@@ -776,18 +776,56 @@
     const w = (o.width || 0) * (o.scaleX || 1), h = (o.height || 0) * (o.scaleY || 1);
     return { x: o.originX === 'center' ? o.left - w / 2 : o.left, y: o.originY === 'center' ? o.top - h / 2 : o.top, w, h };
   }
+  PC.applyImageTrim = function (o, maskId) {
+    if (!o) return;
+    const w = o.width || 100, h = o.height || 100;
+    const r = Math.min(w, h) / 2;
+    o.trimMask = maskId || 'none';
+    if (!maskId || maskId === 'none') {
+      o.clipPath = null;
+    } else if (maskId === 'round') {
+      o.clipPath = new fabric.Circle({ radius: r, originX: 'center', originY: 'center' });
+    } else if (maskId === 'oval') {
+      o.clipPath = new fabric.Ellipse({ rx: w / 2, ry: h / 2, originX: 'center', originY: 'center' });
+    } else if (maskId === 'rounded') {
+      o.clipPath = new fabric.Rect({ width: w, height: h, rx: r * 0.35, ry: r * 0.35, originX: 'center', originY: 'center' });
+    } else if (maskId === 'arch') {
+      const d = `M ${-w / 2} ${h / 2} L ${-w / 2} 0 A ${w / 2} ${h / 2} 0 0 1 ${w / 2} 0 L ${w / 2} ${h / 2} Z`;
+      o.clipPath = new fabric.Path(d, { originX: 'center', originY: 'center' });
+    } else if (maskId === 'diamond') {
+      const d = `M 0 ${-h / 2} L ${w / 2} 0 L 0 ${h / 2} L ${-w / 2} 0 Z`;
+      o.clipPath = new fabric.Path(d, { originX: 'center', originY: 'center' });
+    } else if (maskId === 'star') {
+      const pts = [];
+      for (let i = 0; i < 10; i++) {
+        const rr = i % 2 ? r * 0.44 : r;
+        const a = ((-90 + i * 36) * Math.PI) / 180;
+        pts.push(`${i ? 'L' : 'M'} ${(rr * Math.cos(a)).toFixed(1)} ${(rr * Math.sin(a)).toFixed(1)}`);
+      }
+      o.clipPath = new fabric.Path(pts.join(' ') + ' Z', { originX: 'center', originY: 'center' });
+    }
+    if (maskId && maskId !== 'none') {
+      o.wrap = true;
+      o.wrapShape = maskId === 'round' ? 'round' : maskId === 'oval' ? 'oval' : 'contour';
+    }
+    delete o.__contourCache;
+    o.dirty = true;
+    o.setCoords();
+  };
+
   function buildContourProfile(o, b) {
     if (!o || typeof o.toCanvasElement !== 'function' || b.w < 2 || b.h < 2) return null;
+    const alphaMin = Math.max(5, Math.min(245, Number(o.wrapAlpha ?? 24)));
     const key = [
       Math.round(b.w), Math.round(b.h), Math.round((o.angle || 0) * 10),
-      o.flipX ? 1 : 0, o.flipY ? 1 : 0,
+      o.flipX ? 1 : 0, o.flipY ? 1 : 0, alphaMin, o.trimMask || 'none',
       o.clip ? `${o.clip.id}:${o.clip.mode || ''}` : '',
       o.shape ? `${o.shape.type}:${o.shape.points || ''}:${o.shape.round || ''}` : '',
       o.kind || o.type || '',
     ].join('|');
     if (o.__contourCache && o.__contourCache.key === key) return o.__contourCache.rows;
     try {
-      const mul = Math.min(1, 72 / Math.max(1, b.w, b.h));
+      const mul = Math.min(1, 96 / Math.max(1, b.w, b.h));
       const el = o.toCanvasElement({ multiplier: mul, withoutShadow: true });
       const cw = el.width, ch = el.height;
       if (!cw || !ch) return null;
@@ -798,7 +836,7 @@
         let minX = cw, maxX = -1;
         const rowOff = y * cw * 4;
         for (let x = 0; x < cw; x++) {
-          if (data[rowOff + x * 4 + 3] > 20) {
+          if (data[rowOff + x * 4 + 3] > alphaMin) {
             if (x < minX) minX = x;
             if (x > maxX) maxX = x;
           }
@@ -815,16 +853,17 @@
     const b = objBox(o);
     const wm = o.wrapMargin || {};
     const shape = o.wrapShape || 'square';
+    const propPx = o.wrapProp ? Math.min(b.w, b.h) * (Math.max(0, Number(o.wrapPropPct ?? 4)) / 100) : 0;
     return {
       ...b,
       mode: o.wrapMode || 'both',
       shape,
       wrapJustify: o.wrapJustify !== false,
       rows: shape === 'contour' ? buildContourProfile(o, b) : null,
-      mt: px(wm.t ?? 2),
-      mr: px(wm.r ?? 2.5),
-      mb: px(wm.b ?? 2),
-      ml: px(wm.l ?? 2.5),
+      mt: o.wrapProp ? propPx : px(wm.t ?? 2),
+      mr: o.wrapProp ? propPx : px(wm.r ?? 2.5),
+      mb: o.wrapProp ? propPx : px(wm.b ?? 2),
+      ml: o.wrapProp ? propPx : px(wm.l ?? 2.5),
     };
   }
   function panelObjects(i, cv) { return cv ? cv.getObjects() : ((PC.doc.panels[i].json && PC.doc.panels[i].json.objects) || []); }
@@ -865,14 +904,16 @@
             if (minL > maxR) return;
             ox0 = b.x + minL * b.w - b.ml;
             ox1 = b.x + maxR * b.w + b.mr;
-          } else if (b.shape === 'oval') {
-            const cy = b.y + b.h / 2, ry = Math.max(1, b.h / 2);
+          } else if (b.shape === 'oval' || b.shape === 'round') {
+            const cy = b.y + b.h / 2, cx = b.x + b.w / 2;
+            const rad = Math.min(b.w, b.h) / 2;
+            const rx = b.shape === 'round' ? rad : b.w / 2;
+            const ry = Math.max(1, b.shape === 'round' ? rad : b.h / 2);
             const bandTop = y - b.mt, bandBot = y + lh + b.mb;
             const minDist = (cy >= bandTop && cy <= bandBot) ? 0 : Math.min(Math.abs(bandTop - cy), Math.abs(bandBot - cy));
             const dy = minDist / ry;
             if (dy >= 1) return;
-            const hw = (b.w / 2) * Math.sqrt(Math.max(0, 1 - dy * dy));
-            const cx = b.x + b.w / 2;
+            const hw = rx * Math.sqrt(Math.max(0, 1 - dy * dy));
             ox0 = cx - hw - b.ml;
             ox1 = cx + hw + b.mr;
           }

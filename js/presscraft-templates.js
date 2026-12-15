@@ -10,6 +10,7 @@
   const CATALOG = {
     newsletter: [
       ['gazette', 'Classic Community Gazette', 'Blackletter masthead, contour wrap, events table & full pages'],
+      ['wraplab', 'Photo Cutout & Wrap Lab', 'Trimmed Floral Bouquet, Vintage Camera & Round Portrait wrap showcase'],
       ['digest', 'Modern Business & Tech Digest', 'Publisher Teal header, KPI table, callout sidebar & wrap'],
       ['campus', 'School & Campus Chronicle', 'Athletics standings table, oval wrap, pull-quote & RSVP'],
     ],
@@ -206,7 +207,12 @@
 
       // Contour-Wrapped Illustration centered inside Column 2
       const colW = (W - 4 * (cols - 1)) / cols;
-      await addWrappedClip(ctx, theme.clip1, 0.15, m + colW + 4 + colW * 0.5, story1Y + story1H * 0.42, 'contour', 1.0);
+      if (tpl === 'wraplab' && window.PressCraftCutouts) {
+        await window.PressCraftCutouts.insertSample('bouquet', { sizeMm: 46, xMm: m + colW + 4 + colW * 0.5, yMm: story1Y + story1H * 0.44, wrapShape: 'contour', wrapProp: true, wrapPropPct: 3.5, select: false });
+        await window.PressCraftCutouts.insertSample('camera', { sizeMm: 40, xMm: m + colW * 0.52, yMm: story1Y + story1H * 0.72, wrapShape: 'contour', wrapMargin: { t: 1.0, r: 1.0, b: 1.0, l: 1.0 }, select: false });
+      } else {
+        await addWrappedClip(ctx, theme.clip1, 0.15, m + colW + 4 + colW * 0.5, story1Y + story1H * 0.42, 'contour', 1.0);
+      }
 
       // Pull-Quote Box tucked neatly in right column
       addPullQuote(ctx, p.w - m - colW + 1, story1Y + story1H - 28, colW - 2, 26, '“Every neighbor who lends a hand helps build a stronger block.”', 'Committee Chair', theme.accent, theme.soft);
@@ -224,7 +230,11 @@
 
       const f2 = PC.newFrame(sSub, leftW, lowH - 9, 2);
       f2.set({ left: px(m), top: px(yLow + 8.5) }); canvas.add(f2);
-      await addWrappedClip(ctx, theme.clip2, 0.11, m + leftW * 0.52, yLow + 8.5 + (lowH - 9) * 0.52, 'oval', 1.2);
+      if (tpl === 'wraplab' && window.PressCraftCutouts) {
+        await window.PressCraftCutouts.insertSample('portrait', { sizeMm: 34, xMm: m + leftW * 0.5, yMm: yLow + 8.5 + (lowH - 9) * 0.52, wrapShape: 'round', wrapMargin: { t: 1.2, r: 1.2, b: 1.2, l: 1.2 }, select: false });
+      } else {
+        await addWrappedClip(ctx, theme.clip2, 0.11, m + leftW * 0.52, yLow + 8.5 + (lowH - 9) * 0.52, 'oval', 1.2);
+      }
 
       // Right Column: Structured Data Table
       const tableText = isDigest

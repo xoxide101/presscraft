@@ -907,11 +907,19 @@
     const mode = o.wrapMode || 'both';
     const shape = o.wrapShape || 'square';
     const wrapJustify = o.wrapJustify !== false;
+    const isProp = !!o.wrapProp;
+    const propPct = Number(o.wrapPropPct ?? 4);
+    const alphaCut = Number(o.wrapAlpha ?? 24);
+    const trimMask = o.trimMask || 'none';
+    const isVisual = o.kind === 'image' || o.type === 'image' || o.kind === 'clip';
     const setWrap = (patch) => {
       if (patch.wrap !== undefined) o.wrap = patch.wrap;
       if (patch.mode !== undefined) o.wrapMode = patch.mode;
       if (patch.shape !== undefined) { o.wrapShape = patch.shape; delete o.__contourCache; }
       if (patch.wrapJustify !== undefined) o.wrapJustify = patch.wrapJustify;
+      if (patch.wrapProp !== undefined) o.wrapProp = patch.wrapProp;
+      if (patch.wrapPropPct !== undefined) o.wrapPropPct = patch.wrapPropPct;
+      if (patch.wrapAlpha !== undefined) { o.wrapAlpha = patch.wrapAlpha; delete o.__contourCache; }
       if (patch.margin) o.wrapMargin = { ...wm, ...patch.margin };
       reflow(); PC.changed(); showProps();
     };
@@ -920,31 +928,44 @@
       reflow(); if (!live) PC.changed();
     };
     const avgM = r1(((wm.t ?? 2) + (wm.r ?? 2.5) + (wm.b ?? 2) + (wm.l ?? 2.5)) / 4);
-    const items = [
-      { t: 'check', label: 'Wrap text around object', value: !!o.wrap, on: (v) => setWrap({ wrap: v }) },
-    ];
+    const objMinMm = r1(mmOf(Math.min(o.getScaledWidth ? o.getScaledWidth() : 40, o.getScaledHeight ? o.getScaledHeight() : 40)));
+    const items = [];
+    if (isVisual && PC.applyImageTrim) {
+      items.push({ t: 'seg', label: 'Photo Trim / Crop Mask', buttons: [
+        ['none', 'None'], ['round', 'Round'], ['oval', 'Oval'], ['arch', 'Arch'], ['diamond', 'Diam'], ['star', 'Star'],
+      ].map(([v, n]) => ({ label: n, title: `Trim photo to ${n} mask`, pressed: trimMask === v, on: () => { PC.applyImageTrim(o, v); reflow(); canvas.requestRenderAll(); PC.changed(); showProps(); } })) });
+    }
+    items.push({ t: 'check', label: 'Wrap text around object', value: !!o.wrap, on: (v) => setWrap({ wrap: v }) });
     if (o.wrap) {
       items.push(
         { t: 'seg', label: 'Wrap shape', buttons: [
           ['square', 'Square', 'Wrap along the rectangular bounding box'],
-          ['contour', 'Contour', 'Hug the actual shape / silhouette on both sides'],
-          ['oval', 'Oval', 'Wrap along a smooth elliptical contour'],
+          ['contour', 'Contour', 'Hug the trimmed silhouette / alpha edges on both sides'],
+          ['round', 'Round', 'Wrap along a true circular boundary'],
+          ['oval', 'Oval', 'Wrap along a smooth elliptical boundary'],
         ].map(([v, n, ti]) => ({ label: n, title: ti, pressed: shape === v, on: () => setWrap({ shape: v }) })) },
         { t: 'seg', label: 'Wrap sides', buttons: [
           ['both', 'Both'], ['largest', 'Largest'], ['left', 'Left'], ['right', 'Right'], ['jump', 'Top/Bot'],
         ].map(([v, n]) => ({ label: n, pressed: mode === v, on: () => setWrap({ mode: v }) })) },
-        { t: 'seg', label: 'Tightness (closeness)', buttons: [
-          [0.3, 'Ultra'], [1.0, 'Tight'], [2.2, 'Normal'], [4.5, 'Loose'],
-        ].map(([v, n]) => ({ label: n, title: `${v} mm clearance`, pressed: Math.abs(avgM - v) <= 0.25, on: () => setWrap({ margin: { t: v, r: v, b: v, l: v } }) })) },
-        { t: 'range', label: 'Distance from object', value: avgM, min: 0, max: 12, step: 0.2, live: true, show: (v) => `${r1(v)} mm (${(v / 25.4).toFixed(2)}")`, on: (v, live) => { setMarginLive({ t: v, r: v, b: v, l: v }, live); if (!live) showProps(); } },
-        { t: 'row', items: [
+        { t: 'seg', label: 'Distance mode', buttons: [
+          { label: 'Fixed (mm)', pressed: !isProp, on: () => setWrap({ wrapProp: false }) },
+          { label: 'Proportional (%)', title: 'Scales wrap clearance proportionally as you resize the photo', pressed: isProp, on: () => setWrap({ wrapProp: true }) },
+        ] },
+        isProp
+          ? { t: 'range', label: 'Proportional clearance', value: propPct, min: 0, max: 18, step: 0.5, live: true, show: (v) => `${v}% (~${r1(objMinMm * v / 100)} mm)`, on: (v, live) => { o.wrapPropPct = v; reflow(); if (!live) { PC.changed(); showProps(); } } }
+          : { t: 'seg', label: 'Tightness (closeness)', buttons: [
+              [0.3, 'Ultra'], [1.0, 'Tight'], [2.2, 'Normal'], [4.5, 'Loose'],
+            ].map(([v, n]) => ({ label: n, title: `${v} mm clearance`, pressed: Math.abs(avgM - v) <= 0.25, on: () => setWrap({ margin: { t: v, r: v, b: v, l: v } }) })) },
+        isProp ? null : { t: 'range', label: 'Distance from object', value: avgM, min: 0, max: 15, step: 0.1, live: true, show: (v) => `${r1(v)} mm (${(v / 25.4).toFixed(2)}")`, on: (v, live) => { setMarginLive({ t: v, r: v, b: v, l: v }, live); if (!live) showProps(); } },
+        isProp ? null : { t: 'row', items: [
           { t: 'num', label: 'Top (mm)', value: r1(wm.t ?? 2), min: 0, max: 40, step: 0.2, on: (v) => setMarginLive({ t: Math.max(0, v) }) },
           { t: 'num', label: 'Bottom (mm)', value: r1(wm.b ?? 2), min: 0, max: 40, step: 0.2, on: (v) => setMarginLive({ b: Math.max(0, v) }) },
         ] },
-        { t: 'row', items: [
+        isProp ? null : { t: 'row', items: [
           { t: 'num', label: 'Left (mm)', value: r1(wm.l ?? 2.5), min: 0, max: 40, step: 0.2, on: (v) => setMarginLive({ l: Math.max(0, v) }) },
           { t: 'num', label: 'Right (mm)', value: r1(wm.r ?? 2.5), min: 0, max: 40, step: 0.2, on: (v) => setMarginLive({ r: Math.max(0, v) }) },
         ] },
+        shape === 'contour' ? { t: 'range', label: 'Contour edge threshold', value: alphaCut, min: 10, max: 240, step: 5, live: true, show: (v) => `α>${v}`, on: (v, live) => { o.wrapAlpha = v; delete o.__contourCache; reflow(); if (!live) PC.changed(); } } : null,
         { t: 'check', label: 'Justify wrapped sides', value: wrapJustify, on: (v) => setWrap({ wrapJustify: v }) },
       );
     }
