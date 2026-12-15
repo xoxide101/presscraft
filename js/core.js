@@ -165,8 +165,38 @@
   const PC = (window.PC = {
     DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,
     px, mmOf, ptPx, pxPt, PAPER, KINDS, FONTS, fam, unfam, PROPS, LABEL_STOCK, BCARD, POSTCARD, DISC, ENVELOPE, FORMS,
+    DPI_PRESETS: [72, 96, 150, 200, 300, 600, 1200, 2400],
+    getDocDpi() {
+      const v = Number((PC.doc && (PC.doc.dpi || (PC.doc.print && PC.doc.print.dpi))) || 300);
+      return Math.max(36, Math.min(4800, Math.round(v || 300)));
+    },
+    setDocDpi(val) {
+      if (!PC.doc) return 300;
+      const v = Math.max(36, Math.min(4800, Math.round(Number(val) || 300)));
+      PC.doc.dpi = v;
+      PC.doc.print = PC.doc.print || { dpi: v, media: 'plain' };
+      PC.doc.print.dpi = v;
+      if (PC.doc.metricSpec) PC.doc.metricSpec.targetDpi = v;
+      emit('dpi', v);
+      PC.changed();
+      return v;
+    },
+    pagePixels(p, dpi) {
+      const d = dpi || PC.getDocDpi();
+      return { w: Math.round(((p && p.w ? p.w : 215.9) / MM_PER_INCH) * d), h: Math.round(((p && p.h ? p.h : 279.4) / MM_PER_INCH) * d) };
+    },
+    imageEffectiveDpi(o) {
+      if (!o) return null;
+      const el = o._element || (o.getElement && o.getElement());
+      const natW = (el && (el.naturalWidth || el.width)) || o.width || 0;
+      const natH = (el && (el.naturalHeight || el.height)) || o.height || 0;
+      const wIn = mmOf(o.getScaledWidth ? o.getScaledWidth() : (o.width || 0) * (o.scaleX || 1)) / MM_PER_INCH;
+      const hIn = mmOf(o.getScaledHeight ? o.getScaledHeight() : (o.height || 0) * (o.scaleY || 1)) / MM_PER_INCH;
+      if (!natW || !natH || wIn <= 0.01 || hIn <= 0.01) return null;
+      return { x: Math.round(natW / wIn), y: Math.round(natH / hIn), min: Math.round(Math.min(natW / wIn, natH / hIn)), natW, natH };
+    },
     doc: null, cur: 0, canvas: null, zoom: 1, exporting: false,
-    hooks: { changed: [], selected: [], panel: [] },
+    hooks: { changed: [], selected: [], panel: [], dpi: [] },
   });
   Object.assign(PC, { DATE_FORMATS, dateText, stampText, dateDialog });
   // Fills and backgrounds (the same in every Craft app). A paint is { type, ... }:
@@ -374,10 +404,11 @@
   }
   PC.panelsFor = panelsFor;
   PC.newDoc = function (o) {
-    const d = { app: 'PressCraft', version: 2, metricSpec: { standard: 'ISO-DTP-150DPI', dpi: DPI, mmPerInch: MM_PER_INCH, ptPerInch: PT_PER_INCH, pcPerInch: PC_PER_INCH, mmPerCicero: MM_PER_CICERO }, kind: o.kind, paper: o.paper || 'Letter', orient: o.orient || (o.kind === 'calendar' || o.kind === 'certificate' ? 'landscape' : 'portrait'),
+    const targetDpi = Math.max(36, Math.min(4800, Math.round(Number(o.dpi) || 300)));
+    const d = { app: 'PressCraft', version: 2, dpi: targetDpi, metricSpec: { standard: 'ISO-DTP-150DPI', dpi: DPI, targetDpi, mmPerInch: MM_PER_INCH, ptPerInch: PT_PER_INCH, pcPerInch: PC_PER_INCH, mmPerCicero: MM_PER_CICERO }, kind: o.kind, paper: o.paper || 'Letter', orient: o.orient || (o.kind === 'calendar' || o.kind === 'certificate' ? 'landscape' : 'portrait'),
       fold: o.fold || (o.kind === 'brochure' ? 'tri' : 'quarter'), bannerPages: o.bannerPages || 4, pages: o.pages || 1, retro: !!o.retro, retroMode: o.retroMode || 'bw', retroDot: o.retroDot || 0.42,
       pcSize: o.pcSize || '4x6', stock: o.stock || (o.paper === 'A4' ? 'L7160' : '5160'), form: o.form || 'invoice', addresses: '', labelStart: 1,
-      print: { dpi: 300, media: 'plain' }, stories: {}, nextStory: 1, name: o.name || KINDS[o.kind].name };
+      print: { dpi: targetDpi, media: 'plain' }, stories: {}, nextStory: 1, name: o.name || KINDS[o.kind].name };
     if (d.kind === 'labels' && LABEL_STOCK[d.stock].page === A4) d.paper = 'A4';
     if (d.kind === 'labels' && LABEL_STOCK[d.stock].page === LETTER) d.paper = 'Letter';
     d.panels = panelsFor(d).map((p) => ({ ...p, bg: '#ffffff', json: null }));

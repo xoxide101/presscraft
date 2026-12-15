@@ -483,8 +483,9 @@
       }
       if (state.marks) {
         const activeList = state.bw ? 'B&W (K-ONLY)' : sys.channels.filter((k) => state[k]).map((k) => ALL_PLATES[k].short).join('+') || 'NONE';
+        const docDpi = window.PC && window.PC.getDocDpi ? window.PC.getDocDpi() : 300;
         drawRegistrationAndSlug(pCtx, w, h, framed.m, framed.k,
-          `${window.PC.doc.name || 'PressCraft'} · ${sys.short}: ${activeList} · ${(p.w / 25.4).toFixed(2)}×${(p.h / 25.4).toFixed(2)}in`);
+          `${window.PC.doc.name || 'PressCraft'} · ${sys.short}: ${activeList} · ${(p.w / 25.4).toFixed(2)}×${(p.h / 25.4).toFixed(2)}in · ${docDpi} DPI`);
       }
     }
 

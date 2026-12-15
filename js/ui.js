@@ -1258,7 +1258,20 @@
       ] }, posSection(o, true), arrangeSection()]);
     }
     if (k === 'image') {
-      return render('Your picture', [coloursSection(o), fillSection(o, 'image'), { title: 'Picture', items: [
+      const targetDpi = PC.getDocDpi ? PC.getDocDpi() : 300;
+      const eff = PC.imageEffectiveDpi ? PC.imageEffectiveDpi(o) : null;
+      const dpiNote = eff
+        ? { t: 'note', cls: eff.min < targetDpi ? 'note-warn' : 'note-ok', html: `<b>Effective Print DPI:</b> ${eff.min} DPI (${eff.natW}×${eff.natH} px) · ${eff.min >= targetDpi ? `✓ Meets ${targetDpi} DPI target` : `⚠ Below ${targetDpi} DPI target`}` }
+        : null;
+      const fitNativeBtn = eff
+        ? { t: 'btns', buttons: [{ label: `Fit to 100% @ ${targetDpi} DPI`, title: 'Resize image to its exact physical size at the document DPI', on: () => {
+            const wMm = (eff.natW / targetDpi) * 25.4, hMm = (eff.natH / targetDpi) * 25.4;
+            o.set({ scaleX: px(wMm) / Math.max(1, o.width), scaleY: px(hMm) / Math.max(1, o.height) });
+            o.setCoords(); canvas.fire('object:modified', { target: o }); canvas.requestRenderAll(); showProps();
+          } }] }
+        : null;
+      return render('Your picture', [coloursSection(o), fillSection(o, 'image'), { title: 'Picture & DPI', items: [
+        dpiNote, fitNativeBtn,
         wrapItem(o),
       ] }, shadowSection(o), layoutSection(), posSection(o), arrangeSection()]);
     }
@@ -1314,7 +1327,14 @@
       { t: 'num', label: `Start at label (1 to ${(PC.LABEL_STOCK[d.stock].cols * PC.LABEL_STOCK[d.stock].rows)}), to use up a partly used sheet`, value: d.labelStart || 1, min: 1, on: (v) => { d.labelStart = Math.max(1, v || 1); PC.changed(); } },
       { t: 'btns', buttons: [{ label: 'Add an address block', on: () => ins.address() }] },
     ] } : null;
-    render(p.name, [labels, typesetSec,
+    const docDpi = PC.getDocDpi ? PC.getDocDpi() : 300;
+    const docPx = PC.pagePixels ? PC.pagePixels(p, docDpi) : { w: Math.round((p.w / 25.4) * docDpi), h: Math.round((p.h / 25.4) * docDpi) };
+    const dpiSec = { title: 'Document Resolution (DPI)', items: [
+      { t: 'seg', label: 'Quick DPI Presets', buttons: [72, 96, 150, 300, 600, 1200].map((v) => ({ label: String(v), pressed: docDpi === v, on: () => { PC.setDocDpi(v); showProps(); status(); } })) },
+      { t: 'num', label: 'Custom DPI (36–4800)', value: docDpi, min: 36, max: 4800, step: 1, on: (v) => { if (v) { PC.setDocDpi(v); showProps(); status(); } } },
+      { t: 'note', html: `Output raster size: <b>${docPx.w.toLocaleString()} × ${docPx.h.toLocaleString()} px</b> at <b>${docDpi} DPI</b> (physical size stays locked at ${r1(p.w)} × ${r1(p.h)} mm). Applies to Print, PDF, PNG/JPEG export, Prepress &amp; Craft Studio.` },
+    ] };
+    render(p.name, [labels, dpiSec, typesetSec,
       { title: 'This page', items: [
         { t: 'note', html: `${PC.KINDS[d.kind].name} · ${d.kind === 'labels' ? PC.LABEL_STOCK[d.stock].name : d.paper + ' paper'} · ${r1(p.w)} × ${r1(p.h)} mm` },
         ...paintItems(p.paint || { type: 'solid', color: p.bg || '#ffffff' }, async (f) => { if (f.type === 'solid') { p.bg = f.color; p.paint = null; } else p.paint = f; canvas.backgroundColor = p.bg || '#ffffff'; await PC.applyBg(canvas, p, 2); canvas.requestRenderAll(); drawRetro(); PC.changed(); showProps(); }, { none: null, base: p.bg || '#ffffff', label: 'Page background' }),
@@ -1461,6 +1481,7 @@
     if (tpls && tpls.length) {
       body += `<div class="field"><span>Template style (all elements pre-filled)</span>${choice('template', tpls, tpls[0][0])}</div>`;
     }
+    body += `<div class="field"><span>Resolution (DPI)</span>${choice('dpi', [[72, '72 DPI', 'Web / Screen'], [150, '150 DPI', 'Draft'], [300, '300 DPI', 'Commercial Print'], [600, '600 DPI', 'High-Res Press'], [1200, '1200 DPI', 'Vector / Studio']], 300)}</div>`;
     body += `<div class="field"><span>Look</span>${choice('look', [['modern', 'Modern', 'Smooth and sharp'], ['bw', 'Retro', '1980s black and white dots'], ['color', 'Retro colour', 'Eight-colour ribbon']], 'modern')}</div>`;
     body += `<div class="field"><span>Start with</span>${choice('start', [['example', 'An example', 'A ready-made design to change'], ['blank', 'A blank page', '']], 'example')}</div>`;
     $('setup-title').textContent = `New ${PC.KINDS[kind].name.toLowerCase()}`;
@@ -1472,7 +1493,7 @@
     const f = new FormData(); $('setup-body').querySelectorAll('input:checked, select, input[type=number]').forEach((el) => f.set(el.name, el.value));
     const look = f.get('look') || 'modern';
     const pcSize = f.get('pcSize') || '4x6', paper = setupKind === 'postcard' ? (pcSize === 'a6' ? 'A4' : 'Letter') : f.get('paper') || 'Letter';
-    const d = PC.newDoc({ kind: setupKind, paper, pcSize, stock: f.get('stock') || undefined, form: f.get('form') || undefined, orient: f.get('orient') || undefined, fold: f.get('fold') || undefined, bannerPages: +(f.get('pages') || 4), pages: +(f.get('pages') || 1), retro: look !== 'modern', retroMode: look === 'color' ? 'color' : 'bw' });
+    const d = PC.newDoc({ kind: setupKind, paper, dpi: +(f.get('dpi') || 300), pcSize, stock: f.get('stock') || undefined, form: f.get('form') || undefined, orient: f.get('orient') || undefined, fold: f.get('fold') || undefined, bannerPages: +(f.get('pages') || 4), pages: +(f.get('pages') || 1), retro: look !== 'modern', retroMode: look === 'color' ? 'color' : 'bw' });
     $('setup').hidden = true; $('start').hidden = true;
     PC.doc = d; PC.cur = 0; Object.keys(thumbs).forEach((k) => delete thumbs[k]);
     if (f.get('start') === 'example') await PC.examples(d.kind, { template: f.get('template') || '', month: +(f.get('month') ?? new Date().getMonth()), year: +(f.get('year') || new Date().getFullYear()) });

@@ -235,6 +235,42 @@
     xy.className = 'pc-xy';
     xy.innerHTML = '<span>X <b id="pc-mx">0.00 in</b></span><span>Y <b id="pc-my">0.00 in</b></span><span>Page <b id="pc-msz">—</b></span>';
 
+    const dpiSel = document.createElement('select');
+    dpiSel.id = 'pc-dpi-sel';
+    dpiSel.title = 'Document Resolution (DPI) — applies to Print, PDF, PNG/JPEG export, Image DPI checks & Craft Studio';
+    dpiSel.style.cssText = 'height:20px;border:1px solid var(--line);border-radius:4px;background:var(--bg);color:var(--fg);font:600 10.5px/1 inherit;padding:0 4px;cursor:pointer';
+    [72, 96, 150, 200, 300, 600, 1200, 2400].forEach((v) => {
+      const o = document.createElement('option'); o.value = String(v); o.textContent = `${v} DPI`;
+      if (v === 300) o.selected = true;
+      dpiSel.appendChild(o);
+    });
+    const syncDpiSel = () => {
+      if (!window.PC || !window.PC.doc || !window.PC.getDocDpi) return;
+      const cur = window.PC.getDocDpi();
+      if (!Array.from(dpiSel.options).some((o) => Number(o.value) === cur)) {
+        const opt = document.createElement('option'); opt.value = String(cur); opt.textContent = `${cur} DPI`;
+        dpiSel.appendChild(opt);
+      }
+      dpiSel.value = String(cur);
+      const p = window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
+      if (p && window.PC.pagePixels) {
+        const pxSz = window.PC.pagePixels(p, cur);
+        dpiSel.title = `Document Resolution: ${cur} DPI (${pxSz.w.toLocaleString()} × ${pxSz.h.toLocaleString()} px)`;
+      }
+    };
+    dpiSel.onchange = () => {
+      if (window.PC && window.PC.setDocDpi) {
+        window.PC.setDocDpi(Number(dpiSel.value));
+        if (window.PC.ui && window.PC.ui.showProps) window.PC.ui.showProps();
+        syncDpiSel();
+      }
+    };
+    if (window.PC && window.PC.on) {
+      window.PC.on('dpi', syncDpiSel);
+      window.PC.on('panel', syncDpiSel);
+    }
+    setTimeout(syncDpiSel, 500);
+
     const sep = document.createElement('span'); sep.className = 'pc-pro-sep';
 
     const bTpl = document.createElement('button');
@@ -259,7 +295,7 @@
       bRib.classList.toggle('on', c);
     };
 
-    bar.append(xy, sep, bTpl, b3d, sp, bRib);
+    bar.append(xy, dpiSel, sep, bTpl, b3d, sp, bRib);
     desk.prepend(leftR, topR, corner, strip, bar);
 
     // Live Dual-Unit (in + mm/cm) X/Y & Sheet Dimension Readout

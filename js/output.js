@@ -8,7 +8,7 @@
   const esc = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/"/g, '&quot;');
 
   // ------------------------------------------------------------------ quality and paper
-  PC.QUALITY = [[150, 'Draft (150 DPI)'], [300, 'Normal (300 DPI)'], [600, 'High (600 DPI)'], [1200, 'Very high (1200 DPI, vector)'], [2400, 'Photo (2400 DPI, vector)'], [4800, 'Maximum (4800 DPI, vector)']];
+  PC.QUALITY = [[72, 'Screen / Web (72 DPI)'], [96, 'Standard Display (96 DPI)'], [150, 'Draft (150 DPI)'], [200, 'Newspaper / Standard (200 DPI)'], [300, 'Print Normal (300 DPI)'], [600, 'High / Press (600 DPI)'], [1200, 'Very high (1200 DPI, vector)'], [2400, 'Photo (2400 DPI, vector)'], [4800, 'Maximum (4800 DPI, vector)']];
   PC.MEDIA = [
     ['plain', 'Plain paper', 'Normal printer settings are fine.'],
     ['bright', 'Bright white or premium paper', 'Choose "Premium" or "Bright white" in your printer settings for crisper colours.'],
@@ -270,7 +270,12 @@
   }
   function showOpts() {
     const o = opts(), d = PC.doc;
-    $('pq').innerHTML = PC.QUALITY.map(([v, n]) => `<option value="${v}" ${v === o.dpi ? 'selected' : ''}>${n}</option>`).join('');
+    const curDpi = PC.getDocDpi ? PC.getDocDpi() : (o.dpi || 300);
+    o.dpi = curDpi;
+    const qOpts = PC.QUALITY.slice();
+    if (!qOpts.some(([v]) => v === curDpi)) qOpts.push([curDpi, `Custom (${curDpi} DPI)`]);
+    qOpts.sort((a, b) => a[0] - b[0]);
+    $('pq').innerHTML = qOpts.map(([v, n]) => `<option value="${v}" ${v === curDpi ? 'selected' : ''}>${n}</option>`).join('');
     $('pm').innerHTML = PC.MEDIA.map(([v, n]) => `<option value="${v}" ${v === o.media ? 'selected' : ''}>${n}</option>`).join('');
     const tip = () => {
       const m = PC.MEDIA.find(([v]) => v === opts().media) || PC.MEDIA[0], dpi = opts().dpi;
@@ -280,7 +285,7 @@
         : 'Pages are sent as pictures at this resolution. 300 DPI suits most printing; 600 DPI for small text and photo paper.';
     };
     tip();
-    $('pq').onchange = () => { opts().dpi = +$('pq').value; tip(); PC.changed(); };
+    $('pq').onchange = () => { const v = +$('pq').value; if (PC.setDocDpi) PC.setDocDpi(v); else { opts().dpi = v; PC.changed(); } tip(); };
     $('pm').onchange = () => { opts().media = $('pm').value; tip(); PC.changed(); preview(); };
     if ($('p-color') && window.PressCraftPrepress) {
       $('p-color').innerHTML = window.PressCraftPrepress.COLOR_MODES.map(([v, n]) => `<option value="${v}" ${v === (o.colorMode || 'color') ? 'selected' : ''}>${n}</option>`).join('');

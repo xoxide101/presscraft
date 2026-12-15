@@ -714,6 +714,7 @@
       spiro: { R: 28, r: 10, d: 14 },
       stamps: { watermark: false, crest: false, waxseal: false, photoframe: false, qrbox: false },
       objects: [],
+      dpi: (root.PC && root.PC.getDocDpi) ? root.PC.getDocDpi() : 300,
       deskMat: 'grid', // 'grid' | 'dark' | 'oak' | 'linen'
     };
     let customTemplates = loadCustomTemplates();
@@ -1082,20 +1083,38 @@
         btnRow.append(bUse, bRnd); rpane.appendChild(btnRow);
       } else if (rightTab === 'export') {
         const fmt = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
+        const dpiLbl = document.createElement('label'); dpiLbl.className = 'cst-lbl'; dpiLbl.textContent = 'Export Resolution (DPI)';
+        const dpiSel = document.createElement('select'); dpiSel.className = 'cst-sel';
+        const dpiOpts = [72, 96, 150, 300, 600, 1200];
+        const curStudioDpi = Number(cfg.dpi || 300);
+        if (!dpiOpts.includes(curStudioDpi)) dpiOpts.push(curStudioDpi);
+        dpiOpts.sort((a, b) => a - b);
+        dpiOpts.forEach((v) => {
+          const o = document.createElement('option'); o.value = String(v); o.textContent = `${v} DPI`;
+          if (curStudioDpi === v) o.selected = true;
+          dpiSel.appendChild(o);
+        });
+        dpiSel.onchange = () => {
+          cfg.dpi = Number(dpiSel.value) || 300;
+          if (root.PC && root.PC.setDocDpi && root.PC.doc) root.PC.setDocDpi(cfg.dpi);
+          renderRight(); renderStage();
+        };
+        dpiLbl.appendChild(dpiSel); rpane.appendChild(dpiLbl);
+        const pngScale = Math.max(0.75, Math.min(6, (cfg.dpi || 300) / 120));
         const mkAct = (txt, cls, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cst-btn ' + (cls || ''); b.style.justifyContent = 'center'; b.textContent = txt; b.onclick = fn; return b; };
         if (hasDrop) {
           rpane.append(
-            mkAct('⬇ Drop 300 DPI PNG into DesignCraft', 'pri', async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5)); ov.remove(); }),
+            mkAct(`⬇ Drop ${cfg.dpi || 300} DPI PNG into DesignCraft`, 'pri', async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), pngScale)); ov.remove(); }),
             mkAct('✦ Drop Vector SVG into DesignCraft', 'gold', async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' })); ov.remove(); }),
           );
         }
         if (hasPress) {
-          rpane.append(mkAct('✦ Put onto PressCraft Page', 'pri', async () => { const svg = renderTemplateSvg(cfg, curSide); await options.onInsert({ svg, cfg: Object.assign({}, cfg), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5) }); ov.remove(); }));
+          rpane.append(mkAct(`✦ Put onto PressCraft Page (${cfg.dpi || 300} DPI)`, 'pri', async () => { const svg = renderTemplateSvg(cfg, curSide); await options.onInsert({ svg, cfg: Object.assign({}, cfg), side: curSide, pngBlob: await svgToPngBlob(svg, pngScale) }); ov.remove(); }));
         }
         rpane.append(
           mkAct(`🖨 Open ${fmt.printUp}-Up Print Sheet / PDF`, '', () => openPrintSheet(cfg, curSide)),
           mkAct('⬇ Download Vector SVG', '', () => downloadBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' }))),
-          mkAct('⬇ Download 300 DPI PNG', '', async () => downloadBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5))),
+          mkAct(`⬇ Download ${cfg.dpi || 300} DPI PNG`, '', async () => downloadBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), pngScale))),
         );
       }
     }
@@ -1206,7 +1225,7 @@
 
       // Status Footer
       const bObj = BORDERS.find((x) => x.id === cfg.border);
-      foot.innerHTML = `<strong>${fmt.icon} ${esc(fmt.name)}</strong><span>${esc(fmt.dims)} · ${fmt.printUp}-up</span><span>Border: <strong>${esc(bObj ? bObj.name : cfg.border)}</strong></span><span>Objects: <strong>${(cfg.objects || []).length}</strong></span><span style="margin-left:auto">Wheel: Zoom · Middle-Drag: Pan · 300 DPI Vector Ready</span>`;
+      foot.innerHTML = `<strong>${fmt.icon} ${esc(fmt.name)}</strong><span>${esc(fmt.dims)} · ${fmt.printUp}-up</span><span>Border: <strong>${esc(bObj ? bObj.name : cfg.border)}</strong></span><span>Objects: <strong>${(cfg.objects || []).length}</strong></span><span style="margin-left:auto">Wheel: Zoom · Middle-Drag: Pan · <strong>${cfg.dpi || 300} DPI</strong> Ready</span>`;
     }
 
     function renderAll() { renderLeft(); renderRight(); renderStage(); }
