@@ -187,6 +187,30 @@ body { font-size: 12px !important; }
 .work.pc-hide-left.pc-hide-right { grid-template-columns: 0px minmax(0, 1fr) 0px !important; }
 .work.pc-hide-left .side.left,
 .work.pc-hide-right .side.right { overflow: hidden; border: 0; padding: 0; }
+.desk { min-width: 0; }
+
+/* Compact split-screen desktop (981px–1180px): keep more space for document canvas */
+@media (max-width: 1180px) and (min-width: 981px) {
+  .work { grid-template-columns: 196px minmax(0, 1fr) 216px !important; }
+  .work.pc-hide-left { grid-template-columns: 0px minmax(0, 1fr) 216px !important; }
+  .work.pc-hide-right { grid-template-columns: 196px minmax(0, 1fr) 0px !important; }
+}
+
+/* Narrow / split-pane viewports (<= 980px): .side becomes overlay drawer, so .desk MUST span full 1fr! */
+@media (max-width: 980px) {
+  .work,
+  .work.pc-hide-left,
+  .work.pc-hide-right,
+  .work.pc-hide-left.pc-hide-right {
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+  .desk { grid-column: 1 / -1 !important; width: 100%; }
+  .work.show-left .side.left,
+  .work.show-right .side.right {
+    z-index: 80 !important;
+    width: min(290px, 86vw) !important;
+  }
+}
 
 /* Pasteboard with Vertical 38px Tool Strip + 26px Control Bar + 18px Live Rulers */
 .desk {
@@ -199,7 +223,7 @@ body { font-size: 12px !important; }
 }
 .cap { font-size: 10px !important; letter-spacing: 0.08em !important; opacity: 0.7; }
 
-/* Concise 26px Top Measurement & Control Strip (overflow:hidden prevents craft-edge.js from wrapping .desk) */
+/* Concise 26px Top Measurement & Control Strip (horizontal scroll on narrow split panes so buttons never clip under right panel) */
 .pc-pro-bar {
   position: absolute; top: 0; left: 0; right: 0; z-index: 44;
   height: 26px;
@@ -207,14 +231,17 @@ body { font-size: 12px !important; }
   padding: 0 6px;
   background: var(--panel);
   border-bottom: 1px solid var(--line);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: none;
 }
 .pc-pro-bar::-webkit-scrollbar { display: none; }
+.pc-pro-bar > * { flex-shrink: 0; }
 .pc-pro-btn {
   border: 1px solid transparent; background: transparent; color: var(--fg);
-  height: 20px; padding: 0 7px; border-radius: 2px;
+  height: 20px; padding: 0 6px; border-radius: 2px;
   font: 500 11px/1 var(--font-ui); cursor: pointer;
-  display: inline-flex; align-items: center; gap: 5px; white-space: nowrap;
+  display: inline-flex; align-items: center; gap: 4px; white-space: nowrap;
 }
 .pc-pro-btn:hover { background: var(--panel-2); border-color: var(--line); }
 .pc-pro-btn.on { background: var(--accent-soft); color: var(--accent); border-color: var(--accent); }
@@ -223,9 +250,9 @@ body { font-size: 12px !important; }
 .pc-pro-sep { width: 1px; height: 14px; background: var(--line); margin: 0 2px; flex: none; }
 .pc-pro-sp { flex: 1; min-width: 6px; }
 .pc-xy {
-  font: 10.5px/1 ui-monospace, Consolas, monospace;
-  color: var(--muted); padding: 0 4px; white-space: nowrap;
-  display: inline-flex; gap: 12px;
+  font: 10px/1 ui-monospace, Consolas, monospace;
+  color: var(--muted); padding: 0 3px; white-space: nowrap;
+  display: inline-flex; gap: 7px;
 }
 .pc-xy b { color: var(--fg); font-weight: 600; }
 
