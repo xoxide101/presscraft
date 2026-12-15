@@ -2139,6 +2139,57 @@
         ['Title styles', [{ col: PC.TITLE_EFFECTS.slice(0, 3).map(([v, n]) => ({ label: n, icon: IC.title, run: () => isKind('title') ? rebuildTitle(active(), { effect: v }) : toast('Select a title first.'), pressed: () => isKind('title') && active().title.effect === v })) },
           { col: PC.TITLE_EFFECTS.slice(3).map(([v, n]) => ({ label: n, icon: IC.title, run: () => isKind('title') ? rebuildTitle(active(), { effect: v }) : toast('Select a title first.'), pressed: () => isKind('title') && active().title.effect === v })) }]],
       ] },
+      { id: 'fontchar', label: 'Font & Character', hue: '#077568', groups: [
+        ['Studio', [{ label: 'Font & Char Studio', icon: I.text, big: true, title: 'Open full Font & Character Formatting Studio (Weights, XS–XL Widths, Slant, Super/Sub, Kerning)', run: () => window.PressCraftFontChar && window.PressCraftFontChar.openFontCharStudio() }]],
+        ['Weight & Slant', [
+          { col: [
+            { label: 'Bold', icon: I.text, run: () => window.PressCraftFontChar && window.PressCraftFontChar.toggleBold() },
+            { label: 'Italic', icon: I.text, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setSlant('italic') },
+            { label: 'Reverse Slant', icon: I.turn, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setSlant('reverse') },
+          ] },
+          { col: [
+            { label: 'Regular 0°', icon: I.line, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setSlant('regular') },
+            { label: 'Underline', icon: I.line, run: () => window.PressCraftFontChar && window.PressCraftFontChar.toggleDecoration('underline') },
+            { label: 'Strike / Over', icon: I.line, run: () => window.PressCraftFontChar && window.PressCraftFontChar.toggleDecoration('linethrough') },
+          ] },
+        ]],
+        ['Char Width (XS–L)', [
+          { col: [
+            { label: 'XS (65%)', icon: I.ruler, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setWidthPreset('xs') },
+            { label: 'S (78%)', icon: I.ruler, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setWidthPreset('s') },
+            { label: 'SM (88%)', icon: I.ruler, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setWidthPreset('sm') },
+          ] },
+          { col: [
+            { label: 'M Regular', icon: I.ruler, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setWidthPreset('m') },
+            { label: 'ML (115%)', icon: I.ruler, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setWidthPreset('ml') },
+            { label: 'L (132%)', icon: I.ruler, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setWidthPreset('l') },
+          ] },
+        ]],
+        ['Super / Sub & Case', [
+          { col: [
+            { label: 'Supercase (x²)', icon: I.text, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setSuperSub('super') },
+            { label: 'Subcase (x₂)', icon: I.text, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setSuperSub('sub') },
+            { label: 'Normal Base', icon: I.text, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setSuperSub('normal') },
+          ] },
+          { col: [
+            { label: 'UPPERCASE', icon: I.text, run: () => window.PressCraftFontChar && window.PressCraftFontChar.transformCase('upper') },
+            { label: 'Title Case', icon: I.text, run: () => window.PressCraftFontChar && window.PressCraftFontChar.transformCase('title') },
+            { label: 'Small Caps', icon: I.text, run: () => window.PressCraftFontChar && window.PressCraftFontChar.transformCase('smallcaps') },
+          ] },
+        ]],
+        ['Kerning & Leading', [
+          { col: [
+            { label: 'Kern -40 Tight', icon: I.move, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setKerning(-40) },
+            { label: 'Kern 0 Normal', icon: I.move, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setKerning(0) },
+            { label: 'Kern +120 Wide', icon: I.move, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setKerning(120) },
+          ] },
+          { col: [
+            { label: 'Lead 1.00', icon: I.list, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setLeading(1.0) },
+            { label: 'Lead 1.35', icon: I.list, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setLeading(1.35) },
+            { label: 'Lead 1.75', icon: I.list, run: () => window.PressCraftFontChar && window.PressCraftFontChar.setLeading(1.75) },
+          ] },
+        ]],
+      ] },
       { id: 'arrange', label: 'Object & Boolean', hue: '#077568', groups: [
         ['Order & Lock', [{ label: 'Layers', icon: I.list, big: true, title: 'DesignCraft Live Layers & Object Stack (visibility, lock, reorder)', run: () => window.PressCraftDesignPub && window.PressCraftDesignPub.openLayersPanel() }, { col: [C('Bring to front', 'Bring to front', I.front), C('Send to back', 'Send to back', I.back)] }, { col: [C('Bring forward', 'Bring forward', I.front), C('Send backward', 'Send backward', I.back)] }, { col: [{ label: 'Group', icon: I.duplicate, run: () => window.PressCraftDTP && window.PressCraftDTP.groupSelected() }, { label: 'Ungroup', icon: I.clear, run: () => window.PressCraftDTP && window.PressCraftDTP.ungroupSelected() }, { label: 'Lock / Unlock', icon: I.safe, run: () => window.PressCraftDTP && window.PressCraftDTP.toggleLock() }] }]],
         ['Transform & Repeat', [{ label: 'Super Repeat', icon: I.duplicate, big: true, title: 'QuarkXPress Super Step & Repeat (offset, rotation ° & scale %)', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openSuperStepRepeat() }, { label: 'ShapeMaker', icon: SH.star, big: true, title: 'QuarkXPress ShapeMaker (Waves, Polygons, Spirals, Spirograph)', run: () => window.PressCraftPublisher && window.PressCraftPublisher.openShapeMaker() }, { col: [{ label: 'Flip Horizontal', icon: I.turn, run: () => window.PressCraftDTP && window.PressCraftDTP.flipSelected('x') }, { label: 'Flip Vertical', icon: I.turn, run: () => window.PressCraftDTP && window.PressCraftDTP.flipSelected('y') }, { label: 'Rotate 90°', icon: I.rotR, run: () => window.PressCraftDTP && window.PressCraftDTP.rotateSelected(90) }] }, { col: [{ label: 'Copy Format', icon: I.copy, run: () => window.PressCraftPublisher && window.PressCraftPublisher.copyFormat() }, { label: 'Paste Format', icon: I.paste, run: () => window.PressCraftPublisher && window.PressCraftPublisher.pasteFormat() }, { label: 'Box-Tag', icon: I.list, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBoxTags() }] }]],
