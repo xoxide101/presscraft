@@ -75,6 +75,7 @@
     activeLayer = layer;
     try { localStorage.setItem(KEY, layer); } catch {}
     applyRibbonLayer();
+    setTimeout(updateRibbonScrollArrows, 20);
     if (window.PC && window.PC.ui && window.PC.ui.toast) {
       window.PC.ui.toast(`Ribbon Layer: ${LABELS[layer]}`);
     }
@@ -111,9 +112,59 @@
     // Re-apply whenever user clicks any ribbon tab
     tabBar.addEventListener('click', (e) => {
       if (e.target.closest('#pc-rib-switcher')) return;
-      setTimeout(applyRibbonLayer, 15);
+      setTimeout(() => { applyRibbonLayer(); updateRibbonScrollArrows(); }, 15);
     });
+    mountRibbonScrollArrows();
     applyRibbonLayer();
+    setTimeout(updateRibbonScrollArrows, 20);
+    updateRibbonScrollArrows();
+  }
+
+  /* --- Microsoft Office < > Horizontal Ribbon Scroll Chevrons --- */
+  function getActivePanel() {
+    return [...document.querySelectorAll('.crb-panel')].find((p) => !p.hidden && p.offsetParent !== null) || null;
+  }
+
+  function updateRibbonScrollArrows() {
+    const L = document.getElementById('pc-rib-scroll-l');
+    const R = document.getElementById('pc-rib-scroll-r');
+    const p = getActivePanel();
+    if (!L || !R) return;
+    if (!p) { L.hidden = true; R.hidden = true; return; }
+    const overflow = p.scrollWidth > p.clientWidth + 4;
+    L.hidden = !overflow || p.scrollLeft <= 2;
+    R.hidden = !overflow || p.scrollLeft + p.clientWidth >= p.scrollWidth - 2;
+  }
+
+  function mountRibbonScrollArrows() {
+    const crb = document.querySelector('.crb');
+    if (!crb || document.getElementById('pc-rib-scroll-l')) return;
+    crb.style.position = crb.style.position || 'relative';
+
+    const mkArrow = (id, dir, glyph, title) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.id = id; b.className = 'pc-rib-scroll';
+      b.textContent = glyph; b.title = title; b.hidden = true;
+      b.style.cssText = `position:absolute;${dir < 0 ? 'left:0' : 'right:0'};bottom:0;height:66px;width:22px;z-index:25;border:0;${dir < 0 ? 'border-right' : 'border-left'}:1px solid var(--line,#cbd5e1);background:linear-gradient(${dir < 0 ? '90deg' : '270deg'},var(--panel,#f1f3f6) 70%,rgba(241,243,246,0.7));color:var(--fg,#0f172a);font:700 16px/1 "Segoe UI",sans-serif;cursor:pointer;display:grid;place-items:center;box-shadow:0 0 8px rgba(15,23,42,0.14)`;
+      b.onclick = () => {
+        const p = getActivePanel();
+        if (!p) return;
+        p.scrollBy({ left: dir * 240, behavior: 'smooth' });
+        setTimeout(updateRibbonScrollArrows, 220);
+      };
+      crb.appendChild(b);
+      return b;
+    };
+
+    mkArrow('pc-rib-scroll-l', -1, '‹', 'Scroll ribbon left');
+    mkArrow('pc-rib-scroll-r', 1, '›', 'Scroll ribbon right');
+
+    document.querySelectorAll('.crb-panel').forEach((p) => {
+      p.style.overflowX = 'auto';
+      p.style.scrollbarWidth = 'none';
+      p.addEventListener('scroll', updateRibbonScrollArrows);
+    });
+    window.addEventListener('resize', updateRibbonScrollArrows);
   }
 
   let tries = 0;
@@ -122,5 +173,5 @@
     if (document.getElementById('pc-rib-switcher') || ++tries > 30) clearInterval(iv);
   }, 200);
 
-  window.PressCraftRibbonSlider = { setLayer, apply: applyRibbonLayer, getLayer: () => activeLayer };
+  window.PressCraftRibbonSlider = { setLayer, apply: () => { applyRibbonLayer(); updateRibbonScrollArrows(); }, getLayer: () => activeLayer, updateArrows: updateRibbonScrollArrows };
 })();
