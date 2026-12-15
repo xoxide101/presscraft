@@ -130,7 +130,180 @@
     const orderRank = { title: 0, headline: 1, subtitle: 2, body: 3, graphic: 4, callout: 5, master: 6 };
     sections.forEach((s) => s.items.sort((a, b) => (orderRank[a.role] ?? 5) - (orderRank[b.role] ?? 5) || a.top - b.top));
     sections.sort((a, b) => a.anchorTop - b.anchorTop);
+
+    // Assign stable hierarchical visual IDs (M.1.. for Master, S1 / S1.1.. for Content Sections)
+    let secNum = 0;
+    const secColors = ['#077568', '#0284c7', '#7c3aed', '#b45309', '#be123c', '#0f766e'];
+    sections.forEach((s) => {
+      if (s.id === 'sec-master') {
+        s.code = 'M';
+        s.color = '#64748b';
+      } else {
+        secNum++;
+        s.code = 'S' + secNum;
+        s.color = secColors[(secNum - 1) % secColors.length];
+      }
+      s.items.forEach((it, k) => {
+        it.code = `${s.code}.${k + 1}`;
+        it.secColor = s.color;
+      });
+    });
     return sections;
+  }
+
+  let showPageIds = true;
+  let lastRenderedSections = [];
+
+  function clearPageIdOverlay() {
+    const ov = document.getElementById('pc-id-overlay');
+    if (ov) ov.remove();
+  }
+
+  function renderPageIdOverlay(sections) {
+    lastRenderedSections = sections || lastRenderedSections;
+    const frame = document.getElementById('frame');
+    if (!frame || !window.PC || !window.PC.doc || !showPageIds) {
+      clearPageIdOverlay();
+      return;
+    }
+    let ov = document.getElementById('pc-id-overlay');
+    if (!ov) {
+      ov = document.createElement('div');
+      ov.id = 'pc-id-overlay';
+      ov.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:18;overflow:visible';
+      frame.appendChild(ov);
+    }
+    ov.innerHTML = '';
+    const z = window.PC.zoom || 1;
+    const c = window.PC.canvas;
+    const activeObj = c && c.getActiveObject();
+
+    lastRenderedSections.forEach((sec) => {
+      if (!sec.items.length) return;
+      // Compute combined section bounding box (excluding full-page border/master for cleaner frame)
+      let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+      sec.items.forEach((it) => {
+        if (!it.o || it.o.visible === false) return;
+        const b = it.o.getBoundingRect(true, true);
+        if (b.left < minX) minX = b.left;
+        if (b.top < minY) minY = b.top;
+        if (b.left + b.width > maxX) maxX = b.left + b.width;
+        if (b.top + b.height > maxY) maxY = b.top + b.height;
+
+        // Per-object ID badge directly on page
+        const badge = document.createElement('button');
+        badge.type = 'button';
+        badge.className = 'pc-page-id-badge';
+        badge.dataset.nodeCode = it.code;
+        const isSel = activeObj === it.o;
+        badge.style.cssText = `position:absolute;left:${Math.max(0, b.left * z)}px;top:${Math.max(0, b.top * z)}px;pointer-events:auto;border:1px solid #fff;border-radius:3px;padding:1px 4px;background:${isSel ? '#f59e0b' : sec.color};color:#fff;font:700 9.5px/1.2 "Segoe UI",system-ui,sans-serif;box-shadow:0 1px 4px rgba(0,0,0,0.35);cursor:pointer;z-index:${isSel ? 22 : 20}`;
+        badge.textContent = it.code;
+        badge.title = `${it.code} (${roleMeta(it.role).label}): ${it.label} — click to select`;
+        badge.onclick = (e) => {
+          e.stopPropagation();
+          if (c && it.o.selectable !== false) { c.setActiveObject(it.o); c.requestRenderAll(); }
+          renderPageIdOverlay(lastRenderedSections);
+        };
+        ov.appendChild(badge);
+      });
+
+      // Draw subtle dashed section outline + Section ID pill for content sections
+      if (sec.code !== 'M' && isFinite(minX) && maxX > minX) {
+        const box = document.createElement('div');
+        box.className = 'pc-page-sec-box';
+        box.dataset.secCode = sec.code;
+        box.style.cssText = `position:absolute;left:${Math.max(0, minX * z - 3)}px;top:${Math.max(0, minY * z - 3)}px;width:${Math.max(12, (maxX - minX) * z + 6)}px;height:${Math.max(12, (maxY - minY) * z + 6)}px;border:1.5px dashed ${sec.color};border-radius:3px;pointer-events:none;box-sizing:border-box`;
+        const pill = document.createElement('span');
+        pill.style.cssText = `position:absolute;right:2px;top:-13px;background:${sec.color};color:#fff;padding:0 4px;border-radius:2px;font:700 9px/13px "Segoe UI",system-ui,sans-serif;letter-spacing:0.02em`;
+        pill.textContent = sec.code;
+        box.appendChild(pill);
+        ov.appendChild(box);
+      }
+    });
+  }
+
+  // Build interactive proportional SVG Pictorial Page Map inside the Content Tree
+  function buildPictorialMap(sections, panWmm, panHmm, onSelectItem, onSelectSec) {
+    const W = window.PC.px(panWmm || 215.9), H = window.PC.px(panHmm || 279.4);
+    const mapH = 148, mapW = Math.max(84, Math.min(220, Math.round(mapH * (W / Math.max(1, H)))));
+    const sx = mapW / W, sy = mapH / H;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'pc-tree-minimap';
+    wrap.style.cssText = 'display:flex;align-items:center;gap:10px;padding:7px 10px;border-bottom:1px solid var(--line);background:var(--bg)';
+
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const svg = document.createElementNS(svgNS, 'svg');
+    svg.setAttribute('viewBox', `0 0 ${mapW} ${mapH}`);
+    svg.setAttribute('width', String(mapW));
+    svg.setAttribute('height', String(mapH));
+    svg.style.cssText = 'flex-shrink:0;background:#ffffff;border:1px solid var(--line);border-radius:3px;box-shadow:0 3px 10px rgba(15,23,42,0.14);cursor:pointer';
+
+    const activeObj = window.PC.canvas && window.PC.canvas.getActiveObject();
+
+    sections.forEach((sec) => {
+      sec.items.forEach((it) => {
+        if (!it.o || it.o.visible === false) return;
+        const b = it.o.getBoundingRect(true, true);
+        const rx = Math.max(1, b.left * sx), ry = Math.max(1, b.top * sy);
+        const rw = Math.max(10, b.width * sx), rh = Math.max(8, b.height * sy);
+        const isSel = activeObj === it.o;
+
+        const g = document.createElementNS(svgNS, 'g');
+        g.style.cursor = 'pointer';
+        const rect = document.createElementNS(svgNS, 'rect');
+        rect.setAttribute('x', rx.toFixed(1)); rect.setAttribute('y', ry.toFixed(1));
+        rect.setAttribute('width', Math.min(mapW - rx - 1, rw).toFixed(1));
+        rect.setAttribute('height', Math.min(mapH - ry - 1, rh).toFixed(1));
+        rect.setAttribute('rx', '1.5');
+        rect.setAttribute('fill', isSel ? 'rgba(245,158,11,0.34)' : sec.color + '26');
+        rect.setAttribute('stroke', isSel ? '#d97706' : sec.color);
+        rect.setAttribute('stroke-width', isSel ? '1.6' : '0.9');
+
+        const txt = document.createElementNS(svgNS, 'text');
+        txt.setAttribute('x', (rx + 2).toFixed(1));
+        txt.setAttribute('y', (ry + Math.min(rh - 1, 8.5)).toFixed(1));
+        txt.setAttribute('font-size', '7.2');
+        txt.setAttribute('font-weight', '700');
+        txt.setAttribute('font-family', 'Segoe UI, sans-serif');
+        txt.setAttribute('fill', isSel ? '#92400e' : sec.color);
+        txt.textContent = it.code;
+
+        g.append(rect, txt);
+        g.onclick = () => onSelectItem(it);
+        svg.appendChild(g);
+      });
+    });
+
+    const legend = document.createElement('div');
+    legend.style.cssText = 'flex:1;min-width:0;display:grid;gap:4px;align-content:start';
+    legend.innerHTML = '<div style="font-weight:700;font-size:11px;color:var(--fg)">Pictorial Page ID Map</div>'
+      + '<div style="font-size:10.5px;color:var(--muted)">Click any ID box to select it on the page.</div>';
+
+    const secPills = document.createElement('div');
+    secPills.style.cssText = 'display:flex;flex-wrap:wrap;gap:3px';
+    sections.forEach((sec) => {
+      const b = document.createElement('button'); b.type = 'button';
+      b.style.cssText = `border:0;border-radius:3px;padding:2px 6px;background:${sec.color};color:#fff;font:700 10px/1.2 inherit;cursor:pointer`;
+      b.textContent = `${sec.code} (${sec.items.length})`;
+      b.title = `Select all items in ${sec.name}`;
+      b.onclick = () => onSelectSec(sec);
+      secPills.appendChild(b);
+    });
+
+    const chk = document.createElement('label');
+    chk.style.cssText = 'display:flex;align-items:center;gap:5px;cursor:pointer;font-size:11px;margin-top:2px';
+    const cb = document.createElement('input'); cb.type = 'checkbox'; cb.checked = showPageIds;
+    cb.onchange = () => {
+      showPageIds = cb.checked;
+      renderPageIdOverlay(sections);
+      notify(showPageIds ? 'On-page Section & Node ID badges ON.' : 'On-page ID badges OFF.');
+    };
+    chk.append(cb, document.createTextNode('Show ID Badges on Page'));
+
+    legend.append(secPills, chk);
+    wrap.append(svg, legend);
+    return wrap;
   }
 
   // Select all objects in a section as one fluid Fabric ActiveSelection so dragging moves the whole section!
@@ -184,7 +357,7 @@
     hd.innerHTML = '<div><strong style="font-size:12.5px">Intelligent Content &amp; Section Tree</strong><div style="font-size:10.5px;color:#b7d4d2">Titles · Headlines · Subtitles · Linked Content</div></div>';
     const bClose = document.createElement('button');
     bClose.type = 'button'; bClose.className = 'pc-pro-btn'; bClose.style.cssText = 'color:#fff;background:rgba(255,255,255,0.14);border-color:rgba(255,255,255,0.3)'; bClose.textContent = '✕';
-    bClose.onclick = () => pop.remove();
+    bClose.onclick = () => { pop.remove(); clearPageIdOverlay(); };
     hd.appendChild(bClose);
 
     // Top bar: page selector + search filter + New Section
@@ -244,6 +417,17 @@
       const allSecIds = sections.map((s) => s.id);
       const activeObj = c.getActiveObject();
 
+      // Render interactive Pictorial Page ID Map + Live On-Page ID Overlay
+      renderPageIdOverlay(sections);
+      const mapEl = buildPictorialMap(
+        sections,
+        pan && pan.w,
+        pan && pan.h,
+        (it) => { if (it.o.selectable !== false) { c.setActiveObject(it.o); c.requestRenderAll(); } renderTree(); },
+        (sec) => { selectSectionAsGroup(sec); renderTree(); },
+      );
+      body.appendChild(mapEl);
+
       sections.forEach((sec) => {
         const visibleItems = q ? sec.items.filter((it) => `${it.label} ${it.role} ${sec.name}`.toLowerCase().includes(q)) : sec.items;
         if (q && !visibleItems.length) return;
@@ -256,7 +440,7 @@
         const sTitle = document.createElement('button');
         sTitle.type = 'button';
         sTitle.style.cssText = 'flex:1;min-width:0;text-align:left;border:0;background:transparent;color:var(--fg);font:700 11.5px/1.25 inherit;cursor:pointer;overflow:hidden;text-overflow:ellipsis;white-space:nowrap';
-        sTitle.textContent = `${sec.name} (${visibleItems.length})`;
+        sTitle.textContent = `[${sec.code}] ${sec.name} (${visibleItems.length})`;
         sTitle.title = 'Click to select all objects in this section so you can move them together';
         sTitle.onclick = () => selectSectionAsGroup(sec);
 
@@ -286,6 +470,11 @@
             if (it.o.selectable !== false) { c.setActiveObject(it.o); c.requestRenderAll(); }
             renderTree();
           };
+
+          // Hierarchical Node ID badge (S1.1, S2.1, M.1...)
+          const idTag = document.createElement('span');
+          idTag.style.cssText = `padding:1px 4px;border-radius:3px;background:${sec.color};color:#fff;font:700 9.5px/1.25 inherit;flex-shrink:0`;
+          idTag.textContent = it.code;
 
           // Semantic role selector badge (Title / Headline / Subtitle / Body / Graphic / Callout / Master)
           const rSel = document.createElement('select');
@@ -325,7 +514,7 @@
           bEye.textContent = it.o.visible === false ? 'Off' : 'Eye';
           bEye.onclick = (e) => { e.stopPropagation(); it.o.visible = it.o.visible === false; c.requestRenderAll(); window.PC.changed(); renderTree(); };
 
-          row.append(rSel, lbl, sSel, bEye);
+          row.append(idTag, rSel, lbl, sSel, bEye);
           sList.appendChild(row);
         });
 
