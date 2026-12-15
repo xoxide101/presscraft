@@ -160,7 +160,7 @@
       const sel = bd.querySelector('[aria-pressed=true]') || bd.querySelector('[data-f]'); sel.focus(); sel.scrollIntoView({ block: 'nearest' });
     });
   }
-  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
+  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'objId', 'revMeta', 'revLog', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
 
   const PC = (window.PC = {
     DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,

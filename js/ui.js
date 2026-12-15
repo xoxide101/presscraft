@@ -824,7 +824,18 @@
   }
   function render(title, sections) {
     bind = [];
-    const html = `<div class="props-head">${esc(title)}</div>` + sections.filter(Boolean).map((s) => `<div class="sec">${s.title ? `<h3>${s.title}</h3>` : ''}${s.items.filter(Boolean).map(field).join('')}</div>`).join('');
+    const list = sections.filter(Boolean).slice();
+    if (window.PressCraftRevisions) {
+      const o = active();
+      if (o && o.type !== 'activeSelection') {
+        const rs = window.PressCraftRevisions.propsSection(o);
+        if (rs) list.push(rs);
+      } else if (!o && PC.doc) {
+        const ds = window.PressCraftRevisions.docPropsSection();
+        if (ds) list.push(ds);
+      }
+    }
+    const html = `<div class="props-head">${esc(title)}</div>` + list.map((s) => `<div class="sec">${s.title ? `<h3>${s.title}</h3>` : ''}${s.items.filter(Boolean).map(field).join('')}</div>`).join('');
     const keepFocus = document.activeElement && $('props').contains(document.activeElement) ? document.activeElement.id : null;
     $('props').innerHTML = html;
     bind.forEach((f) => {
