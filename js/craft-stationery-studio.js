@@ -467,8 +467,100 @@
       }
     }
 
+    if (Array.isArray(cfg.objects) && cfg.objects.length) {
+      inner += renderObjectsSvg(cfg.objects, cfg._selId || null);
+    }
     if (showGuides) inner += guidesSvg(w, h, fmt.fold);
     return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}">${inner}</svg>`;
+  }
+
+  /* --- v3 Interactive Objects, Shapes & Custom Template Builder --- */
+  const STUDIO_SHAPES = [
+    { type: 'rect', label: 'Rectangle', icon: '▭', w: 150, h: 90, fill: '#0d7377', stroke: '#ffffff', sw: 1.5, text: '' },
+    { type: 'pill', label: 'Rounded Pill', icon: '⬭', w: 170, h: 48, fill: '#0d7377', stroke: '#14b8a6', sw: 1.5, text: 'FEATURED' },
+    { type: 'circle', label: 'Circle / Oval', icon: '◯', w: 110, h: 110, fill: '#14b8a6', stroke: '#0f172a', sw: 1.5, text: '' },
+    { type: 'triangle', label: 'Triangle', icon: '△', w: 110, h: 100, fill: '#f59e0b', stroke: '#1e293b', sw: 1.5, text: '' },
+    { type: 'diamond', label: 'Diamond', icon: '◇', w: 100, h: 100, fill: '#0ea5e9', stroke: '#0f172a', sw: 1.5, text: '' },
+    { type: 'hexagon', label: 'Hexagon', icon: '⬡', w: 110, h: 100, fill: '#6366f1', stroke: '#ffffff', sw: 1.5, text: '' },
+    { type: 'star', label: '5-Pt Star', icon: '★', w: 105, h: 105, fill: '#f59e0b', stroke: '#78350f', sw: 1.4, text: '' },
+    { type: 'seal', label: '10-Pt Seal', icon: '✸', w: 112, h: 112, fill: '#0d7377', stroke: '#ffffff', sw: 1.5, text: 'NEW\n2026' },
+    { type: 'arrow', label: 'Arrow', icon: '➔', w: 140, h: 64, fill: '#0d7377', stroke: '#0f172a', sw: 1.2, text: '' },
+    { type: 'ribbon', label: 'Ribbon Banner', icon: '🎀', w: 220, h: 46, fill: '#b45309', stroke: '#fef3c7', sw: 1.4, text: 'SPECIAL EDITION' },
+    { type: 'callout', label: 'Quote Box', icon: '❝', w: 230, h: 86, fill: '#f0fdfa', stroke: '#0d7377', sw: 1.6, text: '“Add your pull quote here”', textColor: '#0f172a' },
+    { type: 'textbox', label: 'Text Block', icon: 'T', w: 210, h: 52, fill: 'none', stroke: 'none', sw: 0, text: 'Custom Headline', textColor: '#0f172a', fontSize: 22 },
+    { type: 'photo', label: 'Photo Frame', icon: '🖼️', w: 170, h: 120, fill: '#e2e8f0', stroke: '#0d7377', sw: 2, text: 'PHOTO' },
+    { type: 'spiro', label: 'Spiro Medallion', icon: '✳', w: 110, h: 110, fill: 'none', stroke: '#0d7377', sw: 1.3, text: '' },
+    { type: 'rule', label: 'Divider Line', icon: '━', w: 240, h: 12, fill: 'none', stroke: '#0d7377', sw: 2.5, text: '' },
+    { type: 'qr', label: 'QR Badge', icon: '▦', w: 78, h: 78, fill: '#ffffff', stroke: '#0f172a', sw: 1.4, text: '' },
+  ];
+
+  function starPolygon(cx, cy, rOut, rIn, pts) {
+    const arr = [];
+    for (let i = 0; i < pts * 2; i++) {
+      const r = i % 2 ? rIn : rOut;
+      const a = (-90 + (180 * i) / pts) * Math.PI / 180;
+      arr.push(`${(cx + r * Math.cos(a)).toFixed(1)},${(cy + r * Math.sin(a)).toFixed(1)}`);
+    }
+    return arr.join(' ');
+  }
+
+  function renderOneObjSvg(o, isSel) {
+    const w = Math.max(10, Number(o.w) || 100), h = Math.max(6, Number(o.h) || 60);
+    const x = Number(o.x) || 0, y = Number(o.y) || 0;
+    const rot = Number(o.rot) || 0, op = o.opacity != null ? Number(o.opacity) : 1;
+    const fill = o.fill || 'none', stroke = o.stroke || 'none', sw = Number(o.sw) || 0;
+    const hw = w / 2, hh = h / 2;
+    let body = '';
+    if (o.type === 'rect') body = `<rect x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="5" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'pill') body = `<rect x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="${hh}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'circle') body = `<ellipse cx="0" cy="0" rx="${hw}" ry="${hh}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'triangle') body = `<polygon points="0,${-hh} ${hw},${hh} ${-hw},${hh}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'diamond') body = `<polygon points="0,${-hh} ${hw},0 0,${hh} ${-hw},0" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'hexagon') {
+      const pts = Array.from({ length: 6 }, (_, i) => { const a = (60 * i - 30) * Math.PI / 180; return `${(hw * Math.cos(a)).toFixed(1)},${(hh * Math.sin(a)).toFixed(1)}`; }).join(' ');
+      body = `<polygon points="${pts}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    } else if (o.type === 'star') body = `<polygon points="${starPolygon(0, 0, Math.min(hw, hh), Math.min(hw, hh) * 0.42, 5)}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'seal') body = `<polygon points="${starPolygon(0, 0, Math.min(hw, hh), Math.min(hw, hh) * 0.78, 10)}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'arrow') body = `<polygon points="${-hw},${-hh * 0.4} ${hw * 0.25},${-hh * 0.4} ${hw * 0.25},${-hh} ${hw},0 ${hw * 0.25},${hh} ${hw * 0.25},${hh * 0.4} ${-hw},${hh * 0.4}" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'ribbon') body = `<polygon points="${-hw},${-hh} ${hw},${-hh} ${hw - 14},0 ${hw},${hh} ${-hw},${hh} ${-hw + 14},0" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+    else if (o.type === 'callout') body = `<rect x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="10" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}" stroke-dasharray="4 2"/>`;
+    else if (o.type === 'photo') body = `<rect x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="4" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/><line x1="${-hw}" y1="${-hh}" x2="${hw}" y2="${hh}" stroke="${esc(stroke)}" stroke-width="0.9" opacity=".45"/><line x1="${hw}" y1="${-hh}" x2="${-hw}" y2="${hh}" stroke="${esc(stroke)}" stroke-width="0.9" opacity=".45"/>`;
+    else if (o.type === 'spiro') body = `<path d="${spiroPath(0, 0, Math.min(hw, hh) * 0.65, Math.min(hw, hh) * 0.24, Math.min(hw, hh) * 0.34, 200)}" fill="none" stroke="${esc(stroke)}" stroke-width="${Math.max(0.8, sw)}"/>`;
+    else if (o.type === 'rule') body = `<line x1="${-hw}" y1="0" x2="${hw}" y2="0" stroke="${esc(stroke)}" stroke-width="${Math.max(1, sw)}" stroke-linecap="round"/>`;
+    else if (o.type === 'qr') {
+      let cells = `<rect x="${-hw}" y="${-hh}" width="${w}" height="${h}" rx="4" fill="${esc(fill)}" stroke="${esc(stroke)}" stroke-width="${sw}"/>`;
+      const s = Math.min(w, h) / 7;
+      for (let r = 0; r < 5; r++) for (let c = 0; c < 5; c++) {
+        if ((r < 2 && c < 2) || (r < 2 && c > 2) || (r > 2 && c < 2) || ((r * 7 + c * 3) % 2 === 0)) {
+          cells += `<rect x="${(-2.5 + c) * s}" y="${(-2.5 + r) * s}" width="${s * 0.85}" height="${s * 0.85}" fill="${esc(stroke)}"/>`;
+        }
+      }
+      body = cells;
+    }
+
+    if (o.text) {
+      const lines = String(o.text).split('\n');
+      const fs = Number(o.fontSize) || (o.type === 'seal' ? 12 : 14);
+      const tc = o.textColor || (fill === 'none' || fill === '#f0fdfa' || fill === '#ffffff' || fill === '#e2e8f0' ? '#0f172a' : '#ffffff');
+      const lh = fs * 1.2;
+      const startY = -((lines.length - 1) * lh) / 2 + fs * 0.35;
+      body += lines.map((ln, idx) => `<text x="0" y="${(startY + idx * lh).toFixed(1)}" text-anchor="middle" fill="${esc(tc)}" font-family="Segoe UI, system-ui, sans-serif" font-size="${fs}" font-weight="700">${esc(ln)}</text>`).join('');
+    }
+    const selBox = isSel ? `<rect x="${-hw - 4}" y="${-hh - 4}" width="${w + 8}" height="${h + 8}" fill="none" stroke="#14b8a6" stroke-width="1.8" stroke-dasharray="5 3" rx="4"/>` : '';
+    return `<g data-cst-obj="${esc(o.id)}" transform="translate(${x.toFixed(1)},${y.toFixed(1)}) rotate(${rot})" opacity="${op}" style="cursor:move">${body}${selBox}</g>`;
+  }
+
+  function renderObjectsSvg(objects, selId) {
+    return (objects || []).map((o) => renderOneObjSvg(o, selId && o.id === selId)).join('');
+  }
+
+  const CUSTOM_TPL_KEY = 'craft-studio-custom-templates-v1';
+  function loadCustomTemplates() {
+    try { const arr = JSON.parse(localStorage.getItem(CUSTOM_TPL_KEY) || '[]'); return Array.isArray(arr) ? arr : []; }
+    catch { return []; }
+  }
+  function saveCustomTemplates(arr) {
+    try { localStorage.setItem(CUSTOM_TPL_KEY, JSON.stringify(arr.slice(0, 40))); } catch {}
   }
 
   function renderEnvelopeSvg(cfg) {
@@ -546,18 +638,18 @@
 /* Compact Visio-style Top Command Ribbon */
 .cst-top{height:44px;flex:none;display:flex;align-items:center;gap:6px;padding:0 10px;background:#111827;border-bottom:1px solid #1f2937}
 .cst-brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:#fff;padding-right:8px;border-right:1px solid #263248;white-space:nowrap}
-.cst-brand span.dot{width:8px;height:8px;border-radius:50%;background:#38bdf8;box-shadow:0 0 8px #38bdf8}
+.cst-brand span.dot{width:8px;height:8px;border-radius:50%;background:#14b8a6;box-shadow:0 0 8px #14b8a6}
 .cst-seg{display:inline-flex;background:#0b1120;border:1px solid #263248;border-radius:7px;padding:2px;gap:2px}
 .cst-seg button{border:0;background:none;color:#94a3b8;padding:4px 9px;border-radius:5px;font:600 11.5px inherit;cursor:pointer;white-space:nowrap}
 .cst-seg button:hover{color:#fff}
-.cst-seg button.on{background:#1d4ed8;color:#fff}
+.cst-seg button.on{background:#0d7377;color:#fff}
 .cst-sp{flex:1}
 .cst-btn{height:28px;padding:0 10px;border-radius:6px;border:1px solid #2e3b52;background:#1e293b;color:#f1f5f9;cursor:pointer;font:600 11.5px inherit;display:inline-flex;align-items:center;gap:5px;white-space:nowrap}
-.cst-btn:hover{border-color:#60a5fa;background:#26354d}
-.cst-btn.pri{background:#2563eb;border-color:#2563eb;color:#fff}
-.cst-btn.pri:hover{background:#1d4ed8}
+.cst-btn:hover{border-color:#14b8a6;background:#26354d}
+.cst-btn.pri{background:#0d7377;border-color:#14b8a6;color:#fff}
+.cst-btn.pri:hover{background:#0f868b}
 .cst-btn.gold{background:#b45309;border-color:#d97706;color:#fff}
-.cst-btn.on{border-color:#38bdf8;background:#0c4a6e;color:#fff}
+.cst-btn.on{border-color:#14b8a6;background:#134e4a;color:#fff}
 /* Main 3-Pane Visio Workspace (Collapsible Left Stencil Rail + Huge Center Canvas + Collapsible Right Inspector) */
 .cst-main{flex:1;min-height:0;display:flex;overflow:hidden}
 .cst-rail{width:238px;flex:none;background:#111827;border-right:1px solid #1f2937;display:flex;flex-direction:column;overflow:hidden}
@@ -606,7 +698,8 @@
 .cst-srow span.v{min-width:30px;text-align:right;font-family:ui-monospace,Consolas,monospace;color:#38bdf8;font-size:11px}
 /* Compact Status Footer */
 .cst-foot{height:30px;flex:none;display:flex;align-items:center;gap:12px;padding:0 12px;background:#0d1424;border-top:1px solid #1f2937;font-size:11.5px;color:#94a3b8}
-.cst-foot strong{color:#e2e8f0}`;
+.cst-foot strong{color:#e2e8f0}
+#craft-st-win input[type=range]+input[type=number],#craft-st-win .rt-num{display:none!important}`;
     document.head.appendChild(st);
 
     const pack0 = PACKS[0];
@@ -620,12 +713,17 @@
       borderInset: 16, borderWeight: 1.6,
       spiro: { R: 28, r: 10, d: 14 },
       stamps: { watermark: false, crest: false, waxseal: false, photoframe: false, qrbox: false },
+      objects: [],
       deskMat: 'grid', // 'grid' | 'dark' | 'oak' | 'linen'
     };
-    let leftTab = 'formats'; // 'formats' | 'borders' | 'packs' | 'stamps'
-    let rightTab = 'copy';   // 'copy' | 'style' | 'math' | 'export'
+    let customTemplates = loadCustomTemplates();
+    let activeCustomTplId = null;
+    let selectedObjId = null;
+    let leftTab = 'formats'; // 'formats' | 'objects' | 'borders' | 'templates'
+    let rightTab = 'copy';   // 'copy' | 'object' | 'style' | 'math' | 'export'
     let showLeft = true, showRight = true;
     let curSide = 'front', foldActive = false, zoom = 100;
+    let panX = 0, panY = 0;
 
     const ov = document.createElement('div');
     ov.id = 'craft-st-overlay';
@@ -643,6 +741,7 @@
           <button type="button" data-m="divider-only">Divider</button>
         </div>
         <button type="button" class="cst-btn" id="cst-open-blab" title="Open 386-Icon 16-Spot Border Lab">✦ 386-Icon Lab</button>
+        <button type="button" class="cst-btn" id="cst-save-tpl" title="Save current layout & objects as a reusable custom template">＋ Save Template</button>
         <div class="cst-sp"></div>
         ${hasDrop ? '<button type="button" class="cst-btn pri" id="cst-drop-png">⬇ Drop PNG to DesignCraft</button><button type="button" class="cst-btn gold" id="cst-drop-svg">✦ Drop SVG</button>' : ''}
         ${hasPress ? '<button type="button" class="cst-btn pri" id="cst-put-press">✦ Put on PressCraft Page</button>' : ''}
@@ -654,9 +753,9 @@
         <aside class="cst-rail" id="cst-rail">
           <div class="cst-tabs" id="cst-ltabs">
             <button type="button" data-t="formats" class="on">Formats</button>
+            <button type="button" data-t="objects">Objects</button>
             <button type="button" data-t="borders">Borders</button>
-            <button type="button" data-t="packs">Packs</button>
-            <button type="button" data-t="stamps">Stamps</button>
+            <button type="button" data-t="templates">Templates</button>
           </div>
           <div class="cst-pane" id="cst-lpane"></div>
         </aside>
@@ -667,6 +766,7 @@
         <aside class="cst-insp" id="cst-insp">
           <div class="cst-tabs" id="cst-rtabs">
             <button type="button" data-t="copy" class="on">Copy</button>
+            <button type="button" data-t="object">Object</button>
             <button type="button" data-t="style">Style</button>
             <button type="button" data-t="math">Spiro</button>
             <button type="button" data-t="export">Export</button>
@@ -718,21 +818,125 @@
           g.appendChild(b);
         });
         lpane.appendChild(g);
-      } else if (leftTab === 'packs') {
-        PACKS.forEach((p) => {
-          const b = document.createElement('button'); b.type = 'button';
-          b.className = 'cst-pack-card' + (cfg.pack === p.id ? ' on' : '');
-          b.innerHTML = `<span class="cst-swatches"><i style="background:${p.bg}"></i><i style="background:${p.accent}"></i><i style="background:${p.accent2}"></i></span><span>${esc(p.name)}</span>`;
-          b.onclick = () => applyPack(p.id);
-          lpane.appendChild(b);
+      } else if (leftTab === 'objects') {
+        const hdr = document.createElement('div');
+        hdr.style.cssText = 'font-size:10.5px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em';
+        hdr.textContent = 'Add Shapes & Objects (Click to Place)';
+        lpane.appendChild(hdr);
+        const g = document.createElement('div'); g.className = 'cst-thumb-grid';
+        const fmt = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
+        STUDIO_SHAPES.forEach((sh) => {
+          const b = document.createElement('button'); b.type = 'button'; b.className = 'cst-thumb';
+          b.style.cssText = 'padding:7px 5px;gap:3px';
+          b.innerHTML = `<span style="font-size:18px;line-height:1">${sh.icon}</span><span>${esc(sh.label)}</span>`;
+          b.onclick = () => {
+            const id = 'cst_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 5);
+            const offset = ((cfg.objects.length % 5) - 2) * 18;
+            cfg.objects.push({
+              id, type: sh.type, label: sh.label,
+              x: Math.round(fmt.w / 2 + offset), y: Math.round(fmt.h / 2 + offset),
+              w: sh.w, h: sh.h, rot: 0, opacity: 1,
+              fill: sh.fill === '#0d7377' ? cfg.accent : sh.fill,
+              stroke: sh.stroke, sw: sh.sw, text: sh.text || '',
+              textColor: sh.textColor || '', fontSize: sh.fontSize || 14,
+            });
+            selectedObjId = id;
+            rightTab = 'object';
+            $('cst-rtabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'object'));
+            renderAll();
+          };
+          g.appendChild(b);
         });
-      } else if (leftTab === 'stamps') {
+        lpane.appendChild(g);
+
+        const sHdr = document.createElement('div');
+        sHdr.style.cssText = 'font-size:10.5px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;margin-top:6px';
+        sHdr.textContent = 'Page Stamps & Overlays';
+        lpane.appendChild(sHdr);
         STAMPS.forEach((sm) => {
           const b = document.createElement('button'); b.type = 'button';
           const on = Boolean(cfg.stamps[sm.id]);
           b.className = 'cst-pack-card' + (on ? ' on' : '');
-          b.innerHTML = `<span style="font-size:16px">${sm.icon}</span><span style="flex:1"><div>${esc(sm.name)}</div><div style="font-size:10px;color:#94a3b8;font-weight:400">${esc(sm.desc)}</div></span><span>${on ? '✓' : '+'}</span>`;
+          b.innerHTML = `<span style="font-size:15px">${sm.icon}</span><span style="flex:1"><div>${esc(sm.name)}</div><div style="font-size:10px;color:#94a3b8;font-weight:400">${esc(sm.desc)}</div></span><span>${on ? '✓' : '+'}</span>`;
           b.onclick = () => { cfg.stamps[sm.id] = !cfg.stamps[sm.id]; renderLeft(); renderStage(); };
+          lpane.appendChild(b);
+        });
+      } else if (leftTab === 'templates') {
+        const mkActs = document.createElement('div');
+        mkActs.style.cssText = 'display:grid;gap:5px;padding-bottom:6px;border-bottom:1px solid #1f2937';
+        const nameInp = document.createElement('input');
+        nameInp.className = 'cst-inp'; nameInp.placeholder = 'New template name…';
+        nameInp.value = activeCustomTplId ? ((customTemplates.find((x) => x.id === activeCustomTplId) || {}).name || '') : '';
+        const row1 = document.createElement('div'); row1.className = 'cst-row';
+        const bSaveNew = document.createElement('button'); bSaveNew.type = 'button'; bSaveNew.className = 'cst-btn pri'; bSaveNew.style.flex = '1'; bSaveNew.textContent = '+ Save New';
+        bSaveNew.onclick = () => {
+          const nm = nameInp.value.trim() || `${cfg.title || 'Custom'} Template`;
+          const snap = JSON.parse(JSON.stringify(cfg)); delete snap._selId;
+          const entry = { id: 'tpl_' + Date.now().toString(36), name: nm, updatedAt: new Date().toISOString(), cfg: snap };
+          customTemplates.unshift(entry);
+          activeCustomTplId = entry.id;
+          saveCustomTemplates(customTemplates);
+          renderLeft();
+        };
+        const bBlank = document.createElement('button'); bBlank.type = 'button'; bBlank.className = 'cst-btn'; bBlank.textContent = 'Blank'; bBlank.title = 'Start a clean blank template';
+        bBlank.onclick = () => {
+          Object.assign(cfg, { kicker: '', title: 'New Template', subtitle: '', body: '', meta: '', footer: '', border: 'none', objects: [], stamps: { watermark: false, crest: false, waxseal: false, photoframe: false, qrbox: false } });
+          selectedObjId = null; activeCustomTplId = null; renderAll();
+        };
+        row1.append(bSaveNew, bBlank);
+
+        const row2 = document.createElement('div'); row2.className = 'cst-row';
+        const bUpdate = document.createElement('button'); bUpdate.type = 'button'; bUpdate.className = 'cst-btn'; bUpdate.style.flex = '1'; bUpdate.textContent = 'Update Active'; bUpdate.disabled = !activeCustomTplId;
+        bUpdate.onclick = () => {
+          const t = customTemplates.find((x) => x.id === activeCustomTplId);
+          if (!t) return;
+          t.name = nameInp.value.trim() || t.name;
+          t.updatedAt = new Date().toISOString();
+          const snap = JSON.parse(JSON.stringify(cfg)); delete snap._selId;
+          t.cfg = snap;
+          saveCustomTemplates(customTemplates);
+          renderLeft();
+        };
+        const bExpJson = document.createElement('button'); bExpJson.type = 'button'; bExpJson.className = 'cst-btn'; bExpJson.textContent = 'JSON ⬇'; bExpJson.title = 'Export custom templates JSON';
+        bExpJson.onclick = () => downloadBlob('craft-studio-templates.json', new Blob([JSON.stringify(customTemplates, null, 2)], { type: 'application/json' }));
+        row2.append(bUpdate, bExpJson);
+        mkActs.append(nameInp, row1, row2);
+        lpane.appendChild(mkActs);
+
+        if (customTemplates.length) {
+          const cHdr = document.createElement('div');
+          cHdr.style.cssText = 'font-size:10.5px;font-weight:700;text-transform:uppercase;color:#5eead4;letter-spacing:.05em';
+          cHdr.textContent = `My Saved Templates (${customTemplates.length})`;
+          lpane.appendChild(cHdr);
+          customTemplates.forEach((t) => {
+            const card = document.createElement('div');
+            card.className = 'cst-pack-card' + (activeCustomTplId === t.id ? ' on' : '');
+            card.style.cssText = 'flex-direction:column;align-items:stretch;gap:4px';
+            const top = document.createElement('div');
+            top.style.cssText = 'display:flex;align-items:center;gap:6px';
+            top.innerHTML = `<span class="cst-swatches"><i style="background:${t.cfg.bg}"></i><i style="background:${t.cfg.accent}"></i></span><span style="flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${esc(t.name)}</span>`;
+            const acts = document.createElement('div'); acts.style.cssText = 'display:flex;gap:4px';
+            const mkSm = (txt, fn) => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cst-btn'; b.style.cssText = 'height:22px;padding:0 6px;font-size:10px'; b.textContent = txt; b.onclick = (e) => { e.stopPropagation(); fn(); }; return b; };
+            acts.append(
+              mkSm('Load', () => { Object.assign(cfg, JSON.parse(JSON.stringify(t.cfg))); cfg.objects = cfg.objects || []; activeCustomTplId = t.id; selectedObjId = null; renderAll(); }),
+              mkSm('Dup', () => { const cp = JSON.parse(JSON.stringify(t)); cp.id = 'tpl_' + Date.now().toString(36); cp.name += ' Copy'; customTemplates.unshift(cp); saveCustomTemplates(customTemplates); renderLeft(); }),
+              mkSm('✕', () => { customTemplates = customTemplates.filter((x) => x.id !== t.id); if (activeCustomTplId === t.id) activeCustomTplId = null; saveCustomTemplates(customTemplates); renderLeft(); }),
+            );
+            card.append(top, acts);
+            card.onclick = () => { Object.assign(cfg, JSON.parse(JSON.stringify(t.cfg))); cfg.objects = cfg.objects || []; activeCustomTplId = t.id; selectedObjId = null; renderAll(); };
+            lpane.appendChild(card);
+          });
+        }
+
+        const pHdr = document.createElement('div');
+        pHdr.style.cssText = 'font-size:10.5px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;margin-top:4px';
+        pHdr.textContent = 'Built-In Theme Packs';
+        lpane.appendChild(pHdr);
+        PACKS.forEach((p) => {
+          const b = document.createElement('button'); b.type = 'button';
+          b.className = 'cst-pack-card' + (cfg.pack === p.id ? ' on' : '');
+          b.innerHTML = `<span class="cst-swatches"><i style="background:${p.bg}"></i><i style="background:${p.accent}"></i><i style="background:${p.accent2}"></i></span><span>${esc(p.name)}</span>`;
+          b.onclick = () => { activeCustomTplId = null; applyPack(p.id); };
           lpane.appendChild(b);
         });
       }
@@ -755,6 +959,63 @@
           el.oninput = () => { cfg[key] = el.value; renderStage(); };
           l.appendChild(el); rpane.appendChild(l);
         });
+      } else if (rightTab === 'object') {
+        const obj = (cfg.objects || []).find((x) => x.id === selectedObjId);
+        if (!obj) {
+          const empty = document.createElement('div');
+          empty.style.cssText = 'font-size:11.5px;color:#94a3b8;background:#0b1120;border:1px solid #1f2937;border-radius:7px;padding:10px;line-height:1.45';
+          empty.innerHTML = '<b>No shape or object selected.</b><br>Open the <b>Objects</b> tab on the left to add shapes, banners, badges, quote boxes, or click an object on the canvas to drag &amp; edit it.';
+          rpane.appendChild(empty);
+        } else {
+          const hdr = document.createElement('div');
+          hdr.style.cssText = 'display:flex;align-items:center;justify-content:space-between;font-weight:700;color:#5eead4;font-size:12px';
+          hdr.innerHTML = `<span>${esc(obj.label || obj.type)}</span><span style="font-size:10px;color:#94a3b8">${cfg.objects.length} obj${cfg.objects.length === 1 ? '' : 's'}</span>`;
+          rpane.appendChild(hdr);
+
+          const tLbl = document.createElement('label'); tLbl.className = 'cst-lbl'; tLbl.textContent = 'Label / Text Inside';
+          const tTa = document.createElement('textarea'); tTa.className = 'cst-ta'; tTa.style.minHeight = '44px'; tTa.value = obj.text || '';
+          tTa.oninput = () => { obj.text = tTa.value; renderStage(); };
+          tLbl.appendChild(tTa); rpane.appendChild(tLbl);
+
+          const mkNum = (lbl, key, min, max, step = 1) => {
+            const l = document.createElement('label'); l.className = 'cst-lbl'; l.style.flex = '1'; l.textContent = lbl;
+            const i = document.createElement('input'); i.type = 'number'; i.className = 'cst-inp'; i.min = min; i.max = max; i.step = step; i.value = Math.round(obj[key] || 0);
+            i.oninput = () => { obj[key] = Number(i.value) || 0; renderStage(); };
+            l.appendChild(i); return l;
+          };
+          const xyRow = document.createElement('div'); xyRow.className = 'cst-row'; xyRow.append(mkNum('X', 'x', 0, 1200), mkNum('Y', 'y', 0, 1200));
+          const whRow = document.createElement('div'); whRow.className = 'cst-row'; whRow.append(mkNum('Width', 'w', 12, 800), mkNum('Height', 'h', 6, 800));
+          const raRow = document.createElement('div'); raRow.className = 'cst-row'; raRow.append(mkNum('Angle (°)', 'rot', -180, 180), mkNum('Font px', 'fontSize', 8, 64));
+          rpane.append(xyRow, whRow, raRow);
+
+          const cRow = document.createElement('div'); cRow.className = 'cst-row';
+          [['Fill', 'fill', '#0d7377'], ['Stroke', 'stroke', '#ffffff'], ['Text', 'textColor', '#ffffff']].forEach(([lbl, k, def]) => {
+            const w = document.createElement('label'); w.className = 'cst-lbl'; w.style.flex = '1'; w.innerHTML = `<span>${lbl}</span>`;
+            const inp = document.createElement('input'); inp.type = 'color'; inp.value = /^#[0-9a-f]{6}$/i.test(obj[k] || '') ? obj[k] : def;
+            inp.style.cssText = 'width:100%;height:26px;border:1px solid #263248;border-radius:5px;background:none;cursor:pointer';
+            inp.oninput = () => { obj[k] = inp.value; renderStage(); };
+            w.appendChild(inp); cRow.appendChild(w);
+          });
+          rpane.appendChild(cRow);
+
+          const opWrap = document.createElement('div'); opWrap.className = 'cst-lbl'; opWrap.textContent = 'Opacity';
+          const opRow = document.createElement('div'); opRow.className = 'cst-srow';
+          const opV = document.createElement('span'); opV.className = 'v'; opV.textContent = Math.round((obj.opacity ?? 1) * 100) + '%';
+          const opIn = document.createElement('input'); opIn.type = 'range'; opIn.min = 10; opIn.max = 100; opIn.value = Math.round((obj.opacity ?? 1) * 100);
+          opIn.oninput = () => { obj.opacity = Number(opIn.value) / 100; opV.textContent = opIn.value + '%'; renderStage(); };
+          opRow.append(opIn, opV); opWrap.appendChild(opRow); rpane.appendChild(opWrap);
+
+          const actRow1 = document.createElement('div'); actRow1.className = 'cst-row';
+          const mkOB = (txt, fn, cls = '') => { const b = document.createElement('button'); b.type = 'button'; b.className = 'cst-btn ' + cls; b.style.flex = '1'; b.style.justifyContent = 'center'; b.textContent = txt; b.onclick = fn; return b; };
+          actRow1.append(
+            mkOB('Front', () => { const i = cfg.objects.indexOf(obj); if (i >= 0) { cfg.objects.splice(i, 1); cfg.objects.push(obj); renderStage(); } }),
+            mkOB('Back', () => { const i = cfg.objects.indexOf(obj); if (i >= 0) { cfg.objects.splice(i, 1); cfg.objects.unshift(obj); renderStage(); } }),
+            mkOB('Duplicate', () => { const cp = { ...obj, id: 'cst_' + Date.now().toString(36), x: obj.x + 20, y: obj.y + 20 }; cfg.objects.push(cp); selectedObjId = cp.id; renderAll(); }),
+          );
+          const bDel = mkOB('✕ Delete Object', () => { cfg.objects = cfg.objects.filter((x) => x.id !== obj.id); selectedObjId = null; renderAll(); });
+          bDel.style.flex = 'none'; bDel.style.borderColor = '#dc2626'; bDel.style.color = '#fca5a5';
+          rpane.append(actRow1, bDel);
+        }
       } else if (rightTab === 'style') {
         const fLbl = document.createElement('label'); fLbl.className = 'cst-lbl'; fLbl.textContent = 'Typography Pairing';
         const fSel = document.createElement('select'); fSel.className = 'cst-sel';
@@ -870,16 +1131,26 @@
       subbar.appendChild(matSeg);
 
       const sp = document.createElement('div'); sp.className = 'cst-sp'; subbar.appendChild(sp);
-      const zOut = document.createElement('button'); zOut.type = 'button'; zOut.className = 'cst-btn'; zOut.textContent = '−'; zOut.onclick = () => { zoom = Math.max(50, zoom - 15); renderStage(); };
-      const zLbl = document.createElement('span'); zLbl.style.cssText = 'min-width:40px;text-align:center;font-size:11.5px;color:#cbd5e1'; zLbl.textContent = zoom + '%';
-      const zIn = document.createElement('button'); zIn.type = 'button'; zIn.className = 'cst-btn'; zIn.textContent = '+'; zIn.onclick = () => { zoom = Math.min(180, zoom + 15); renderStage(); };
-      const zFit = document.createElement('button'); zFit.type = 'button'; zFit.className = 'cst-btn'; zFit.textContent = 'Fit'; zFit.onclick = () => { zoom = 100; renderStage(); };
-      subbar.append(zOut, zLbl, zIn, zFit);
+      const zOut = document.createElement('button'); zOut.type = 'button'; zOut.className = 'cst-btn'; zOut.textContent = '−'; zOut.title = 'Zoom out'; zOut.onclick = () => { zoom = Math.max(25, zoom - 15); renderStage(); };
+      const zRng = document.createElement('input'); zRng.type = 'range'; zRng.min = 25; zRng.max = 300; zRng.step = 5; zRng.value = zoom;
+      zRng.style.cssText = 'width:82px;accent-color:#14b8a6;cursor:pointer';
+      zRng.oninput = () => { zoom = Number(zRng.value); renderStage(); };
+      const zLbl = document.createElement('span'); zLbl.style.cssText = 'min-width:38px;text-align:center;font-size:11.5px;color:#cbd5e1;font-variant-numeric:tabular-nums'; zLbl.textContent = zoom + '%';
+      const zIn = document.createElement('button'); zIn.type = 'button'; zIn.className = 'cst-btn'; zIn.textContent = '+'; zIn.title = 'Zoom in'; zIn.onclick = () => { zoom = Math.min(300, zoom + 15); renderStage(); };
+      const zFit = document.createElement('button'); zFit.type = 'button'; zFit.className = 'cst-btn'; zFit.textContent = 'Fit'; zFit.title = 'Fit template to viewport';
+      zFit.onclick = () => {
+        const sw = Math.max(200, stage.clientWidth - 48), sh = Math.max(200, stage.clientHeight - 48);
+        zoom = Math.max(25, Math.min(200, Math.round(Math.min(sw / fmt.w, sh / fmt.h) * 100)));
+        panX = 0; panY = 0; renderStage();
+      };
+      const z100 = document.createElement('button'); z100.type = 'button'; z100.className = 'cst-btn'; z100.textContent = '100%'; z100.onclick = () => { zoom = 100; panX = 0; panY = 0; renderStage(); };
+      subbar.append(zOut, zRng, zLbl, zIn, zFit, z100);
 
       // Render Canvas Content
+      const renderCfg = Object.assign({}, cfg, { _selId: selectedObjId });
       if (fmt.id === 'stationery' && cfg.elementMode === 'full') {
         const desk = document.createElement('div'); desk.className = 'cst-desk';
-        desk.style.transform = `scale(${(zoom / 100).toFixed(2)})`;
+        desk.style.transform = `translate(${panX}px,${panY}px) scale(${(zoom / 100).toFixed(2)})`;
         const mkPiece = (svgStr, label) => { const w = document.createElement('div'); w.className = 'cst-desk-item'; w.title = label; w.innerHTML = svgStr; return w; };
         const rightStack = document.createElement('div'); rightStack.style.cssText = 'display:flex;flex-direction:column;gap:14px';
         rightStack.append(
@@ -887,19 +1158,55 @@
           mkPiece(renderTemplateSvg(Object.assign({}, cfg, { format: 'bcard' }), 'front'), 'Matching Business Card'),
           mkPiece(renderTemplateSvg(Object.assign({}, cfg, { format: 'postcard' }), 'front'), 'Matching Postcard'),
         );
-        desk.append(mkPiece(renderTemplateSvg(cfg, 'front'), 'Matching Letterhead'), rightStack);
+        desk.append(mkPiece(renderTemplateSvg(renderCfg, 'front'), 'Matching Letterhead'), rightStack);
         stage.appendChild(desk);
       } else {
         const card = document.createElement('div');
         card.className = 'cst-card3d' + (curSide === 'back' && fmt.fold === 'flip' ? ' flipped' : '') + (foldActive ? ' folded' : '');
-        card.style.transform = `${curSide === 'back' && fmt.fold === 'flip' ? 'rotateY(180deg) scaleX(-1) ' : ''}${foldActive ? 'perspective(950px) rotateY(-24deg) skewY(2deg) ' : ''}scale(${(zoom / 100).toFixed(2)})`;
-        card.innerHTML = renderTemplateSvg(cfg, curSide);
+        card.style.transform = `translate(${panX}px,${panY}px) ${curSide === 'back' && fmt.fold === 'flip' ? 'rotateY(180deg) scaleX(-1) ' : ''}${foldActive ? 'perspective(950px) rotateY(-24deg) skewY(2deg) ' : ''}scale(${(zoom / 100).toFixed(2)})`;
+        card.innerHTML = renderTemplateSvg(renderCfg, curSide);
         stage.appendChild(card);
+
+        // Interactive click-to-select & drag-to-move for custom objects inside SVG
+        const svgEl = card.querySelector('svg');
+        if (svgEl) {
+          svgEl.onpointerdown = (e) => {
+            if (e.button !== 0) return;
+            const g = e.target.closest('[data-cst-obj]');
+            if (!g) {
+              if (selectedObjId) { selectedObjId = null; renderStage(); if (rightTab === 'object') renderRight(); }
+              return;
+            }
+            e.stopPropagation();
+            const id = g.getAttribute('data-cst-obj');
+            const obj = (cfg.objects || []).find((x) => x.id === id);
+            if (!obj) return;
+            selectedObjId = id;
+            rightTab = 'object';
+            $('cst-rtabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'object'));
+            renderRight();
+            const rect = svgEl.getBoundingClientRect();
+            const scaleX = fmt.w / Math.max(1, rect.width), scaleY = fmt.h / Math.max(1, rect.height);
+            const sx = e.clientX, sy = e.clientY, ox = obj.x, oy = obj.y;
+            const onMove = (ev) => {
+              obj.x = Math.round(ox + (ev.clientX - sx) * scaleX);
+              obj.y = Math.round(oy + (ev.clientY - sy) * scaleY);
+              g.setAttribute('transform', `translate(${obj.x},${obj.y}) rotate(${obj.rot || 0})`);
+            };
+            const onUp = () => {
+              window.removeEventListener('pointermove', onMove);
+              window.removeEventListener('pointerup', onUp);
+              renderStage(); renderRight();
+            };
+            window.addEventListener('pointermove', onMove);
+            window.addEventListener('pointerup', onUp);
+          };
+        }
       }
 
       // Status Footer
       const bObj = BORDERS.find((x) => x.id === cfg.border);
-      foot.innerHTML = `<strong>${fmt.icon} ${esc(fmt.name)}</strong><span>${esc(fmt.dims)} · ${fmt.printUp}-up print</span><span>Border: <strong>${esc(bObj ? bObj.name : cfg.border)}</strong></span><span style="margin-left:auto">300 DPI Vector Ready · Offline</span>`;
+      foot.innerHTML = `<strong>${fmt.icon} ${esc(fmt.name)}</strong><span>${esc(fmt.dims)} · ${fmt.printUp}-up</span><span>Border: <strong>${esc(bObj ? bObj.name : cfg.border)}</strong></span><span>Objects: <strong>${(cfg.objects || []).length}</strong></span><span style="margin-left:auto">Wheel: Zoom · Middle-Drag: Pan · 300 DPI Vector Ready</span>`;
     }
 
     function renderAll() { renderLeft(); renderRight(); renderStage(); }
@@ -915,6 +1222,33 @@
       if (root.PC && root.PC.ui && typeof root.PC.ui.openBorderDesigner === 'function') root.PC.ui.openBorderDesigner();
       else if (root.CraftInserts && typeof root.CraftInserts.designer === 'function') root.CraftInserts.designer();
     };
+    $('cst-save-tpl').onclick = () => {
+      leftTab = 'templates';
+      $('cst-ltabs').querySelectorAll('button').forEach((x) => x.classList.toggle('on', x.dataset.t === 'templates'));
+      const snap = JSON.parse(JSON.stringify(cfg)); delete snap._selId;
+      const entry = { id: 'tpl_' + Date.now().toString(36), name: `${cfg.title || 'Custom'} (${new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })})`, updatedAt: new Date().toISOString(), cfg: snap };
+      customTemplates.unshift(entry);
+      activeCustomTplId = entry.id;
+      saveCustomTemplates(customTemplates);
+      renderLeft();
+    };
+    // Wheel Zoom & Middle-Button Drag Pan on Craft Studio Stage
+    stage.addEventListener('wheel', (e) => {
+      e.preventDefault();
+      const delta = e.deltaY < 0 ? 10 : -10;
+      zoom = Math.max(25, Math.min(300, zoom + delta));
+      renderStage();
+    }, { passive: false });
+    stage.addEventListener('pointerdown', (e) => {
+      if (e.button !== 1) return;
+      e.preventDefault();
+      const sx = e.clientX, sy = e.clientY, px0 = panX, py0 = panY;
+      stage.style.cursor = 'grabbing';
+      const onMove = (ev) => { panX = px0 + (ev.clientX - sx); panY = py0 + (ev.clientY - sy); renderStage(); };
+      const onUp = () => { stage.style.cursor = ''; window.removeEventListener('pointermove', onMove); window.removeEventListener('pointerup', onUp); };
+      window.addEventListener('pointermove', onMove);
+      window.addEventListener('pointerup', onUp);
+    });
     if ($('cst-drop-png')) $('cst-drop-png').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5)); ov.remove(); };
     if ($('cst-drop-svg')) $('cst-drop-svg').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' })); ov.remove(); };
     if ($('cst-put-press')) $('cst-put-press').onclick = async () => { const svg = renderTemplateSvg(cfg, curSide); await options.onInsert({ svg, cfg: Object.assign({}, cfg), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5) }); ov.remove(); };
