@@ -139,37 +139,45 @@
         return;
       }
       const act = c.getActiveObject();
+      const ICO_PS = {
+        eyeOn: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8s2.6-4.5 6.5-4.5S14.5 8 14.5 8s-2.6 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/></svg>',
+        eyeOff: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"><path d="M1.5 8s2.6-4.5 6.5-4.5S14.5 8 14.5 8s-2.6 4.5-6.5 4.5S1.5 8 1.5 8z"/><path d="M2.5 13.5L13.5 2.5"/></svg>',
+        locked: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.3" fill="currentColor" fill-opacity="0.22"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
+        unlocked: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"><rect x="3.5" y="7" width="9" height="6.5" rx="1.3"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.7-1.2"/></svg>',
+      };
       // Display top-most layer first (standard DesignCraft / Photoshop order)
       for (let i = objs.length - 1; i >= 0; i--) {
         const o = objs[i];
         const row = document.createElement('div');
         const isSel = act === o;
+        const isVis = o.visible !== false;
+        const isLck = !!o.lockMovementX;
         row.style.cssText = `display:flex;align-items:center;gap:5px;padding:4px 6px;border-radius:4px;border:1px solid ${isSel ? '#0d9488' : 'var(--line)'};background:${isSel ? 'rgba(13,148,136,0.12)' : 'var(--bg)'};cursor:pointer`;
         row.onclick = (e) => {
-          if (e.target.tagName === 'BUTTON') return;
+          if (e.target.closest('button')) return;
           if (o.selectable !== false) { c.setActiveObject(o); c.requestRenderAll(); }
           render();
         };
 
         const lbl = document.createElement('span');
-        lbl.style.cssText = `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${isSel ? '600' : '400'};opacity:${o.visible === false ? '0.45' : '1'}`;
+        lbl.style.cssText = `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:${isSel ? '600' : '400'};opacity:${isVis ? '1' : '0.45'}`;
         lbl.textContent = labelOf(o, i);
 
-        const mkB = (txt, title, fn) => {
+        const mkB = (html, title, fn, extra = '') => {
           const b = document.createElement('button');
-          b.type = 'button'; b.className = 'pc-pro-btn'; b.style.cssText = 'padding:1px 5px;font-size:10.5px;min-width:22px;justify-content:center';
-          b.textContent = txt; b.title = title;
+          b.type = 'button'; b.className = 'pc-pro-btn'; b.style.cssText = `display:inline-flex;align-items:center;justify-content:center;padding:2px 4px;font-size:10.5px;min-width:22px;height:21px;${extra}`;
+          b.innerHTML = html; b.title = title; b.setAttribute('aria-label', title);
           b.onclick = (e) => { e.stopPropagation(); fn(); c.requestRenderAll(); window.PC.changed(); render(); };
           return b;
         };
 
         row.append(
+          mkB(isVis ? ICO_PS.eyeOn : ICO_PS.eyeOff, isVis ? 'Visible (click to hide)' : 'Hidden (click to show)', () => { o.visible = !isVis; }, isVis ? 'color:#0d7377' : 'color:#94a3b8'),
           lbl,
-          mkB(o.visible === false ? 'Off' : 'Eye', 'Toggle visibility', () => { o.visible = o.visible === false; }),
-          mkB(o.lockMovementX ? 'Lck' : 'Unl', 'Lock / Unlock', () => {
-            const lk = !o.lockMovementX;
+          mkB(isLck ? ICO_PS.locked : ICO_PS.unlocked, isLck ? 'Locked (click to unlock)' : 'Unlocked (click to lock)', () => {
+            const lk = !isLck;
             o.set({ lockMovementX: lk, lockMovementY: lk, lockScalingX: lk, lockScalingY: lk, lockRotation: lk, hasControls: !lk });
-          }),
+          }, isLck ? 'color:#d97706;border-color:#d97706' : ''),
           mkB('▲', 'Move layer up', () => { c.bringForward(o); }),
           mkB('▼', 'Move layer down', () => { c.sendBackwards(o); }),
           mkB('✕', 'Delete layer', () => { c.remove(o); }),

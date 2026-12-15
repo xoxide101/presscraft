@@ -610,6 +610,14 @@
     return `${o.kind || o.type || 'Layer'} #${idx + 1}`;
   }
 
+  const PS_ICO = {
+    eyeOn: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M1.5 8s2.6-4.5 6.5-4.5S14.5 8 14.5 8s-2.6 4.5-6.5 4.5S1.5 8 1.5 8z"/><circle cx="8" cy="8" r="2.2" fill="currentColor" stroke="none"/></svg>',
+    eyeOff: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.45"><path d="M1.5 8s2.6-4.5 6.5-4.5S14.5 8 14.5 8s-2.6 4.5-6.5 4.5S1.5 8 1.5 8z"/><path d="M2.5 13.5L13.5 2.5"/></svg>',
+    locked: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="7" width="9" height="6.5" rx="1.3" fill="currentColor" fill-opacity="0.22"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>',
+    unlocked: '<svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.55"><rect x="3.5" y="7" width="9" height="6.5" rx="1.3"/><path d="M5.5 7V5a2.5 2.5 0 0 1 4.7-1.2"/></svg>',
+    tree: '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="1.8" y="2" width="4.2" height="3.2" rx="0.6"/><rect x="9.5" y="6.4" width="4.7" height="3.2" rx="0.6"/><rect x="9.5" y="11" width="4.7" height="3.2" rx="0.6"/><path d="M3.9 5.2V12.6h5.6M3.9 8h5.6"/></svg>',
+  };
+
   function renderLayerDock() {
     const list = document.getElementById('pc-ld-list');
     const cnt = document.getElementById('pc-ld-cnt');
@@ -628,35 +636,37 @@
     for (let i = objs.length - 1; i >= 0; i--) {
       const o = objs[i];
       const isSel = act === o;
+      const isVis = o.visible !== false;
+      const isLck = !!o.lockMovementX;
       const row = document.createElement('div');
       row.className = 'pc-ld-row';
       row.style.cssText = `display:flex;align-items:center;gap:3px;padding:3px 5px;border-radius:3px;border:1px solid ${isSel ? '#14b8a6' : '#334155'};background:${isSel ? 'rgba(13,148,136,0.22)' : '#0f172a'};cursor:pointer`;
       row.onclick = (e) => {
-        if (e.target.tagName === 'BUTTON') return;
+        if (e.target.closest('button')) return;
         if (o.selectable !== false) { c.setActiveObject(o); c.requestRenderAll(); }
         renderLayerDock();
       };
 
       const lbl = document.createElement('span');
-      lbl.style.cssText = `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;opacity:${o.visible === false ? 0.42 : 1}`;
+      lbl.style.cssText = `flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px;opacity:${isVis ? 1 : 0.42}`;
       lbl.textContent = layerNameOf(o, i);
 
-      const mkB = (txt, tip, fn) => {
-        const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip;
-        b.style.cssText = 'border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:2px;padding:0 4px;font-size:9.5px;line-height:15px;cursor:pointer';
+      const mkB = (html, tip, fn, extraStyle = '') => {
+        const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; b.title = tip; b.setAttribute('aria-label', tip);
+        b.style.cssText = `display:inline-flex;align-items:center;justify-content:center;width:20px;height:19px;border:1px solid #334155;background:#1e293b;color:#e2e8f0;border-radius:3px;padding:0;font-size:9.5px;line-height:1;cursor:pointer;flex:none;${extraStyle}`;
         b.onclick = (e) => { e.stopPropagation(); fn(); c.requestRenderAll(); window.PC.changed(); renderLayerDock(); };
         return b;
       };
       row.append(
+        mkB(isVis ? PS_ICO.eyeOn : PS_ICO.eyeOff, isVis ? 'Visible (click to hide layer)' : 'Hidden (click to show layer)', () => { o.visible = !isVis; }, isVis ? 'color:#5eead4;border-color:#264653' : 'color:#64748b'),
         lbl,
-        mkB(o.visible === false ? 'Off' : 'Eye', 'Show / Hide layer', () => { o.visible = o.visible === false; }),
-        mkB(o.lockMovementX ? 'Lck' : 'Unl', 'Lock / Unlock layer', () => {
-          const lk = !o.lockMovementX;
+        mkB(isLck ? PS_ICO.locked : PS_ICO.unlocked, isLck ? 'Locked (click to unlock layer)' : 'Unlocked (click to lock layer)', () => {
+          const lk = !isLck;
           o.set({ lockMovementX: lk, lockMovementY: lk, lockScalingX: lk, lockScalingY: lk, lockRotation: lk, hasControls: !lk });
-        }),
-        mkB('▲', 'Move up', () => c.bringForward(o)),
-        mkB('▼', 'Move down', () => c.sendBackwards(o)),
-        mkB('✕', 'Delete layer', () => c.remove(o)),
+        }, isLck ? 'color:#fbbf24;border-color:#92400e;background:rgba(245,158,11,0.16)' : 'color:#94a3b8'),
+        mkB('▲', 'Move layer up', () => c.bringForward(o), 'width:17px'),
+        mkB('▼', 'Move layer down', () => c.sendBackwards(o), 'width:17px'),
+        mkB('✕', 'Delete layer', () => c.remove(o), 'width:17px;color:#fda4af'),
       );
       list.appendChild(row);
     }
@@ -681,9 +691,9 @@
     lHd.innerHTML = '<div style="display:flex;align-items:center;gap:5px"><strong style="font-size:11px">Layer Explorer</strong><span id="pc-ld-cnt" style="font-size:10px;color:#5eead4">(0)</span></div>';
 
     const lActs = document.createElement('div'); lActs.style.cssText = 'display:flex;gap:3px';
-    const mkLB = (txt, tip, fn) => {
-      const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = tip;
-      b.style.cssText = 'border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.1);color:#fff;border-radius:3px;padding:1px 5px;font-size:10px;cursor:pointer';
+    const mkLB = (html, tip, fn, isIcon) => {
+      const b = document.createElement('button'); b.type = 'button'; b.innerHTML = html; b.title = tip; b.setAttribute('aria-label', tip);
+      b.style.cssText = `display:inline-flex;align-items:center;justify-content:center;border:1px solid rgba(255,255,255,0.25);background:rgba(255,255,255,0.1);color:#fff;border-radius:3px;padding:${isIcon ? '2px 5px' : '1px 6px'};font-size:10px;cursor:pointer`;
       b.onclick = (e) => { e.stopPropagation(); fn(); }; return b;
     };
     const lBody = document.createElement('div');
@@ -694,12 +704,12 @@
       layerDockOpen = on;
       try { localStorage.setItem('presscraft-layer-dock-open', on ? '1' : '0'); } catch {}
       lBody.style.display = on ? 'grid' : 'none';
-      lDock.style.width = on ? '252px' : '224px';
+      lDock.style.width = on ? '264px' : '224px';
       bLToggle.textContent = on ? 'Close' : 'Open';
       if (on) renderLayerDock();
     };
-    const bTree = mkLB('Tree', 'Open Pictorial Content & Section Tree', () => window.PressCraftContentTree && window.PressCraftContentTree.open());
-    const bLToggle = mkLB('Open', 'Open / Close Layer Explorer', () => applyLayerOpen(!layerDockOpen));
+    const bTree = mkLB(PS_ICO.tree, 'Open Pictorial Content & Section Tree', () => window.PressCraftContentTree && window.PressCraftContentTree.open(), true);
+    const bLToggle = mkLB('Open', 'Open / Close Layer Explorer', () => applyLayerOpen(!layerDockOpen), false);
     lHd.onclick = () => applyLayerOpen(!layerDockOpen);
     lActs.append(bTree, bLToggle);
     lHd.appendChild(lActs);
