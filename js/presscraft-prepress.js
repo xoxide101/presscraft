@@ -804,7 +804,7 @@
     // Shared lower-left flex stack so Layer Explorer sits cleanly right above Color / CMYK Preview
     const stack = document.createElement('div');
     stack.id = 'pc-ll-stack';
-    stack.style.cssText = 'position:fixed;left:56px;bottom:32px;z-index:2147483016;display:none;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none';
+    stack.style.cssText = 'position:fixed;left:calc(var(--craft-rail, 0px) + 44px);bottom:32px;z-index:2147483016;display:none;flex-direction:column;align-items:flex-start;gap:6px;pointer-events:none';
 
     // 1. Layer Explorer Dock (Top of lower-left stack, opens & closes cleanly)
     const lDock = document.createElement('div');

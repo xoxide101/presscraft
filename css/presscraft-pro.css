@@ -177,40 +177,108 @@ body { font-size: 12px !important; }
 }
 .statusbar b { color: #ffffff !important; }
 
-/* Slimmer Collapsible Sidebars -> ~80% Screen for Project Area */
+/* Full-Width Canvas + Floating, Border-Minimizable Left & Right Panels (never interferes with System Bar) */
 .work {
-  grid-template-columns: 228px minmax(0, 1fr) 244px !important;
-  transition: grid-template-columns 0.12s ease;
+  position: relative !important;
+  grid-template-columns: minmax(0, 1fr) !important;
+  overflow: hidden;
 }
-.work.pc-hide-left { grid-template-columns: 0px minmax(0, 1fr) 244px !important; }
-.work.pc-hide-right { grid-template-columns: 228px minmax(0, 1fr) 0px !important; }
-.work.pc-hide-left.pc-hide-right { grid-template-columns: 0px minmax(0, 1fr) 0px !important; }
-.work.pc-hide-left .side.left,
-.work.pc-hide-right .side.right { overflow: hidden; border: 0; padding: 0; }
-.desk { min-width: 0; }
+.desk {
+  grid-column: 1 / -1 !important;
+  min-width: 0;
+  width: 100%;
+}
+.work .side.left,
+.work .side.right {
+  display: flex !important;
+  flex-direction: column;
+  position: absolute !important;
+  top: 34px !important;
+  z-index: 62 !important;
+  border: 1px solid #475569 !important;
+  border-radius: 7px !important;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.34) !important;
+  background: var(--panel) !important;
+  overflow: hidden !important;
+  transition: transform 0.16s ease, opacity 0.16s ease;
+}
+/* Left Floating Menu sits cleanly to the right of the 38px toolstrip (and .work is already offset past System Bar) */
+.work .side.left {
+  left: 44px !important;
+  bottom: 84px !important;
+  width: min(232px, calc(100vw - 110px)) !important;
+}
+.work .side.right {
+  right: 8px !important;
+  bottom: 8px !important;
+  width: min(256px, calc(100vw - 110px)) !important;
+}
+.work.pc-hide-left .side.left {
+  transform: translateX(calc(-100% - 56px)) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+.work.pc-hide-right .side.right {
+  transform: translateX(calc(100% + 24px)) !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
 
-/* Compact split-screen desktop (981px–1180px): keep more space for document canvas */
-@media (max-width: 1180px) and (min-width: 981px) {
-  .work { grid-template-columns: 196px minmax(0, 1fr) 216px !important; }
-  .work.pc-hide-left { grid-template-columns: 0px minmax(0, 1fr) 216px !important; }
-  .work.pc-hide-right { grid-template-columns: 196px minmax(0, 1fr) 0px !important; }
+/* Floating Panel Header Bars (with Minimize-to-Border button) */
+.pc-flt-hd {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 4px 8px;
+  background: linear-gradient(90deg, #1e293b, #13363b);
+  border-bottom: 1px solid #334155;
+  color: #f8fafc;
+  font: 700 11px/1.2 var(--font-ui);
+  flex: none;
+  user-select: none;
 }
+.pc-flt-min {
+  border: 1px solid rgba(255,255,255,0.24);
+  background: rgba(255,255,255,0.1);
+  color: #fff;
+  border-radius: 3px;
+  padding: 1px 6px;
+  font: 700 11px/1.2 var(--font-ui);
+  cursor: pointer;
+}
+.pc-flt-min:hover { background: #0d7377; border-color: #14b8a6; }
 
-/* Narrow / split-pane viewports (<= 980px): .side becomes overlay drawer, so .desk MUST span full 1fr! */
-@media (max-width: 980px) {
-  .work,
-  .work.pc-hide-left,
-  .work.pc-hide-right,
-  .work.pc-hide-left.pc-hide-right {
-    grid-template-columns: minmax(0, 1fr) !important;
-  }
-  .desk { grid-column: 1 / -1 !important; width: 100%; }
-  .work.show-left .side.left,
-  .work.show-right .side.right {
-    z-index: 80 !important;
-    width: min(290px, 86vw) !important;
-  }
+/* Minimized Border Edge Tabs (visible only when panel is minimized to the border) */
+.pc-edge-tab {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 64;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 10px 5px;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  background: linear-gradient(180deg, #1e293b, #0f172a);
+  color: #f1f5f9;
+  border: 1px solid #475569;
+  font: 700 10.5px/1 var(--font-ui);
+  letter-spacing: 0.05em;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgba(0, 0, 0, 0.38);
 }
+.pc-edge-tab:hover { background: #0d7377; border-color: #14b8a6; color: #fff; }
+.pc-edge-tab.left {
+  left: 38px;
+  border-left: 0;
+  border-radius: 0 6px 6px 0;
+}
+.pc-edge-tab.right {
+  right: 0;
+  border-right: 0;
+  border-radius: 6px 0 0 6px;
+}
+.work.pc-hide-left .pc-edge-tab.left { display: flex; }
+.work.pc-hide-right .pc-edge-tab.right { display: flex; }
 
 /* Pasteboard with Vertical 38px Tool Strip + 26px Control Bar + 18px Live Rulers */
 .desk {
