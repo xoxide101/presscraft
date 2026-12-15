@@ -1,0 +1,126 @@
+/* PressCraft 3-Layer Ribbon Profile Slider (js/presscraft-ribbon-slider.js)
+ * Adds a smooth horizontal Office <-> Publisher <-> QuarkXPress (+ All) command-layer slider
+ * directly onto the Ribbon tab bar so EVERY ribbon tab can dynamically switch between:
+ *   0: Office / Word commands
+ *   1: Microsoft Publisher commands
+ *   2: QuarkXPress Pro commands
+ *   3 (All): Show all command layers side-by-side */
+(function () {
+  'use strict';
+
+  const KEY = 'presscraft-ribbon-layer-v1';
+  const LAYERS = ['office', 'publisher', 'quark', 'all'];
+  const LABELS = { office: 'Office', publisher: 'Publisher', quark: 'QuarkXPress', all: 'All' };
+
+  let activeLayer = 'all';
+  try {
+    const sv = localStorage.getItem(KEY);
+    if (LAYERS.includes(sv)) activeLayer = sv;
+  } catch {}
+
+  // Classify each ribbon group name into Office / Publisher / QuarkXPress layer(s)
+  function classifyGroup(name) {
+    const n = String(name || '').toLowerCase();
+    // Explicit Office / Word groups
+    if (/^(clipboard|word font|paragraph|editing|office |font$|text box|file$|view$|pages$)/.test(n)) return ['office'];
+    // Explicit Publisher groups
+    if (/^(publisher|picture layouts|templates & proof|look$|title styles|curved text|for this project|special$)/.test(n)) return ['publisher'];
+    // Explicit QuarkXPress groups
+    if (/^(quark|boolean|transform|guides & units|typography & content|studio$|kerning|char width|super \/ sub|weight & slant|order & lock|align & distribute|print$)/.test(n)) {
+      // Share foundational groups cleanly so no tab is ever empty on any slider stop!
+      if (/^(order & lock|align & distribute|print$|weight & slant|super \/ sub)/.test(n)) return ['office', 'publisher', 'quark'];
+      if (/^(guides & units|typography & content)/.test(n)) return ['publisher', 'quark'];
+      return ['quark'];
+    }
+    return ['office', 'publisher', 'quark'];
+  }
+
+  function applyRibbonLayer() {
+    const panels = document.querySelectorAll('.crb-panel');
+    if (!panels.length) return;
+
+    panels.forEach((panel) => {
+      const list = [...panel.querySelectorAll('.crb-group')];
+      if (!list.length) return;
+      if (activeLayer === 'all') {
+        list.forEach((g) => { g.style.display = ''; });
+        return;
+      }
+      let shown = 0;
+      list.forEach((g) => {
+        const gName = (g.getAttribute('aria-label') || g.dataset.groupName || '').trim();
+        g.dataset.groupName = gName;
+        const tags = classifyGroup(gName);
+        const match = tags.includes(activeLayer);
+        g.style.display = match ? '' : 'none';
+        if (match) shown++;
+      });
+      // Safety fallback: if a tab has 0 matching groups for this layer, show all groups in that tab
+      if (shown === 0) list.forEach((g) => { g.style.display = ''; });
+    });
+
+    // Sync slider UI
+    const sl = document.getElementById('pc-rib-slider');
+    if (sl) sl.value = String(LAYERS.indexOf(activeLayer));
+    document.querySelectorAll('#pc-rib-switcher .pc-rs-pill').forEach((b) => {
+      const on = b.dataset.layer === activeLayer;
+      b.style.background = on ? '#077568' : 'transparent';
+      b.style.color = on ? '#ffffff' : 'var(--fg, #334155)';
+      b.style.borderColor = on ? '#0d9488' : 'transparent';
+    });
+  }
+
+  function setLayer(layer) {
+    if (!LAYERS.includes(layer)) return;
+    activeLayer = layer;
+    try { localStorage.setItem(KEY, layer); } catch {}
+    applyRibbonLayer();
+    if (window.PC && window.PC.ui && window.PC.ui.toast) {
+      window.PC.ui.toast(`Ribbon Layer: ${LABELS[layer]}`);
+    }
+  }
+
+  function mountSlider() {
+    const tabBar = document.querySelector('.crb-tabs');
+    if (!tabBar || document.getElementById('pc-rib-switcher')) return;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'pc-rib-switcher';
+    wrap.title = 'Slide left to right to switch Ribbon command layers: Office · Publisher · QuarkXPress · All';
+    wrap.style.cssText = 'margin-left:auto;display:inline-flex;align-items:center;gap:4px;padding:1px 6px;border-radius:5px;border:1px solid var(--line,#cbd5e1);background:var(--bg,#eef2f6);font:600 10.5px/1.2 "Segoe UI",system-ui,sans-serif';
+
+    const mkPill = (id) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'pc-rs-pill'; b.dataset.layer = id;
+      b.textContent = LABELS[id];
+      b.style.cssText = 'border:1px solid transparent;border-radius:3px;padding:2px 6px;cursor:pointer;font:inherit;transition:background .12s';
+      b.onclick = () => setLayer(id);
+      return b;
+    };
+
+    const sl = document.createElement('input');
+    sl.id = 'pc-rib-slider'; sl.type = 'range'; sl.min = '0'; sl.max = '3'; sl.step = '1';
+    sl.value = String(LAYERS.indexOf(activeLayer));
+    sl.style.cssText = 'width:64px;accent-color:#077568;cursor:pointer;margin:0 2px';
+    sl.setAttribute('aria-label', 'Ribbon command layer slider: Office, Publisher, QuarkXPress, All');
+    sl.oninput = () => setLayer(LAYERS[Number(sl.value)] || 'all');
+
+    wrap.append(mkPill('office'), mkPill('publisher'), mkPill('quark'), sl, mkPill('all'));
+    tabBar.appendChild(wrap);
+
+    // Re-apply whenever user clicks any ribbon tab
+    tabBar.addEventListener('click', (e) => {
+      if (e.target.closest('#pc-rib-switcher')) return;
+      setTimeout(applyRibbonLayer, 15);
+    });
+    applyRibbonLayer();
+  }
+
+  let tries = 0;
+  const iv = setInterval(() => {
+    mountSlider();
+    if (document.getElementById('pc-rib-switcher') || ++tries > 30) clearInterval(iv);
+  }, 200);
+
+  window.PressCraftRibbonSlider = { setLayer, apply: applyRibbonLayer, getLayer: () => activeLayer };
+})();

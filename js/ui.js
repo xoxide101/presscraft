@@ -2098,22 +2098,40 @@
   const ribbon = window.CraftRibbon({
     mount: $('app'), storageKey: 'presscraft', extraEls: [toggleL, toggleR],
     tabs: [
-      { id: 'home', label: 'Home', hue: '#c2185b', groups: [
-        ['Start', [{ label: 'Start', icon: I.wand, run: () => showStart(), big: true, title: 'The start page: what do you want to make? (every kind of project, step by step)' }]],
-        ['Project', [C('New project', 'New project', I.newPage, { big: true }), { col: [C('Open', 'Open…', I.folder), C('Save', 'Save', I.save), C('Print', 'Print…', I.print)] }]],
-        ['Clipboard', [C('Paste', 'Paste', I.paste, { big: true }), { col: [C('Cut', 'Cut', I.cut), C('Copy', 'Copy', I.copy), C('Duplicate', 'Duplicate', I.duplicate)] }]],
-        ['Edit', [{ col: [C('Undo', 'Undo', I.undo), C('Redo', 'Redo', I.redo), C('Delete', 'Delete', I.trash)] }]],
-        ['Help', [C('How to use', 'How to use PressCraft', I.help, { big: true })]],
+      { id: 'home', label: 'Home', hue: '#077568', groups: [
+        ['Clipboard', [C('Paste', 'Paste', I.paste, { big: true }), { col: [C('Cut', 'Cut', I.cut), C('Copy', 'Copy', I.copy), { label: 'Format Painter', icon: I.wand, run: () => window.PressCraftPublisher && window.PressCraftPublisher.copyFormat() }] }]],
+        ['Word Font', [{ col: [
+          { label: 'Bold', icon: IC.bold, run: () => format({ bold: !current('bold') }) },
+          { label: 'Italic', icon: IC.italic, run: () => format({ italic: !current('italic') }) },
+          { label: 'Underline', icon: IC.underline, run: () => format({ underline: !current('underline') }) },
+        ] }, { col: [
+          { label: 'Grow Font', icon: IC.grow, run: () => stepSize(1) },
+          { label: 'Shrink Font', icon: IC.shrink, run: () => stepSize(-1) },
+          { label: 'Clear Fmt', icon: IC.clear, run: clearFormat },
+        ] }]],
+        ['Paragraph', [{ col: [
+          { label: 'Align Left', icon: IC.left, run: () => format({ align: 'left' }) },
+          { label: 'Center', icon: IC.center, run: () => format({ align: 'center' }) },
+          { label: 'Justify', icon: IC.justify, run: () => format({ align: 'justify' }) },
+        ] }, { col: [
+          { label: 'Bullets', icon: IC.bullets, run: () => toggleList('bullets') },
+          { label: 'Numbering', icon: IC.numbers, run: () => toggleList('numbers') },
+          { label: 'Find & Replace', icon: I.search, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openFindChange() },
+        ] }]],
+        ['Editing', [{ col: [C('Undo', 'Undo', I.undo), C('Redo', 'Redo', I.redo), C('Duplicate', 'Duplicate', I.duplicate)] }, { col: [C('Select all', 'Select All', I.selectAll || I.list), C('Delete', 'Delete', I.trash), { label: 'Paste Format', icon: I.paste, run: () => window.PressCraftPublisher && window.PressCraftPublisher.pasteFormat() }] }]],
+        ['Publisher Start', [{ label: 'Start Hub', icon: I.wand, run: () => showStart(), big: true, title: 'New Publication Start Hub' }, C('New project', 'New', I.newPage, { big: true }), { col: [C('Open', 'Open…', I.folder), C('Save', 'Save', I.save), C('Print', 'Print…', I.print)] }]],
+        ['Publisher Quick', [{ label: 'Page Parts', icon: I.table, big: true, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openPageParts() }, { col: [{ label: 'Master Pages', icon: I.page, run: () => window.PressCraftDesignPub && window.PressCraftDesignPub.openMasterPages() }, { label: 'Schemes', icon: I.wand, run: () => window.PressCraftDesignPub && window.PressCraftDesignPub.openSchemeStudio() }, { label: 'Business Info', icon: I.person, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBusinessInfo() }] }]],
+        ['QuarkXPress Quick', [{ label: 'Style Sheets', icon: I.text, big: true, run: () => window.PressCraftQuarkPro && window.PressCraftQuarkPro.openStyleSheets() }, { label: 'Content Tree', icon: I.list, big: true, run: () => window.PressCraftContentTree && window.PressCraftContentTree.open() }, { col: [{ label: 'Measurements F9', icon: I.ruler, run: () => window.PressCraftQuarkPro && window.PressCraftQuarkPro.openMeasurementsPalette() }, { label: 'Layers', icon: I.list, run: () => window.PressCraftDesignPub && window.PressCraftDesignPub.openLayersPanel() }, { label: 'Collect Output', icon: I.folder, run: () => window.PressCraftQuarkPro && window.PressCraftQuarkPro.collectForOutput() }] }]],
       ] },
-      { id: 'insert', label: 'Insert', hue: '#e07a1f', groups: [
-        ['Words', [C('Title', 'Title', IC.title, { big: true, title: 'A big title with outline, shadow or 3-D' }), C('Text', 'Text', I.text, { big: true, title: 'Simple text you can type anywhere' }), C('Text box', 'Text box', IC.textbox, { big: true, title: 'Words in a box that wrap, with a border, background, padding and shadow' })]],
-        ['For this project', [C('Words for it', 'Words', IC.title, { big: true, title: 'Ready wording for this project: verses, sign texts, headlines, certificate lines…' }), C('QR code for it', 'QR code', I.barcode || I.picture, { big: true, title: 'A QR code that suits this project: a contact card, an event, Wi-Fi, a website…' })]],
-        ['Pictures', [C('Picture…', 'Picture', I.picture, { big: true, title: 'Choose from the PressCraft picture library' }), C('Symbols and emoji', 'Symbols & emoji', IC.star, { big: true, title: 'Dingbats, knitting symbols and emoji' }), C('Barcode or QR code', 'Barcode', I.barcode || I.picture, { big: true, title: 'A barcode or QR code from BarcodeCraft: your saved ones or a new one, put in at its real size' }), { col: [C('My own picture', 'My own picture', I.import), C('Screen Magic', 'Screen Magic', IC.magic)] }, { col: [C('Border', 'Border', IC.border), C('Border designer', 'Border designer', IC.border, { title: 'Border designer: your own borders with pictures, clip art and themes' })] }]],
-        ['Shapes', [{ col: [
-          { row: [C('Box', 'Box', SH.rect, ico), C('Rounded box', 'Rounded box', SH.rounded, ico), C('Circle', 'Circle', SH.ellipse, ico), C('Triangle', 'Triangle', SH.triangle, ico), C('Diamond', 'Diamond', SH.diamond, ico)] },
-          { row: [C('Pentagon', 'Pentagon', SH.pentagon, ico), C('Hexagon', 'Hexagon', SH.hexagon, ico), C('Octagon', 'Octagon', SH.octagon, ico), C('Star shape', 'Star', SH.star, ico), C('Arrow', 'Arrow', SH.arrow, ico), C('Line', 'Line', I.line, ico)] }] }]],
-        ['Special', [C('Calendar month', 'Calendar', I.calendar, { big: true }), C('Newspaper story', 'Newspaper story', IC.story, { big: true, title: 'Text in columns that flows from frame to frame and around pictures' }),
-          C('Table', 'Table', I.table, { big: true, title: 'A table for invoices, order forms and lists' }), { col: [C('Tear-off tabs', 'Tear-off tabs', IC.tabs), C('Address block', 'Address block', I.mail)] }]],
+      { id: 'insert', label: 'Insert', hue: '#0d9488', groups: [
+        ['Office Text & Table', [C('Text box', 'Text Box', IC.textbox, { big: true, title: 'Insert formatted text box' }), C('Table', 'Table', I.table, { big: true, title: 'Insert Word/Office table' }), C('Title', 'WordArt / Title', IC.title, { big: true, title: 'Display Title / WordArt' }), { col: [C('Text', 'Simple Text', I.text), { label: 'Date & Time', icon: I.calendar, run: () => insertDate() }, C('Symbols and emoji', 'Symbol…', IC.star)] }]],
+        ['Office Media & Shapes', [C('My own picture', 'Picture File', I.import, { big: true }), C('Picture…', 'Clip Art', I.picture, { big: true }), { col: [
+          { row: [C('Box', 'Box', SH.rect, ico), C('Rounded box', 'Rounded', SH.rounded, ico), C('Circle', 'Circle', SH.ellipse, ico), C('Triangle', 'Triangle', SH.triangle, ico), C('Arrow', 'Arrow', SH.arrow, ico), C('Line', 'Line', I.line, ico)] },
+          { row: [C('Diamond', 'Diamond', SH.diamond, ico), C('Pentagon', 'Pentagon', SH.pentagon, ico), C('Hexagon', 'Hexagon', SH.hexagon, ico), C('Star shape', 'Star', SH.star, ico), { label: 'Import Doc…', icon: I.import, run: () => window.PressCraftDTP && window.PressCraftDTP.openContentImport() }] },
+        ] }]],
+        ['Publisher Building Blocks', [{ label: 'Page Parts', icon: I.table, big: true, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openPageParts() }, C('Calendar month', 'Calendar', I.calendar, { big: true }), { col: [{ label: 'Business Info', icon: I.person, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBusinessInfo() }, C('Border', 'Page Border', IC.border), C('Border designer', 'Border Lab', IC.border)] }, { col: [C('Tear-off tabs', 'Tear-Off Tabs', IC.tabs), C('Address block', 'Address Block', I.mail), C('Words for it', 'Ready Wording', IC.title)] }]],
+        ['Publisher Codes & Art', [C('Barcode or QR code', 'Barcode / QR', I.barcode || I.picture, { big: true }), C('QR code for it', 'Quick QR', I.barcode || I.picture, { big: true }), { col: [C('Screen Magic', 'Screen Magic', IC.magic), { label: 'Templates & 3D', icon: I.wand, run: () => (window.PressCraftStudioOpen ? window.PressCraftStudioOpen() : window.CraftStationeryStudio && window.CraftStationeryStudio.open({ target: 'presscraft' })) }] }]],
+        ['QuarkXPress Content', [C('Newspaper story', 'Story Columns', IC.story, { big: true, title: 'Threaded multi-column story frame' }), { label: 'ShapeMaker', icon: SH.star, big: true, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openShapeMaker() }, { label: 'Sync Content', icon: I.duplicate, big: true, run: () => window.PressCraftQuarkPro && window.PressCraftQuarkPro.openSharedContent() }, { col: [{ label: 'Pull Quote', icon: IC.story, run: () => window.PressCraftDTP && window.PressCraftDTP.insertPullQuote() }, { label: 'Drop Cap / Folio', icon: I.page, run: () => window.PressCraftDTP && (window.PressCraftDTP.insertDropCap(), window.PressCraftDTP.insertFolio()) }, { label: 'Box-Tag', icon: I.list, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBoxTags() }] }]],
       ] },
       { id: 'text', label: 'Text', hue: '#2f6fdd', groups: [
         ['Font', [{ col: [
