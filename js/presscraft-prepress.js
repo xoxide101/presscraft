@@ -804,6 +804,7 @@
 
   function buildMiniColorDock() {
     if (document.getElementById('pc-color-dock')) return;
+    if (!window.PressCraftDock) return; // Wait for PressCraftDock so Layers & Colors always snap into the Left/Right tab rail!
 
     // Shared lower-left flex stack so Layer Explorer sits cleanly right above Color / CMYK Preview
     const stack = document.createElement('div');
