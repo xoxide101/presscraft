@@ -479,8 +479,9 @@
 
     const bParam = document.createElement('button');
     bParam.id = 'pc-btn-param-border';
-    bParam.type = 'button'; bParam.className = 'pc-pro-btn'; bParam.textContent = 'Parametric Border';
-    bParam.title = 'Open Parametric 16-Interface Border Engine & Mathematical Artwork Studio';
+    bParam.type = 'button'; bParam.className = 'pc-pro-btn pri'; bParam.textContent = 'Border Designer';
+    bParam.style.cssText = 'background:#0f766e;border-color:#14b8a6';
+    bParam.title = 'Open 40-Point Parametric Border Designer & SVG Component Clipart Studio';
     bParam.onclick = () => window.PressCraftParametricStudio && window.PressCraftParametricStudio.open('border');
 
     const b3d = document.createElement('button');
@@ -628,7 +629,8 @@
     { id: 'calendar', cat: 'plan', name: 'Monthly Wall Calendar', spec: '11 × 8.5 in · Any Month', mm: '279.4 × 215.9 mm', stock: 'Letter / A4', layout: 'Sun/Mon Start + Daily Notes', desc: 'Printable monthly calendar grid with top artwork frame and per-day notes.', kind: 'calendar', studio: null, art: 'calendar', related: ['newsletter', 'sign', 'flyer'] },
 
     { id: 'spiro', cat: 'borders', name: 'Spirograph & Panel Frames', spec: 'Parametric Vector SVG', mm: 'Scalable 300+ DPI', stock: 'Any Page / Transparent', layout: 'Full Page, Panel, Banner or Divider', desc: 'Mathematical hypotrochoid Spirograph borders, Art Deco frames, dividers, and watermarks.', kind: null, studio: 'invitation', art: 'spiro', related: ['borderlab', 'invitation', 'certificate', 'stationery'] },
-    { id: 'borderlab', cat: 'borders', name: '386-Icon 16-Spot Border Lab', spec: 'Custom SVG / PNG Frame', mm: '16 Visual Page Spots', stock: 'Shared Across Craft Apps', layout: 'Spots, Flowing Along, or Placed', desc: 'Full ShiftCraft/PressCraft Border Designer with 386 vector icons and drag-and-drop page map.', kind: null, studio: 'borderlab', art: 'spiro', related: ['spiro', 'certificate', 'invitation', 'card'] },
+    { id: 'paramborder', cat: 'borders', name: '40-Point Border Designer', spec: 'Parametric SVG + Welds', mm: '40 Connection Points', stock: 'Page, Object, Cell or Box', layout: '4 Corners · 4 Centers · 8 Quarters', desc: 'Parametric Border Designer & Component Clipart Studio with 12 Master Recipes, skew math, G1 bridges, and explicit welds.', kind: null, studio: 'paramborder', art: 'spiro', related: ['borderlab', 'spiro', 'certificate', 'invitation'] },
+    { id: 'borderlab', cat: 'borders', name: '386-Icon 16-Spot Border Lab', spec: 'Custom SVG / PNG Frame', mm: '16 Visual Page Spots', stock: 'Shared Across Craft Apps', layout: 'Spots, Flowing Along, or Placed', desc: 'Full ShiftCraft/PressCraft Border Designer with 386 vector icons and drag-and-drop page map.', kind: null, studio: 'borderlab', art: 'spiro', related: ['paramborder', 'spiro', 'certificate', 'invitation'] },
   ];
 
   function buildNewPublicationHub() {
@@ -678,6 +680,12 @@
     syncResume();
 
     function launchNative(pub) {
+      if (pub.studio === 'paramborder') {
+        if (window.PressCraftParametricStudio) {
+          window.PressCraftParametricStudio.open('border');
+          return;
+        }
+      }
       if (pub.studio === 'borderlab') {
         if (window.PC && window.PC.ui && window.PC.ui.openBorderDesigner) {
           window.PC.ui.openBorderDesigner({ fromStart: true });
@@ -732,7 +740,7 @@
 
       const acts = document.createElement('div'); acts.className = 'pc-insp-acts';
       const bMain = document.createElement('button'); bMain.type = 'button'; bMain.className = 'pc-pro-btn pri';
-      bMain.textContent = pub.kind ? 'Create Publication' : (pub.studio === 'borderlab' ? 'Open 386-Icon Border Lab' : 'Open Spirograph & Frames');
+      bMain.textContent = pub.kind ? 'Create Publication' : (pub.studio === 'paramborder' ? 'Open Border Designer' : (pub.studio === 'borderlab' ? 'Open 386-Icon Border Lab' : 'Open Spirograph & Frames'));
       bMain.onclick = () => launchNative(pub);
       acts.appendChild(bMain);
 
