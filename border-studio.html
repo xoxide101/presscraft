@@ -9,15 +9,15 @@
   *{box-sizing:border-box}
   html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--fg);font:12px/1.35 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
   .bs-app{display:flex;flex-direction:column;height:100vh;width:100vw}
-  .bs-head{height:48px;background:#161a1f;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:8px;padding:0 12px;flex-shrink:0}
-  .bs-brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:13.5px;color:#f8fafc;white-space:nowrap}
-  .bs-dot{width:10px;height:10px;border-radius:3px;background:var(--teal);box-shadow:0 0 0 2px rgba(13,115,119,.35)}
-  .bs-tabs{display:flex;gap:3px;margin-left:8px;background:#0f1317;padding:3px;border-radius:7px;border:1px solid #2a323c}
-  .bs-tab{border:0;background:transparent;color:var(--muted);font:600 11.5px/1 inherit;padding:7px 11px;border-radius:5px;cursor:pointer}
+  .bs-head{height:44px;background:#161a1f;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:6px;padding:0 10px;flex-shrink:0;overflow-x:auto}
+  .bs-brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13px;color:#f8fafc;white-space:nowrap}
+  .bs-dot{width:9px;height:9px;border-radius:3px;background:var(--teal);box-shadow:0 0 0 2px rgba(13,115,119,.35)}
+  .bs-tabs{display:flex;gap:2px;margin-left:4px;background:#0f1317;padding:2px;border-radius:7px;border:1px solid #2a323c;flex-shrink:0}
+  .bs-tab{border:0;background:transparent;color:var(--muted);font:600 11px/1 inherit;padding:6px 9px;border-radius:5px;cursor:pointer;white-space:nowrap}
   .bs-tab:hover{color:#e2e8f0}
   .bs-tab.on{background:var(--teal);color:#fff}
-  .bs-sp{flex:1}
-  .bs-btn{height:30px;padding:0 10px;border-radius:6px;border:1px solid #364152;background:#262d36;color:#e2e8f0;font:600 11.5px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap;text-decoration:none}
+  .bs-sp{flex:1;min-width:6px}
+  .bs-btn{height:28px;padding:0 8px;border-radius:6px;border:1px solid #364152;background:#262d36;color:#e2e8f0;font:600 11px/1 inherit;cursor:pointer;display:inline-flex;align-items:center;gap:4px;white-space:nowrap;text-decoration:none;flex-shrink:0}
   .bs-btn:hover{background:#303945;border-color:#4b5a6e}
   .bs-btn.pri{background:var(--teal);border-color:#0f868b;color:#fff}
   .bs-btn.pri:hover{background:#0f868b}
@@ -90,18 +90,18 @@
   <header class="bs-head">
     <div class="bs-brand"><span class="bs-dot"></span><span>Border Studio</span><span id="bs-mode-badge" class="bs-pill">Solo Plugin</span></div>
     <div class="bs-tabs">
-      <button type="button" class="bs-tab on" data-t="border">40-Point Framing &amp; Segments</button>
-      <button type="button" class="bs-tab" data-t="artwork">Component Clipart &amp; Generators</button>
-      <button type="button" class="bs-tab" data-t="convert">Vector → SVG Converter</button>
+      <button type="button" class="bs-tab on" data-t="border">40-Pt Framing</button>
+      <button type="button" class="bs-tab" data-t="artwork">Component Clipart</button>
+      <button type="button" class="bs-tab" data-t="convert">Vector → SVG</button>
     </div>
     <div class="bs-sp"></div>
-    <button type="button" class="bs-btn" id="bs-imp-json" title="Import editable JSON frame recipe">⬆ Import JSON</button>
-    <button type="button" class="bs-btn" id="bs-exp-json" title="Export editable JSON frame recipe">⬇ Export JSON</button>
-    <button type="button" class="bs-btn" id="bs-copy-svg" title="Copy clean vector SVG to clipboard">📋 Copy SVG</button>
-    <button type="button" class="bs-btn" id="bs-exp-svg" title="Download clean vector SVG">⬇ Export SVG</button>
-    <button type="button" class="bs-btn" id="bs-exp-png" title="Download transparent 300 DPI PNG">⬇ Export PNG</button>
+    <button type="button" class="bs-btn" id="bs-imp-json" title="Import editable JSON frame recipe">⬆ JSON</button>
+    <button type="button" class="bs-btn" id="bs-exp-json" title="Export editable JSON frame recipe">⬇ JSON</button>
+    <button type="button" class="bs-btn" id="bs-copy-svg" title="Copy clean vector SVG to clipboard">📋 SVG</button>
+    <button type="button" class="bs-btn" id="bs-exp-svg" title="Download clean vector SVG">⬇ SVG</button>
+    <button type="button" class="bs-btn" id="bs-exp-png" title="Download transparent 300 DPI PNG">⬇ PNG</button>
     <button type="button" class="bs-btn pri" id="bs-insert-host" hidden>✦ Insert as Object</button>
-    <button type="button" class="bs-btn" id="bs-close-host" hidden>✕ Close</button>
+    <button type="button" class="bs-btn" id="bs-close-host" hidden>✕</button>
   </header>
   <main class="bs-body" id="bs-body"></main>
 </div>
