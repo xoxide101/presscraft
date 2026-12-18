@@ -19,6 +19,7 @@
     glyphs: '<svg viewBox="0 0 16 16"><path d="M3 4h10M8 4v9M5.5 13h5"/></svg>',
     studio: '<svg viewBox="0 0 16 16"><rect x="2" y="2" width="5" height="5"/><rect x="9" y="2" width="5" height="5"/><rect x="2" y="9" width="5" height="5"/><rect x="9" y="9" width="5" height="5"/></svg>',
     borderLab: '<svg viewBox="0 0 16 16"><path d="M2 5V2h3M11 2h3v3M14 11v3h-3M5 14H2v-3"/><rect x="5" y="5" width="6" height="6"/></svg>',
+    paramBorder: '<svg viewBox="0 0 16 16"><rect x="2" y="2" width="12" height="12" rx="1"/><circle cx="8" cy="2" r="1.4"/><circle cx="14" cy="8" r="1.4"/><circle cx="8" cy="14" r="1.4"/><circle cx="2" cy="8" r="1.4"/><rect x="5" y="5" width="6" height="6" stroke-dasharray="1.5 1.5"/></svg>',
     proof3d: '<svg viewBox="0 0 16 16"><polygon points="8,1.5 14,5 14,11 8,14.5 2,11 2,5"/><polyline points="2,5 8,8.5 14,5"/><line x1="8" y1="8.5" x2="8" y2="14.5"/></svg>',
     bleed: '<svg viewBox="0 0 16 16"><rect x="3.5" y="3.5" width="9" height="9" stroke-dasharray="2 2"/><path d="M1.5 3.5h1M1.5 12.5h1M13.5 3.5h1M13.5 12.5h1M3.5 1.5v1M12.5 1.5v1M3.5 13.5v1M12.5 13.5v1"/></svg>',
     cols: '<svg viewBox="0 0 16 16"><rect x="2" y="2.5" width="12" height="11" rx="1"/><line x1="6" y1="2.5" x2="6" y2="13.5"/><line x1="10" y1="2.5" x2="10" y2="13.5"/></svg>',
@@ -415,6 +416,9 @@
       const ownBtn = document.querySelector('#my-borders button');
       if (ownBtn) ownBtn.click();
     });
+    addTool(ICO.paramBorder, 'Parametric 16-Interface Border Engine & Artwork Studio', () => {
+      if (window.PressCraftParametricStudio) window.PressCraftParametricStudio.open('border');
+    });
     addTool(ICO.proof3d, '3D Print Proof Preview', openLive3DPreview);
     addHr();
     addTool(ICO.bleed, 'Toggle Bleed & Safe-Margin Guides', (b) => { if (guides) b.classList.toggle('on', guides.classList.toggle('show-bleed')); });
@@ -473,6 +477,12 @@
     bTpl.title = 'Open Publication Templates, Spirograph Borders & Stationery Suite';
     bTpl.onclick = () => openStudio();
 
+    const bParam = document.createElement('button');
+    bParam.id = 'pc-btn-param-border';
+    bParam.type = 'button'; bParam.className = 'pc-pro-btn'; bParam.textContent = 'Parametric Border';
+    bParam.title = 'Open Parametric 16-Interface Border Engine & Mathematical Artwork Studio';
+    bParam.onclick = () => window.PressCraftParametricStudio && window.PressCraftParametricStudio.open('border');
+
     const b3d = document.createElement('button');
     b3d.type = 'button'; b3d.className = 'pc-pro-btn'; b3d.textContent = '3D';
     b3d.title = '3D Proof Preview';
@@ -490,8 +500,20 @@
       bRib.classList.toggle('on', c);
     };
 
-    bar.append(xy, dpiSel, sep, bTpl, b3d, sp, bRib);
+    bar.append(xy, dpiSel, sep, bTpl, bParam, b3d, sp, bRib);
     desk.prepend(leftR, topR, corner, strip, bar);
+
+    // Also inject a clean launch bar inside the Borders tab alongside classic 386-Icon Border Lab
+    const tabBorders = document.getElementById('tab-borders');
+    if (tabBorders && !document.getElementById('pc-tab-param-launch')) {
+      const box = document.createElement('div');
+      box.id = 'pc-tab-param-launch';
+      box.style.cssText = 'padding:8px 8px 0;display:flex;gap:6px';
+      box.innerHTML = `<button type="button" class="btn primary sm" id="pc-open-param-b" style="flex:1">Parametric Border Engine</button><button type="button" class="btn outline sm" id="pc-open-art-gen">Artwork Gen</button>`;
+      tabBorders.prepend(box);
+      box.querySelector('#pc-open-param-b').onclick = () => window.PressCraftParametricStudio && window.PressCraftParametricStudio.open('border');
+      box.querySelector('#pc-open-art-gen').onclick = () => window.PressCraftParametricStudio && window.PressCraftParametricStudio.open('artwork');
+    }
 
     // Live Dual-Unit (in + mm/cm) X/Y & Sheet Dimension Readout
     const mx = document.getElementById('pc-mx');
