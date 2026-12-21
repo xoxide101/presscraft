@@ -538,7 +538,7 @@
       const ownBtn = document.querySelector('#my-borders button');
       if (ownBtn) ownBtn.click();
     });
-    addTool(ICO.paramBorder, 'Parametric 16-Interface Border Engine & Artwork Studio', () => {
+    addTool(ICO.paramBorder, 'Border Designer (Plugin Slot)', () => {
       if (window.PressCraftParametricStudio) window.PressCraftParametricStudio.open('border');
     });
     addTool(ICO.proof3d, '3D Print Proof Preview', openLive3DPreview);
