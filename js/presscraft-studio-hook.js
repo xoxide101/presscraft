@@ -28,47 +28,77 @@
     pinStatic: '<svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/><circle cx="8" cy="8" r="1.8"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>',
   };
 
-  // Clean Plugin Slot for external/replacement Border Designer (keeps PressCraft decoupled)
-  const BORDER_PLUGIN_URL_KEY = 'presscraft-border-plugin-url';
+  // Clean Plugin Slot for ABDCraft (Art Border Decorations Craft) — supports SVG & PNG postMessage insert
+  const BORDER_PLUGIN_URL_KEY = 'presscraft-abdcraft-url';
+  const DEFAULT_ABDCRAFT_URL = '../abdcraft/';
   let _borderPluginBound = false;
   function getBorderPluginUrl() {
-    try { return (localStorage.getItem(BORDER_PLUGIN_URL_KEY) || '').trim(); } catch { return ''; }
+    try {
+      return (localStorage.getItem(BORDER_PLUGIN_URL_KEY) || localStorage.getItem('presscraft-border-plugin-url') || '').trim();
+    } catch { return ''; }
+  }
+  function svgStringToPngUrl(svgStr, outW, outH) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => {
+        try {
+          const c = document.createElement('canvas');
+          c.width = Math.max(64, Math.round(outW));
+          c.height = Math.max(64, Math.round(outH));
+          const ctx = c.getContext('2d');
+          ctx.clearRect(0, 0, c.width, c.height);
+          ctx.drawImage(img, 0, 0, c.width, c.height);
+          resolve(c.toDataURL('image/png'));
+        } catch { resolve(''); }
+      };
+      img.onerror = () => resolve('');
+      img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svgStr || ''));
+    });
   }
   function bindBorderPluginMessage() {
     if (_borderPluginBound) return;
     _borderPluginBound = true;
-    window.addEventListener('message', (ev) => {
+    window.addEventListener('message', async (ev) => {
       const d = ev.data;
       if (!d || typeof d !== 'object') return;
-      if (d.type === 'craft-border-close') {
+      if (d.type === 'craft-border-close' || d.type === 'abdcraft-close') {
         const el = document.getElementById('pc-border-plugin-ov');
         if (el) el.remove();
         return;
       }
-      if (d.type === 'craft-border-insert' && d.pngDataUrl && window.PC && window.PC.canvas && window.fabric) {
+      if ((d.type === 'craft-border-insert' || d.type === 'abdcraft-insert') && window.PC && window.PC.canvas && window.fabric) {
+        const curP = window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
+        const pw = (curP && curP.w) || 215.9, ph = (curP && curP.h) || 279.4;
+        const dpi = (window.PC.getDocDpi && window.PC.getDocDpi()) || 300;
+        const isFrame = d.mode !== 'artwork';
+        const wMm = Number(d.wMm) || pw;
+        const hMm = Number(d.hMm) || ph;
+        let imgUrl = d.pngDataUrl || d.dataUrl || '';
+        if (!imgUrl && d.svg) {
+          const scale = Math.min(2400 / Math.max(wMm, hMm), dpi / 25.4);
+          imgUrl = await svgStringToPngUrl(d.svg, wMm * scale, hMm * scale);
+        }
+        if (!imgUrl) return;
         const startEl = document.getElementById('start');
         if (startEl && !startEl.hidden) startEl.hidden = true;
-        window.fabric.Image.fromURL(d.pngDataUrl, (img) => {
+        window.fabric.Image.fromURL(imgUrl, (img) => {
           if (!img) return;
           const canvas = window.PC.canvas;
-          const curP = window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
-          const pw = (curP && curP.w) || 215.9, ph = (curP && curP.h) || 279.4;
-          const isFrame = d.mode === 'frame';
-          const targetW = window.PC.px ? window.PC.px(isFrame ? (d.wMm || pw) : Math.min(pw, ph) * 0.28) : 260;
-          const targetH = window.PC.px ? window.PC.px(isFrame ? (d.hMm || ph) : Math.min(pw, ph) * 0.28) : 260;
+          const targetW = window.PC.px ? window.PC.px(isFrame ? wMm : Math.min(pw, ph) * 0.28) : 260;
+          const targetH = window.PC.px ? window.PC.px(isFrame ? hMm : Math.min(pw, ph) * 0.28) : 260;
           img.set({
             left: window.PC.px ? window.PC.px(pw / 2) : canvas.getWidth() / 2,
             top: window.PC.px ? window.PC.px(ph / 2) : canvas.getHeight() / 2,
             originX: 'center', originY: 'center',
             scaleX: targetW / img.width, scaleY: targetH / img.height,
             kind: isFrame ? 'parametric-border' : 'image',
-            name: d.name || 'Border Designer Object',
+            name: d.name || 'ABDCraft Object',
             borderRecipe: d.recipe || null,
             wrap: !isFrame,
             selectable: true,
           });
           canvas.add(img);
-          if (isFrame && Math.abs((d.wMm || pw) - pw) < 2) canvas.sendToBack(img);
+          if (isFrame && Math.abs(wMm - pw) < 2) canvas.sendToBack(img);
           else canvas.setActiveObject(img);
           canvas.requestRenderAll();
           if (window.PC.saveState) window.PC.saveState();
@@ -99,34 +129,37 @@
       ov.innerHTML = `
         <div style="width:min(1400px,98vw);height:min(920px,96vh);background:#13171c;border:1px solid #334155;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.6)">
           <div style="height:34px;background:#0f1317;border-bottom:1px solid #2d3640;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:11.5px;color:#94a3b8">
-            <span style="color:#5eead4;font-weight:700">Border Designer Plugin</span>
+            <span style="color:#5eead4;font-weight:700">ABDCraft — Art Border Decorations Craft</span>
             <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pluginUrl.replace(/[<>&"]/g, '')}</span>
             <div style="flex:1"></div>
             <button type="button" id="pc-bp-cfg" style="background:#262d36;color:#e2e8f0;border:1px solid #364152;border-radius:4px;padding:3px 8px;cursor:pointer;font:600 11px/1 inherit">Change URL</button>
             <a href="${fullUrl.replace(/"/g, '&quot;')}" target="_blank" rel="noopener" style="color:#5eead4;text-decoration:none;padding:3px 8px;border:1px solid #334155;border-radius:4px">↗ Open Solo Tab</a>
             <button type="button" id="pc-bp-close" style="background:#262d36;color:#e2e8f0;border:1px solid #364152;border-radius:4px;padding:3px 9px;cursor:pointer;font:600 11px/1 inherit">✕</button>
           </div>
-          <iframe src="${fullUrl.replace(/"/g, '&quot;')}" style="flex:1;width:100%;border:0;background:#13171c" title="Border Designer Plugin"></iframe>
+          <iframe src="${fullUrl.replace(/"/g, '&quot;')}" style="flex:1;width:100%;border:0;background:#13171c" title="ABDCraft Plugin"></iframe>
         </div>`;
       ov.querySelector('#pc-bp-cfg').onclick = () => {
-        try { localStorage.removeItem(BORDER_PLUGIN_URL_KEY); } catch {}
+        try { localStorage.removeItem(BORDER_PLUGIN_URL_KEY); localStorage.removeItem('presscraft-border-plugin-url'); } catch {}
         openBorderStudioPlugin(initialTab);
       };
     } else {
       ov.innerHTML = `
-        <div style="width:min(480px,94vw);background:#1b2028;border:1px solid #334155;border-radius:10px;padding:18px;box-shadow:0 24px 64px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px">
+        <div style="width:min(510px,94vw);background:#1b2028;border:1px solid #334155;border-radius:10px;padding:18px;box-shadow:0 24px 64px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;justify-content:space-between">
-            <strong style="font-size:14px;color:#f8fafc">Border Designer — Plugin Slot</strong>
+            <div>
+              <strong style="font-size:14.5px;color:#f8fafc">ABDCraft — Art Border Decorations Craft</strong>
+              <div style="font-size:11px;color:#5eead4;margin-top:2px">Plugin Slot · Accepts pure SVG or PNG via postMessage</div>
+            </div>
             <button type="button" id="pc-bp-close" style="background:#262d36;color:#e2e8f0;border:1px solid #364152;border-radius:5px;padding:4px 9px;cursor:pointer">✕</button>
           </div>
-          <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.45">This slot is reserved for your new standalone Border Designer. Enter its URL below when ready — it will open here and can insert objects directly via <code style="color:#5eead4">postMessage({ type: 'craft-border-insert', pngDataUrl, wMm, hMm, name, mode })</code>.</p>
+          <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.45">Point this slot at your standalone <b>ABDCraft</b> app when ready. It receives page size (<code style="color:#5eead4">?host=PressCraft&amp;w=${w}&amp;h=${h}</code>) and inserts frames or decorations via <code style="color:#5eead4">postMessage({ type: 'abdcraft-insert', svg | pngDataUrl, wMm, hMm, name, mode })</code>.</p>
           <label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#cbd5e1">
-            <span>Replacement Border Designer URL</span>
-            <input id="pc-bp-url" type="text" placeholder="e.g. ../borderstudio/index.html or http://192.168.43.8/craft/..." style="height:32px;border-radius:6px;border:1px solid #364152;background:#11151a;color:#f8fafc;padding:0 9px;font:500 12px/1 inherit">
+            <span>ABDCraft URL</span>
+            <input id="pc-bp-url" type="text" value="${DEFAULT_ABDCRAFT_URL}" placeholder="e.g. ../abdcraft/ or http://192.168.43.8/craft/abdcraft/" style="height:32px;border-radius:6px;border:1px solid #364152;background:#11151a;color:#f8fafc;padding:0 9px;font:500 12px/1 inherit">
           </label>
           <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
             <button type="button" id="pc-bp-classic" style="height:30px;padding:0 11px;border-radius:6px;border:1px solid #364152;background:#262d36;color:#e2e8f0;font:600 11.5px/1 inherit;cursor:pointer">Open 386-Icon Border Lab</button>
-            <button type="button" id="pc-bp-save" style="height:30px;padding:0 12px;border-radius:6px;border:1px solid #14b8a6;background:#0d7377;color:#fff;font:600 11.5px/1 inherit;cursor:pointer">Connect &amp; Open</button>
+            <button type="button" id="pc-bp-save" style="height:30px;padding:0 12px;border-radius:6px;border:1px solid #14b8a6;background:#0d7377;color:#fff;font:600 11.5px/1 inherit;cursor:pointer">Connect ABDCraft</button>
           </div>
         </div>`;
       ov.querySelector('#pc-bp-classic').onclick = () => {
@@ -144,11 +177,55 @@
     ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
     document.body.appendChild(ov);
   }
-  window.PressCraftParametricStudio = {
-    v: 'plugin-slot',
+  const abdBridge = {
+    v: 'abdcraft-slot-1',
     open: openBorderStudioPlugin,
     setUrl: (u) => { try { localStorage.setItem(BORDER_PLUGIN_URL_KEY, String(u || '').trim()); } catch {} },
+    getUrl: getBorderPluginUrl,
   };
+  window.PressCraftABDCraft = abdBridge;
+  window.PressCraftParametricStudio = abdBridge;
+
+  function openShortcutsHelp() {
+    const old = document.getElementById('pc-keys-ov');
+    if (old) { old.remove(); return; }
+    const ov = document.createElement('div');
+    ov.id = 'pc-keys-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99986;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:12px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#e2e8f0';
+    const rows = [
+      ['Mouse Wheel (Middle)', 'Zoom canvas in / out'],
+      ['Middle-Button Drag', 'Pan zoomed canvas'],
+      ['Ctrl + Z / Ctrl + Y', 'Undo / Redo'],
+      ['Ctrl + D', 'Duplicate selected object'],
+      ['Delete / Backspace', 'Remove selected object'],
+      ['Arrow / Shift+Arrow', 'Nudge selected object (1 px / 10 px)'],
+      ['Alt + Q', 'Focus top Command Search'],
+      ['Right-Click Ruler Corner', 'Switch units (in / mm / cm / cc / pc / pt)'],
+      ['? or F1', 'Toggle this Shortcuts Guide'],
+      ['Esc', 'Close active modal or deselect'],
+    ];
+    ov.innerHTML = `
+      <div style="width:min(460px,94vw);background:#1b2028;border:1px solid #334155;border-radius:10px;padding:16px;box-shadow:0 24px 64px rgba(0,0,0,.6)">
+        <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px">
+          <strong style="font-size:14px;color:#f8fafc">PressCraft Keyboard &amp; Canvas Shortcuts</strong>
+          <button type="button" id="pc-keys-x" style="background:#262d36;color:#e2e8f0;border:1px solid #364152;border-radius:5px;padding:3px 9px;cursor:pointer">✕</button>
+        </div>
+        <table style="width:100%;border-collapse:collapse;font-size:12px">
+          ${rows.map(([k, d]) => `<tr><td style="padding:5px 8px 5px 0;color:#5eead4;font-family:ui-monospace,Consolas,monospace;white-space:nowrap;border-bottom:1px solid #262f3b">${k}</td><td style="padding:5px 0;color:#cbd5e1;border-bottom:1px solid #262f3b">${d}</td></tr>`).join('')}
+        </table>
+      </div>`;
+    ov.querySelector('#pc-keys-x').onclick = () => ov.remove();
+    ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+    document.body.appendChild(ov);
+  }
+  document.addEventListener('keydown', (e) => {
+    const tag = (e.target && e.target.tagName || '').toLowerCase();
+    if (tag === 'input' || tag === 'textarea' || tag === 'select' || (e.target && e.target.isContentEditable)) return;
+    if (e.key === 'F1' || (e.key === '?' && !e.ctrlKey && !e.metaKey && !e.altKey)) {
+      e.preventDefault();
+      openShortcutsHelp();
+    }
+  });
 
   function openStudio(formatId, extraOpts) {
     if (!window.CraftStationeryStudio) return;
@@ -538,8 +615,8 @@
       const ownBtn = document.querySelector('#my-borders button');
       if (ownBtn) ownBtn.click();
     });
-    addTool(ICO.paramBorder, 'Border Designer (Plugin Slot)', () => {
-      if (window.PressCraftParametricStudio) window.PressCraftParametricStudio.open('border');
+    addTool(ICO.paramBorder, 'ABDCraft — Art Border Decorations Craft (Plugin Slot)', () => {
+      openBorderStudioPlugin('border');
     });
     addTool(ICO.proof3d, '3D Print Proof Preview', openLive3DPreview);
     addHr();
@@ -601,15 +678,21 @@
 
     const bParam = document.createElement('button');
     bParam.id = 'pc-btn-param-border';
-    bParam.type = 'button'; bParam.className = 'pc-pro-btn pri'; bParam.textContent = 'Border Designer';
-    bParam.style.cssText = 'background:#0f766e;border-color:#14b8a6';
-    bParam.title = 'Open Border Designer Plugin Slot';
-    bParam.onclick = () => window.PressCraftParametricStudio && window.PressCraftParametricStudio.open('border');
+    bParam.type = 'button'; bParam.className = 'pc-pro-btn'; bParam.textContent = 'ABDCraft';
+    bParam.style.cssText = 'background:#0f766e;border-color:#14b8a6;color:#fff;font-weight:600';
+    bParam.title = 'Open ABDCraft — Art Border Decorations Craft (Plugin Slot)';
+    bParam.addEventListener('click', (e) => { e.stopPropagation(); openBorderStudioPlugin('border'); });
 
     const b3d = document.createElement('button');
     b3d.type = 'button'; b3d.className = 'pc-pro-btn'; b3d.textContent = '3D';
     b3d.title = '3D Proof Preview';
     b3d.onclick = openLive3DPreview;
+
+    const bKeys = document.createElement('button');
+    bKeys.id = 'pc-btn-shortcuts';
+    bKeys.type = 'button'; bKeys.className = 'pc-pro-btn'; bKeys.textContent = '?';
+    bKeys.title = 'Keyboard & Canvas Shortcuts (? or F1)';
+    bKeys.onclick = openShortcutsHelp;
 
     const sp = document.createElement('div'); sp.className = 'pc-pro-sp';
 
@@ -623,7 +706,13 @@
       bRib.classList.toggle('on', c);
     };
 
-    bar.append(xy, dpiSel, sep, bTpl, bParam, b3d, sp, bRib);
+    bar.append(xy, dpiSel, sep, bTpl, bParam, b3d, bKeys, sp, bRib);
+    bar.addEventListener('wheel', (e) => {
+      if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        bar.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    }, { passive: false });
     desk.prepend(leftR, topR, corner, strip, bar);
 
     // Also inject a clean launch bar inside the Borders tab alongside classic 386-Icon Border Lab
@@ -632,9 +721,9 @@
       const box = document.createElement('div');
       box.id = 'pc-tab-param-launch';
       box.style.cssText = 'padding:8px 8px 0;display:flex;gap:6px';
-      box.innerHTML = `<button type="button" class="btn primary sm" id="pc-open-param-b" style="flex:1">Border Designer (Plugin Slot)</button>`;
+      box.innerHTML = `<button type="button" class="btn primary sm" id="pc-open-param-b" style="flex:1">ABDCraft (Art Border Plugin)</button>`;
       tabBorders.prepend(box);
-      box.querySelector('#pc-open-param-b').onclick = () => window.PressCraftParametricStudio && window.PressCraftParametricStudio.open('border');
+      box.querySelector('#pc-open-param-b').onclick = () => openBorderStudioPlugin('border');
     }
 
     // Live Dual-Unit (in + mm/cm) X/Y & Sheet Dimension Readout
@@ -750,7 +839,7 @@
     { id: 'calendar', cat: 'plan', name: 'Monthly Wall Calendar', spec: '11 × 8.5 in · Any Month', mm: '279.4 × 215.9 mm', stock: 'Letter / A4', layout: 'Sun/Mon Start + Daily Notes', desc: 'Printable monthly calendar grid with top artwork frame and per-day notes.', kind: 'calendar', studio: null, art: 'calendar', related: ['newsletter', 'sign', 'flyer'] },
 
     { id: 'spiro', cat: 'borders', name: 'Spirograph & Panel Frames', spec: 'Parametric Vector SVG', mm: 'Scalable 300+ DPI', stock: 'Any Page / Transparent', layout: 'Full Page, Panel, Banner or Divider', desc: 'Mathematical hypotrochoid Spirograph borders, Art Deco frames, dividers, and watermarks.', kind: null, studio: 'invitation', art: 'spiro', related: ['borderlab', 'invitation', 'certificate', 'stationery'] },
-    { id: 'paramborder', cat: 'borders', name: 'Border Designer (Plugin Slot)', spec: 'External Plugin', mm: 'Custom Vector Frame', stock: 'Page, Object, Cell or Box', layout: 'Connect Your Replacement URL', desc: 'Reserved plugin slot for your standalone Border Designer. Connect its URL and insert vector frames directly onto any page.', kind: null, studio: 'paramborder', art: 'spiro', related: ['borderlab', 'spiro', 'certificate', 'invitation'] },
+    { id: 'paramborder', cat: 'borders', name: 'ABDCraft (Art Border Plugin)', spec: 'External Plugin', mm: 'SVG & PNG Vector Frame', stock: 'Page, Object, Cell or Box', layout: 'Art Border Decorations Craft', desc: 'Reserved plugin slot for ABDCraft (Art Border Decorations Craft). Connect its URL and insert vector borders & decorations directly onto any page.', kind: null, studio: 'paramborder', art: 'spiro', related: ['borderlab', 'spiro', 'certificate', 'invitation'] },
     { id: 'borderlab', cat: 'borders', name: '386-Icon 16-Spot Border Lab', spec: 'Custom SVG / PNG Frame', mm: '16 Visual Page Spots', stock: 'Shared Across Craft Apps', layout: 'Spots, Flowing Along, or Placed', desc: 'Full ShiftCraft/PressCraft Border Designer with 386 vector icons and drag-and-drop page map.', kind: null, studio: 'borderlab', art: 'spiro', related: ['paramborder', 'spiro', 'certificate', 'invitation'] },
   ];
 
@@ -861,7 +950,7 @@
 
       const acts = document.createElement('div'); acts.className = 'pc-insp-acts';
       const bMain = document.createElement('button'); bMain.type = 'button'; bMain.className = 'pc-pro-btn pri';
-      bMain.textContent = pub.kind ? 'Create Publication' : (pub.studio === 'paramborder' ? 'Open Border Designer' : (pub.studio === 'borderlab' ? 'Open 386-Icon Border Lab' : 'Open Spirograph & Frames'));
+      bMain.textContent = pub.kind ? 'Create Publication' : (pub.studio === 'paramborder' ? 'Open ABDCraft Plugin Slot' : (pub.studio === 'borderlab' ? 'Open 386-Icon Border Lab' : 'Open Spirograph & Frames'));
       bMain.onclick = () => launchNative(pub);
       acts.appendChild(bMain);
 
