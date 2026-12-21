@@ -24,6 +24,11 @@
       ['arch', 'Design & Architecture Quarterly', 'Swiss slate & copper grid across every signature page'],
       ['culinary', 'Table & Harvest Culinary', 'Forest & terracotta editorial with recipe tables & spreads'],
     ],
+    book: [
+      ['novel', 'Trade Novel / Literary Fiction', 'Wraparound cover + spine, Title, Copyright/ISBN, TOC, Chapter 1 Drop Cap & threaded spreads'],
+      ['nonfiction', 'Non-Fiction / Technical Handbook', 'Modern teal/slate cover + spine, numbered chapters, specs table, callout box & running folios'],
+      ['illustrated', 'Illustrated Storybook / Photo Book', 'Layered full-bleed cover, display typography & transparent alpha cutouts with contour wrap'],
+    ],
     flyer: [
       ['concert', 'Acoustic Night (Layered + Guitar Wrap)', 'Midnight gold full-page bg, transparent acoustic guitar & contour wrap'],
       ['bistro', 'Artisan Cafe & Bistro (Layered + Coffee)', 'Warm linen layered bg, steaming coffee cutout, contour wrap & menu'],
@@ -808,6 +813,203 @@
     return true;
   }
 
+  // ------------------------------------------------------------------ Book Publisher Templates (Cover + Spine + Interior)
+  async function buildBook(ctx, tpl) {
+    const { PC, canvas, on, T, put, px, ptPx, fam } = ctx;
+    const d = PC.doc;
+    const themes = {
+      novel: {
+        title: 'THE NORTHSTAR CHRONICLES',
+        subtitle: 'A Novel of Craft, Time & Forgotten Printing Houses',
+        author: 'ELENA M. VASQUEZ',
+        publisher: 'NORTHSTAR LITERARY PRESS',
+        isbn: '978-1-964820-41-7',
+        bg: '#0f2730', accent: '#c9a252', ink: '#1e293b', soft: '#f8f5ee',
+        headFont: 'Playfair Display', bodyFont: 'Libre Baskerville',
+        blurb: 'In a coastal town where the last letterpress shop still hums at dawn, a young typesetter discovers a manuscript hidden inside a walnut type cabinet—setting off a journey across four decades of print, memory, and craft.',
+        ch1Title: 'Chapter One',
+        ch1Sub: 'The Type Cabinet on Harbor Street',
+        ch1Body: 'Morning fog curled off the harbor like damp newsprint as Clara unlocked the heavy oak door of Northstar Press. Inside, the air smelled faintly of linseed oil, warm lead, and cedar shavings—a scent she had known since childhood.\n\nOn the imposing stone sat the proof she had pulled before midnight: crisp 11-point Baskerville set in twenty-four-pica measure, every hyphen balanced, every quotation mark hung cleanly in the optical margin. Good typography, her grandfather used to say, was like a clear windowpane—you only noticed it when someone left a smudge.\n\nHalfway through sorting a tray of 18-point ligatures, her fingers brushed a folded signature tucked behind the lower-case drawer. The paper was heavy cotton rag, deckle-edged and faintly yellowed, stamped in publisher teal with a single line: First Proof — Do Not Distribute.\n\nShe carried the pages to the tall north window, where the gray Atlantic light fell squarely across the galley proofs. Whoever had set this book had measured every lead and em-quad with extraordinary care—and had stopped abruptly at the bottom of page forty-two.',
+        ch2Title: 'Chapter Two',
+        ch2Sub: 'Ink, Paper, and the Second Signature',
+        ch2Body: 'By noon the rain had cleared, leaving the harbor glass-flat and bright. Clara spread the recovered sheets along the bindery table beside her brass line gauge and loupe.\n\nEach folio carried a tiny printer’s fleur-de-lis next to the page number, a mark used only by three workshops along the coast between 1954 and 1978. In the margin of the third leaf, a penciled note in a brisk hand read: Check spine bulk for 60 lb cream before locking the chase.\n\nShe opened the ledger book beneath the counter and began turning back through the decades, one autumn issue at a time.',
+      },
+      nonfiction: {
+        title: 'MODERN EDITORIAL PRODUCTION',
+        subtitle: 'Precision Typography, Grids & Commercial Print Systems',
+        author: 'DR. MARCUS CHEN & R. ALVAREZ',
+        publisher: 'PRESSCRAFT TECHNICAL SERIES',
+        isbn: '978-1-964820-88-2',
+        bg: '#132a33', accent: '#0d9488', ink: '#0f172a', soft: '#f1f5f9',
+        headFont: 'Oswald', bodyFont: 'Libre Baskerville',
+        blurb: 'A practical studio handbook covering exact metric/imperial measurement systems, multi-column grid geometry, CMYK ink separation, optical margins, saddle-stitch imposition, and print-ready PDF workflows.',
+        ch1Title: 'Chapter 1 · Foundations',
+        ch1Sub: 'Measurement Precision & Page Geometry',
+        ch1Body: 'Every reliable publication begins with an unambiguous coordinate system. Whether a book is trimmed to US Trade 6 × 9 inches or ISO A5 148 × 210 millimeters, interior gutters must accommodate the physical mechanics of the binding method.\n\nFor perfect-bound paperbacks, the inside gutter margin should exceed the outer trim margin by at least 4 to 6 millimeters so lines never disappear into the adhesive fold. Casewrap hardcovers require an additional board overhang allowance on the wraparound cover.\n\nIn PressCraft, all coordinates are stored in exact millimeters and converted on the fly to inches, picas, points, and ciceros without rounding drift across operating systems or display resolutions.',
+        ch2Title: 'Chapter 2 · Prepress',
+        ch2Sub: 'Color Separations & Bleed Verification',
+        ch2Body: 'Before sending a book to a commercial press or print-on-demand bureau, verify three checkpoints: effective image resolution at 300 DPI or higher, full 3 mm bleed extension on all full-bleed artwork, and Total Area Coverage (TAC) below 300% on uncoated stocks.\n\nUse the built-in CMYK Separations Inspector to check each process plate individually and export a print-ready PDF with crop marks, registration targets, and color control bars.',
+      },
+      illustrated: {
+        title: 'THE BOTANICAL NOTEBOOK',
+        subtitle: 'A Field Guide to Studio Flora, Light & Watercolor',
+        author: 'CLARA & JULIAN MERCER',
+        publisher: 'WILLOW CREEK EDITIONS',
+        isbn: '978-1-964820-55-4',
+        bg: '#1c3b36', accent: '#d97706', ink: '#1e293b', soft: '#fbf8f2',
+        headFont: 'Playfair Display', bodyFont: 'Libre Baskerville',
+        blurb: 'Blending delicate botanical studies with hands-on studio notes, this illustrated volume celebrates seasonal foliage, natural light, and timeless bookmaking.',
+        ch1Title: 'Plate I · Conservatory Light',
+        ch1Sub: 'Drawing Foliage with Live Contour Wrap',
+        ch1Body: 'In the conservatory at eight in the morning, broad monstera leaves catch the slanted sunlight in layered emerald silhouettes. Notice how text flows gracefully around the natural edges of each botanical specimen without crowding the stem or leaf tips.\n\nEach spread in this illustrated edition pairs generous white space with crisp serif typography, allowing color plates and transparent cutouts to breathe across facing pages.',
+        ch2Title: 'Plate II · Autumn Harvest',
+        ch2Sub: 'Warm Pigments & Paper Grain',
+        ch2Body: 'Cold-pressed cotton paper holds pigment differently than smooth matte coated stock. By testing color proofs at 300 and 600 DPI before final binding, illustrators preserve delicate midtone washes and fine ink linework.',
+      },
+    };
+    const th = themes[tpl] || themes.novel;
+    const isCoverWrap = d.panels[0] && d.panels[0].bookRole === 'cover-wrap';
+    const isCoverFront = d.panels[0] && d.panels[0].bookRole === 'cover-front';
+    const startInterior = (isCoverWrap || isCoverFront) ? 1 : 0;
+
+    // 1. Cover Panel (Full Wraparound Cover + Spine OR Front Cover)
+    if (isCoverWrap) {
+      await on(0, async (p) => {
+        const tw = p.trimW || (p.w / 2), sp = p.spineMm || Math.max(4, p.w - tw * 2);
+        const frontX = tw + sp;
+        // Full wrap dark cover backdrop
+        canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: p.h, fill: th.bg, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+        // Spine accent band
+        canvas.add(PC.buildShape({ type: 'rect', w: sp, h: p.h, fill: '#0b1c22', stroke: th.accent, sw: 0.25 }).set({ left: px(tw), top: 0 }));
+        // Front cover decorative frame
+        canvas.add(PC.buildShape({ type: 'rect', w: tw - 16, h: p.h - 18, fill: null, stroke: th.accent, sw: 0.6 }).set({ left: px(frontX + 8), top: px(9) }));
+        // Front Cover Title, Subtitle & Author
+        put(T({ text: th.title, font: th.headFont, size: Math.min(24, tw * 0.145), fill: '#ffffff', effect: 'solid' }), frontX + tw / 2, p.h * 0.28);
+        canvas.add(PC.buildShape({ type: 'line', w: tw * 0.45, h: 0, stroke: th.accent, sw: 0.8 }).set({ left: px(frontX + tw * 0.275), top: px(p.h * 0.41) }));
+        canvas.add(new fabric.Textbox(th.subtitle, { fontFamily: fam(th.bodyFont), fontStyle: 'italic', fontSize: ptPx(10.5), fill: '#e2e8f0', textAlign: 'center', width: px(tw - 28), left: px(frontX + 14), top: px(p.h * 0.45), kind: 'text' }));
+        canvas.add(new fabric.Textbox(th.author, { fontFamily: fam('Oswald'), fontSize: ptPx(11), fill: th.accent, textAlign: 'center', width: px(tw - 24), left: px(frontX + 12), top: px(p.h * 0.82), kind: 'text' }));
+        canvas.add(new fabric.Textbox(th.publisher, { fontFamily: fam('Oswald'), fontSize: ptPx(7.5), fill: '#94a3b8', textAlign: 'center', width: px(tw - 24), left: px(frontX + 12), top: px(p.h * 0.89), kind: 'text' }));
+        // Spine rotated title (reads top-to-bottom like US books)
+        if (sp >= 5) {
+          const spTxt = new fabric.IText(`${th.title}  ·  ${th.author}`, { fontFamily: fam('Oswald'), fontSize: ptPx(Math.min(10, sp * 0.85)), fill: '#ffffff', originX: 'center', originY: 'center', angle: 90, left: px(tw + sp / 2), top: px(p.h / 2), kind: 'text' });
+          canvas.add(spTxt);
+        }
+        // Back Cover Blurb + ISBN Barcode Box
+        canvas.add(new fabric.Textbox('ABOUT THIS EDITION', { fontFamily: fam('Oswald'), fontSize: ptPx(9.5), fill: th.accent, width: px(tw - 28), left: px(14), top: px(p.h * 0.18), kind: 'text' }));
+        canvas.add(new fabric.Textbox(th.blurb, { fontFamily: fam(th.bodyFont), fontSize: ptPx(9.5), lineHeight: 1.48, fill: '#e2e8f0', width: px(tw - 28), left: px(14), top: px(p.h * 0.24), kind: 'text' }));
+        // ISBN box bottom-right of back cover
+        canvas.add(PC.buildShape({ type: 'rect', w: 42, h: 22, fill: '#ffffff', stroke: '#94a3b8', sw: 0.3 }).set({ left: px(tw - 54), top: px(p.h - 34) }));
+        canvas.add(new fabric.Textbox(`ISBN ${th.isbn}\n||||||||||||| |||||||||||||`, { fontFamily: fam('Oswald'), fontSize: ptPx(7.5), fill: '#111827', textAlign: 'center', width: px(40), left: px(tw - 53), top: px(p.h - 31), kind: 'text' }));
+      });
+    } else if (isCoverFront) {
+      await on(0, async (p) => {
+        canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: p.h, fill: th.bg, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+        canvas.add(PC.buildShape({ type: 'rect', w: p.w - 16, h: p.h - 18, fill: null, stroke: th.accent, sw: 0.6 }).set({ left: px(8), top: px(9) }));
+        put(T({ text: th.title, font: th.headFont, size: Math.min(24, p.w * 0.145), fill: '#ffffff', effect: 'solid' }), p.w / 2, p.h * 0.30);
+        canvas.add(new fabric.Textbox(th.subtitle, { fontFamily: fam(th.bodyFont), fontStyle: 'italic', fontSize: ptPx(10.5), fill: '#e2e8f0', textAlign: 'center', width: px(p.w - 28), left: px(14), top: px(p.h * 0.48), kind: 'text' }));
+        canvas.add(new fabric.Textbox(th.author, { fontFamily: fam('Oswald'), fontSize: ptPx(11), fill: th.accent, textAlign: 'center', width: px(p.w - 24), left: px(12), top: px(p.h * 0.82), kind: 'text' }));
+      });
+    }
+
+    // 2. Title Page (i)
+    if (d.panels[startInterior]) {
+      await on(startInterior, async (p) => {
+        const m = 18;
+        put(T({ text: th.title, font: th.headFont, size: Math.min(20, p.w * 0.12), fill: th.ink, effect: 'solid' }), p.w / 2, p.h * 0.28);
+        canvas.add(PC.buildShape({ type: 'line', w: p.w * 0.35, h: 0, stroke: th.accent, sw: 0.7 }).set({ left: px(p.w * 0.325), top: px(p.h * 0.38) }));
+        canvas.add(new fabric.Textbox(th.subtitle, { fontFamily: fam(th.bodyFont), fontStyle: 'italic', fontSize: ptPx(10.5), fill: '#475569', textAlign: 'center', width: px(p.w - 2 * m), left: px(m), top: px(p.h * 0.42), kind: 'text' }));
+        canvas.add(new fabric.Textbox(th.author, { fontFamily: fam('Oswald'), fontSize: ptPx(11), fill: th.ink, textAlign: 'center', width: px(p.w - 2 * m), left: px(m), top: px(p.h * 0.56), kind: 'text' }));
+        canvas.add(new fabric.Textbox(`${th.publisher}\nFirst PressCraft Edition`, { fontFamily: fam(th.bodyFont), fontSize: ptPx(8.5), fill: '#64748b', textAlign: 'center', width: px(p.w - 2 * m), left: px(m), top: px(p.h * 0.84), kind: 'text' }));
+      });
+    }
+
+    // 3. Copyright & ISBN Page (ii)
+    if (d.panels[startInterior + 1]) {
+      await on(startInterior + 1, async (p) => {
+        const m = 18;
+        const trim = (PC.BOOK_TRIMS && PC.BOOK_TRIMS[d.bookTrim]) || { name: '6 × 9 in' };
+        const bind = (PC.BOOK_BINDINGS && PC.BOOK_BINDINGS[d.bookBinding]) || { name: 'Perfect Bound' };
+        const copyText = `Copyright © 2026 by ${th.author}\n\nAll rights reserved. No part of this publication may be reproduced, distributed, or transmitted in any form without prior written permission of the publisher.\n\nPublished by ${th.publisher}\nISBN: ${th.isbn}\nTrim Format: ${trim.name}\nBinding: ${bind.name}\n\nTypeset in ${th.headFont} & ${th.bodyFont} using PressCraft Studio.\nPrinted on archival acid-free book paper.\n\n10 9 8 7 6 5 4 3 2 1`;
+        canvas.add(new fabric.Textbox(copyText, { fontFamily: fam(th.bodyFont), fontSize: ptPx(8.2), lineHeight: 1.5, fill: '#475569', width: px(p.w - 2 * m), left: px(m), top: px(p.h * 0.46), kind: 'text' }));
+      });
+    }
+
+    // 4. Table of Contents (iii)
+    if (d.panels[startInterior + 2]) {
+      await on(startInterior + 2, async (p) => {
+        const m = 18;
+        canvas.add(new fabric.Textbox('CONTENTS', { fontFamily: fam('Oswald'), fontSize: ptPx(14), fill: th.accent, width: px(p.w - 2 * m), left: px(m), top: px(22), kind: 'text' }));
+        canvas.add(PC.buildShape({ type: 'line', w: p.w - 2 * m, h: 0, stroke: th.accent, sw: 0.6 }).set({ left: px(m), top: px(32) }));
+        const tocTbl = PC.buildTable(PC.defaultTable({
+          w: p.w - 2 * m, rowH: 8.5, font: th.bodyFont, size: 9.5, header: false, grid: 'rows', line: '#cbd5e1', lw: 0.2, right: [1], cols: [82, 18],
+          text: `Title & Front Matter | i\nCopyright & Edition Notes | ii\n${th.ch1Title}: ${th.ch1Sub} | 1\n${th.ch2Title}: ${th.ch2Sub} | 4\nAbout the Author & Colophon | ${Math.max(5, d.panels.length - startInterior - 3)}`,
+        }));
+        tocTbl.set({ left: px(m), top: px(38) });
+        canvas.add(tocTbl);
+      });
+    }
+
+    // 5. Chapter 1 Opening & Threaded Continuation
+    const sCh1 = PC.newStory(th.ch1Body, { font: th.bodyFont, size: 10, lead: 1.42, typeset: 'newspaper', align: 'justify', indent: 5, gap: 0, hyphenate: true, opticalMargin: true, dropCapLines: 3, dropCapColor: th.accent });
+    if (d.panels[startInterior + 3]) {
+      await on(startInterior + 3, async (p) => {
+        const inM = 18, outM = 14;
+        canvas.add(new fabric.Textbox(th.ch1Title.toUpperCase(), { fontFamily: fam('Oswald'), fontSize: ptPx(10), fill: th.accent, textAlign: 'center', width: px(p.w - inM - outM), left: px(inM), top: px(24), kind: 'text' }));
+        canvas.add(new fabric.Textbox(th.ch1Sub, { fontFamily: fam(th.headFont), fontSize: ptPx(16), fill: th.ink, textAlign: 'center', width: px(p.w - inM - outM), left: px(inM), top: px(33), kind: 'text' }));
+        canvas.add(PC.buildShape({ type: 'line', w: 34, h: 0, stroke: th.accent, sw: 0.6 }).set({ left: px(p.w / 2 - 17), top: px(46) }));
+        const f1 = PC.newFrame(sCh1, p.w - inM - outM, p.h - 68, 1);
+        f1.set({ left: px(inM), top: px(52) }); canvas.add(f1);
+        if (tpl === 'illustrated' && window.PressCraftCutouts) {
+          await placeCutout('monstera', { sizeMm: Math.min(46, p.w * 0.28), xMm: p.w * 0.72, yMm: p.h * 0.66, wrapShape: 'contour', wrapMode: 'both' });
+        }
+        canvas.add(new fabric.IText('1', { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), fill: '#64748b', originX: 'center', left: px(p.w / 2), top: px(p.h - 12), kind: 'text', masterRole: 'folio' }));
+        PC.flow(canvas, startInterior + 3);
+      });
+    }
+
+    // 6. Chapter 1 Continuation Spread (Page 2)
+    if (d.panels[startInterior + 4]) {
+      await on(startInterior + 4, async (p) => {
+        const inM = 18, outM = 14;
+        canvas.add(new fabric.IText(th.title, { fontFamily: fam('Oswald'), fontSize: ptPx(7.5), fill: '#64748b', left: px(outM), top: px(10), kind: 'text', masterRole: 'header' }));
+        const f2 = PC.newFrame(sCh1, p.w - inM - outM, p.h - 38, 1);
+        f2.set({ left: px(outM), top: px(20) }); canvas.add(f2);
+        if (tpl === 'nonfiction') {
+          const specTbl = PC.buildTable(PC.defaultTable({
+            w: p.w - inM - outM, rowH: 7.5, font: 'Oswald', size: 8.5, header: true, headFill: th.accent, headInk: '#ffffff', stripe: '#f1f5f9',
+            text: 'Trim Format | Dimensions | Ideal Use\nUS Trade 6×9 | 152.4 × 228.6 mm | Novels & Non-Fiction\nDigest 5.5×8.5 | 139.7 × 215.9 mm | Indie & Chapbooks\nISO A5 | 148 × 210 mm | International Editions',
+          }));
+          specTbl.set({ left: px(outM), top: px(p.h - 56) });
+          canvas.add(specTbl);
+        }
+        canvas.add(new fabric.IText('2', { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), fill: '#64748b', left: px(outM), top: px(p.h - 12), kind: 'text', masterRole: 'folio' }));
+        PC.flow(canvas, startInterior + 4);
+      });
+    }
+
+    // 7. Chapter 2 Opening (if panel exists)
+    const ch2Idx = startInterior + 5;
+    if (d.panels[ch2Idx]) {
+      const sCh2 = PC.newStory(th.ch2Body, { font: th.bodyFont, size: 10, lead: 1.42, typeset: 'newspaper', align: 'justify', indent: 5, gap: 0, hyphenate: true, opticalMargin: true, dropCapLines: 3, dropCapColor: th.accent });
+      await on(ch2Idx, async (p) => {
+        const inM = 18, outM = 14;
+        canvas.add(new fabric.Textbox(th.ch2Title.toUpperCase(), { fontFamily: fam('Oswald'), fontSize: ptPx(10), fill: th.accent, textAlign: 'center', width: px(p.w - inM - outM), left: px(inM), top: px(24), kind: 'text' }));
+        canvas.add(new fabric.Textbox(th.ch2Sub, { fontFamily: fam(th.headFont), fontSize: ptPx(16), fill: th.ink, textAlign: 'center', width: px(p.w - inM - outM), left: px(inM), top: px(33), kind: 'text' }));
+        canvas.add(PC.buildShape({ type: 'line', w: 34, h: 0, stroke: th.accent, sw: 0.6 }).set({ left: px(p.w / 2 - 17), top: px(46) }));
+        const f3 = PC.newFrame(sCh2, p.w - inM - outM, p.h - 68, 1);
+        f3.set({ left: px(inM), top: px(52) }); canvas.add(f3);
+        canvas.add(new fabric.IText('3', { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), fill: '#64748b', originX: 'center', left: px(p.w / 2), top: px(p.h - 12), kind: 'text', masterRole: 'folio' }));
+        PC.flow(canvas, ch2Idx);
+      });
+    }
+
+    // Configure A-Master for facing-page running headers/folios
+    d.masters = {
+      A: { name: 'A-Master (Book Interior)', header: th.title, footer: th.author, pageNums: true, folioFormat: '#', folioAlign: 'outside', rule: false, accent: th.accent, marginMm: 14, cols: 0, facingMirror: true },
+      B: { name: 'B-Master (Chapter Opener / Blank)', header: '', footer: '', pageNums: true, folioFormat: '#', folioAlign: 'center', rule: false, accent: th.accent, marginMm: 14, cols: 0, facingMirror: false },
+    };
+  }
+
   window.PressCraftTemplates = {
     CATALOG,
     async build(kind, tpl, helpers) {
@@ -815,6 +1017,7 @@
       if (kind === 'newsletter') { await buildNewsletter(ctx, tpl || 'gazette'); return true; }
       if (kind === 'broadsheet') { await buildBroadsheet(ctx, tpl || 'metro'); return true; }
       if (kind === 'magazine') { await buildMagazine(ctx, tpl || 'northstar'); return true; }
+      if (kind === 'book') { await buildBook(ctx, tpl || 'novel'); return true; }
       if (kind === 'flyer') return await buildFlyerTemplate(ctx, tpl);
       if (kind === 'brochure') return await buildBrochureTemplate(ctx, tpl);
       if (kind === 'emailcard') return await buildEmailCardTemplate(ctx, tpl || 'celebration');

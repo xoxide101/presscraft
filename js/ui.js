@@ -856,7 +856,7 @@
   async function continueStory(where, targetIdx) {
     const o = active(); if (!o || o.kind !== 'art') return;
     const sid = o.art.story, w = mmOf(o.width * o.scaleX), h = Math.min(mmOf(o.height * o.scaleY), 110), cols = o.art.cols;
-    const multiPageKinds = new Set(['newsletter', 'magazine', 'folding_news', 'legal', 'tabloid', 'brochure', 'flyer', 'letterhead']);
+    const multiPageKinds = new Set(['newsletter', 'magazine', 'folding_news', 'book', 'legal', 'tabloid', 'brochure', 'flyer', 'letterhead']);
     if (where === 'next' || typeof targetIdx === 'number') {
       let dest = typeof targetIdx === 'number' ? targetIdx : PC.cur + 1;
       if (dest >= PC.doc.panels.length) {
@@ -1128,7 +1128,7 @@
       return `<button class="page-btn" style="position:relative" data-i="${i}" aria-current="${i === PC.cur}" title="Show ${esc(p.name)}">${mb}<img alt="" src="${thumbs[i] || ''}"><span>${esc(p.name)}</span></button>`;
     }).join('');
     let tools = '';
-    const multiKinds = new Set(['newsletter', 'magazine', 'folding_news', 'legal', 'tabloid', 'flyer', 'letterhead']);
+    const multiKinds = new Set(['newsletter', 'magazine', 'folding_news', 'book', 'legal', 'tabloid', 'flyer', 'letterhead']);
     if (multiKinds.has(d.kind)) {
       tools = `<button class="btn outline" id="pg-add">Add a page</button><button class="btn outline" id="pg-del" ${d.panels.length < 2 ? 'disabled' : ''}>Delete this page</button><button class="btn outline" id="pg-master" title="Configure A-Master / B-Master running headers, footers & auto page numbers">Master Pages…</button>`;
     }
@@ -2009,6 +2009,7 @@
     banner: 'Long messages printed across several pages', newsletter: 'A newspaper with columns, headlines and pictures',
     broadsheet: '4-pane folding Tabloid (11×17) or Broadsheet (17×22) newspaper signature',
     magazine: 'Saddle-stitched multi-page magazine with cover, TOC, feature spread, and back cover',
+    book: 'Full paperback or hardcover book with trim sizes, auto spine wrap cover, chapters, TOC, and facing-page folios',
     stationery: 'Matching letterhead, envelope and business cards', letterhead: 'Your own writing paper with your name on top',
     businesscard: 'Ten to a sheet, front and back', forms: 'Invoices, receipts, order forms, fax covers and memos', certificate: 'Awards and thank-you certificates',
     calendar: 'A month with pictures and notes on the days',
@@ -2069,10 +2070,17 @@
     if (kind === 'banner') body += `<label class="field"><span>Length</span><select class="input" name="pages">${[2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n} pages</option>`).join('')}</select></label>`;
     if (kind === 'newsletter') body += `<label class="field"><span>Pages</span><select class="input" name="pages">${[1, 2, 3, 4].map((n) => `<option value="${n}">${n}</option>`).join('')}</select></label>`;
     if (kind === 'magazine') body += `<label class="field"><span>Signature Pages (Saddle-Stitch)</span><select class="input" name="pages">${[4, 8, 12].map((n) => `<option value="${n}" ${n === 4 ? 'selected' : ''}>${n} pages (${n / 2} duplex spreads)</option>`).join('')}</select></label>`;
+    if (kind === 'book') {
+      body += `<label class="field"><span>Book Trim Size</span><select class="input" name="bookTrim">${Object.entries(PC.BOOK_TRIMS).map(([v, t]) => `<option value="${v}">${t.name}</option>`).join('')}</select></label>`;
+      body += `<div class="field"><span>Binding Style</span>${choice('bookBinding', Object.entries(PC.BOOK_BINDINGS).map(([v, b]) => [v, b.name.split(' (')[0], b.name.includes('(') ? b.name.split('(')[1].replace(')', '') : '']), 'perfect')}</div>`;
+      body += `<div class="row"><label class="field"><span>Interior Paper Stock</span><select class="input" name="bookStock">${Object.entries(PC.BOOK_STOCKS).map(([v, s]) => `<option value="${v}">${s.name}</option>`).join('')}</select></label><label class="field"><span>Target Page Count (for Spine)</span><select class="input" name="pages">${[8, 12, 16, 24, 32, 48, 64, 120, 200, 300].map((n) => `<option value="${n}" ${n === 120 ? 'selected' : ''}>${n} pages</option>`).join('')}</select></label></div>`;
+      body += `<label class="check" style="margin:2px 0"><input type="checkbox" name="bookCover" value="1" checked> Include full wraparound Cover + Spine panel (Panel 1)</label>`;
+      body += `<p class="hint" id="book-spine-info" style="color:#077568;font-weight:600"></p>`;
+    }
     if (kind === 'calendar') body += `<div class="row"><label class="field"><span>Month</span><select class="input" name="month">${Array.from({ length: 12 }, (_, i) => `<option value="${i}" ${i === now.getMonth() ? 'selected' : ''}>${new Date(2024, i, 1).toLocaleDateString(undefined, { month: 'long' })}</option>`).join('')}</select></label><label class="field"><span>Year</span><input class="input" type="number" name="year" value="${now.getFullYear()}"></label></div>`;
     if (kind === 'broadsheet') {
       body += `<div class="field"><span>Folding Newspaper Sheet Size (4 Panes)</span>${choice('paper', [['Tabloid', 'Tabloid Fold (11 × 17 in)', '4 panes · 8.5 × 11 in each'], ['Broadsheet', 'Broadsheet Fold (17 × 22 in)', '4 panes · 11 × 17 in each']], 'Tabloid')}</div>`;
-    } else if (kind !== 'labels' && kind !== 'postcard') {
+    } else if (kind !== 'labels' && kind !== 'postcard' && kind !== 'book') {
       const papers = ['newsletter', 'magazine', 'flyer', 'sign', 'brochure', 'letterhead', 'forms', 'certificate', 'calendar'].includes(kind)
         ? [['Letter', 'Letter', '8.5 × 11 in'], ['Legal', 'Legal', '8.5 × 14 in'], ['Tabloid', 'Tabloid', '11 × 17 in'], ['A4', 'A4', '210 × 297 mm']]
         : [['Letter', 'Letter', '8.5 × 11 in'], ['A4', 'A4', '210 × 297 mm']];
@@ -2087,6 +2095,25 @@
     body += `<div class="field"><span>Start with</span>${choice('start', [['example', 'An example', 'A ready-made design to change'], ['blank', 'A blank page', '']], 'example')}</div>`;
     $('setup-title').textContent = `New ${PC.KINDS[kind].name.toLowerCase()}`;
     $('setup-body').innerHTML = body;
+    if (kind === 'book') {
+      const updateBookCalc = () => {
+        const trimId = $('setup-body').querySelector('[name=bookTrim]')?.value || 'trade6x9';
+        const bindId = $('setup-body').querySelector('[name=bookBinding]:checked')?.value || 'perfect';
+        const stockId = $('setup-body').querySelector('[name=bookStock]')?.value || 'cream60';
+        const pgCnt = Number($('setup-body').querySelector('[name=pages]')?.value || 120);
+        const tr = PC.BOOK_TRIMS[trimId] || PC.BOOK_TRIMS.trade6x9;
+        const sp = PC.bookSpineMm(pgCnt, stockId, bindId);
+        const wrapW = +(tr.w * 2 + sp).toFixed(1);
+        const infoEl = $('book-spine-info');
+        if (infoEl) {
+          infoEl.textContent = sp > 0
+            ? `Calculated Spine: ${sp.toFixed(2)} mm (${(sp / 25.4).toFixed(3)} in) · Full Wrap Cover: ${wrapW} × ${tr.h} mm (${(wrapW / 25.4).toFixed(2)} × ${(tr.h / 25.4).toFixed(2)} in)`
+            : `No glued spine (${PC.BOOK_BINDINGS[bindId].name}) · Trim: ${tr.w} × ${tr.h} mm (${(tr.w / 25.4).toFixed(2)} × ${(tr.h / 25.4).toFixed(2)} in)`;
+        }
+      };
+      $('setup-body').addEventListener('change', updateBookCalc);
+      updateBookCalc();
+    }
     $('setup').hidden = false;
   }
   $('setup-cancel').onclick = () => { $('setup').hidden = true; };
@@ -2094,7 +2121,13 @@
     const f = new FormData(); $('setup-body').querySelectorAll('input:checked, select, input[type=number]').forEach((el) => f.set(el.name, el.value));
     const look = f.get('look') || 'modern';
     const pcSize = f.get('pcSize') || '4x6', paper = setupKind === 'postcard' ? (pcSize === 'a6' ? 'A4' : 'Letter') : f.get('paper') || 'Letter';
-    const d = PC.newDoc({ kind: setupKind, paper, dpi: +(f.get('dpi') || 300), pcSize, stock: f.get('stock') || undefined, form: f.get('form') || undefined, orient: f.get('orient') || undefined, fold: f.get('fold') || undefined, bannerPages: +(f.get('pages') || 4), pages: +(f.get('pages') || 1), retro: look !== 'modern', retroMode: look === 'color' ? 'color' : 'bw' });
+    const d = PC.newDoc({
+      kind: setupKind, paper, dpi: +(f.get('dpi') || 300), pcSize, stock: f.get('stock') || undefined, form: f.get('form') || undefined,
+      orient: f.get('orient') || undefined, fold: f.get('fold') || undefined, bannerPages: +(f.get('pages') || 4), pages: +(f.get('pages') || 1),
+      bookTrim: f.get('bookTrim') || 'trade6x9', bookBinding: f.get('bookBinding') || 'perfect', bookStock: f.get('bookStock') || 'cream60',
+      bookCover: setupKind === 'book' ? !!$('setup-body').querySelector('[name=bookCover]')?.checked : true,
+      retro: look !== 'modern', retroMode: look === 'color' ? 'color' : 'bw',
+    });
     $('setup').hidden = true; setStartVisible(false);
     PC.doc = d; PC.cur = 0; Object.keys(thumbs).forEach((k) => delete thumbs[k]);
     if (f.get('start') === 'example') await PC.examples(d.kind, { template: f.get('template') || '', month: +(f.get('month') ?? new Date().getMonth()), year: +(f.get('year') || new Date().getFullYear()) });

@@ -51,6 +51,7 @@
     newsletter: { name: 'Newsletter', icon: 'news', group: 'Promote' },
     broadsheet: { name: 'Folding Newspaper (4-Pane)', icon: 'news', group: 'Promote' },
     magazine: { name: 'Magazine', icon: 'news', group: 'Promote' },
+    book: { name: 'Book (Paperback / Hardcover)', icon: 'news', group: 'Promote' },
     stationery: { name: 'Stationery set', icon: 'stationery', group: 'Business' },
     letterhead: { name: 'Letterhead', icon: 'letter', group: 'Business' },
     businesscard: { name: 'Business cards', icon: 'bcard', group: 'Business' },
@@ -161,11 +162,40 @@
       const sel = bd.querySelector('[aria-pressed=true]') || bd.querySelector('[data-f]'); sel.focus(); sel.scrollIntoView({ block: 'nearest' });
     });
   }
+  const BOOK_TRIMS = {
+    trade6x9:      { name: 'US Trade Paperback (6 × 9 in)',        w: 152.4, h: 228.6 },
+    digest55x85:   { name: 'Digest / Indie Novel (5.5 × 8.5 in)',  w: 139.7, h: 215.9 },
+    novel5x8:      { name: 'Classic Fiction (5 × 8 in)',           w: 127.0, h: 203.2 },
+    pocket425x687: { name: 'Mass Market Pocket (4.25 × 6.87 in)',  w: 108.0, h: 174.6 },
+    royal614x921:  { name: 'UK Royal Hardcover (6.14 × 9.21 in)',  w: 156.0, h: 234.0 },
+    a5:            { name: 'ISO A5 Paperback (148 × 210 mm)',      w: 148.0, h: 210.0 },
+    square85:      { name: 'Square Photo / Kids (8.5 × 8.5 in)',   w: 215.9, h: 215.9 },
+    textbook85x11: { name: 'Textbook / Manual (8.5 × 11 in)',      w: 215.9, h: 279.4 },
+  };
+  const BOOK_BINDINGS = {
+    perfect:   { name: 'Perfect Bound Paperback (Softcover)', coverExtraMm: 0.6, gutterMm: 18 },
+    hardcover: { name: 'Casewrap Hardcover (Boards + Spine)', coverExtraMm: 4.5, gutterMm: 20 },
+    saddle:    { name: 'Saddle-Stitch Chapbook / Booklet',    coverExtraMm: 0,   gutterMm: 14 },
+    spiral:    { name: 'Spiral / Coil / Wire-O Workbook',     coverExtraMm: 0,   gutterMm: 22 },
+  };
+  const BOOK_STOCKS = {
+    cream60:  { name: '60 lb Cream Uncoated (222 PPI)',    mmPerSheet: 0.114 },
+    white50:  { name: '50 lb White Trade (260 PPI)',       mmPerSheet: 0.098 },
+    coated80: { name: '80 lb Matte/Gloss Photo (200 PPI)', mmPerSheet: 0.127 },
+  };
+  function bookSpineMm(pages, stockId, bindingId) {
+    const p = Math.max(4, Number(pages) || 120);
+    const st = BOOK_STOCKS[stockId] || BOOK_STOCKS.cream60;
+    const bd = BOOK_BINDINGS[bindingId] || BOOK_BINDINGS.perfect;
+    if (bindingId === 'saddle' || bindingId === 'spiral') return 0;
+    return +((Math.ceil(p / 2) * st.mmPerSheet) + bd.coverExtraMm).toFixed(2);
+  }
   const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'wrapProp', 'wrapPropPct', 'wrapAlpha', 'trimMask', 'objId', 'revMeta', 'revLog', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
 
   const PC = (window.PC = {
     DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,
     px, mmOf, ptPx, pxPt, PAPER, KINDS, FONTS, fam, unfam, PROPS, LABEL_STOCK, BCARD, POSTCARD, DISC, ENVELOPE, FORMS,
+    BOOK_TRIMS, BOOK_BINDINGS, BOOK_STOCKS, bookSpineMm,
     DPI_PRESETS: [72, 96, 150, 200, 300, 600, 1200, 2400],
     getDocDpi() {
       const v = Number((PC.doc && (PC.doc.dpi || (PC.doc.print && PC.doc.print.dpi))) || 300);
@@ -397,6 +427,34 @@
         ));
         return named(names, pw, ph);
       }
+      case 'book': {
+        const trim = BOOK_TRIMS[d.bookTrim] || BOOK_TRIMS.trade6x9;
+        const binding = d.bookBinding || 'perfect';
+        const stock = d.bookStock || 'cream60';
+        const totalPages = Math.max(4, Number(d.pages) || 120);
+        const spine = bookSpineMm(totalPages, stock, binding);
+        const out = [];
+        if (d.bookCover !== false && (binding === 'perfect' || binding === 'hardcover')) {
+          out.push({
+            name: `Wrap Cover (Spine ${spine.toFixed(1)}mm)`,
+            w: +(trim.w * 2 + spine).toFixed(2),
+            h: trim.h,
+            folds: [trim.w, +(trim.w + spine).toFixed(2)],
+            bookRole: 'cover-wrap',
+            spineMm: spine,
+            trimW: trim.w,
+          });
+        } else if (d.bookCover !== false) {
+          out.push({ name: 'Front Cover', w: trim.w, h: trim.h, bookRole: 'cover-front' });
+        }
+        const starterCount = Math.min(Math.max(4, totalPages), 12);
+        const labels = ['Title Page (i)', 'Copyright & ISBN (ii)', 'Table of Contents (iii)', 'Chapter 1 · Opening (1)', 'Chapter 1 · Spread (2)', 'Chapter 1 · Cont. (3)', 'Chapter 2 · Opening (4)', 'Chapter 2 · Spread (5)'];
+        for (let i = 0; i < starterCount; i++) {
+          const nm = labels[i] || (i === starterCount - 1 ? `About the Author / Colophon (${i - 2})` : `Interior Page (${i - 2})`);
+          out.push({ name: nm, w: trim.w, h: trim.h, bookRole: 'interior', masterId: i >= 3 ? 'A' : 'none' });
+        }
+        return out;
+      }
       case 'calendar': return [{ name: 'Calendar', w: page[0], h: page[1] }];
       case 'letterhead': return [{ name: 'Letterhead', w: pw, h: ph }];
       case 'forms': return [{ name: (FORMS.find(([v]) => v === d.form) || FORMS[0])[1], w: pw, h: ph }];
@@ -411,6 +469,7 @@
     const d = { app: 'PressCraft', version: 2, dpi: targetDpi, metricSpec: { standard: 'ISO-DTP-150DPI', dpi: DPI, targetDpi, mmPerInch: MM_PER_INCH, ptPerInch: PT_PER_INCH, pcPerInch: PC_PER_INCH, mmPerCicero: MM_PER_CICERO }, kind: o.kind, paper: o.paper || 'Letter', orient: o.orient || (o.kind === 'calendar' || o.kind === 'certificate' ? 'landscape' : 'portrait'),
       fold: o.fold || (o.kind === 'brochure' ? 'tri' : 'quarter'), bannerPages: o.bannerPages || 4, pages: o.pages || 1, retro: !!o.retro, retroMode: o.retroMode || 'bw', retroDot: o.retroDot || 0.42,
       pcSize: o.pcSize || '4x6', stock: o.stock || (o.paper === 'A4' ? 'L7160' : '5160'), form: o.form || 'invoice', addresses: '', labelStart: 1,
+      bookTrim: o.bookTrim || 'trade6x9', bookBinding: o.bookBinding || 'perfect', bookStock: o.bookStock || 'cream60', bookCover: o.bookCover !== false, bookSpinePages: o.bookSpinePages || o.pages || 120,
       print: { dpi: targetDpi, media: 'plain' }, stories: {}, nextStory: 1, name: o.name || KINDS[o.kind].name };
     if (d.kind === 'labels' && LABEL_STOCK[d.stock].page === A4) d.paper = 'A4';
     if (d.kind === 'labels' && LABEL_STOCK[d.stock].page === LETTER) d.paper = 'Letter';

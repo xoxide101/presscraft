@@ -157,6 +157,37 @@
         }
         break;
       }
+      case 'book': {
+        let startIdx = 0;
+        const p0 = d.panels[0];
+        if (p0 && p0.bookRole === 'cover-wrap') {
+          const spMarks = (p0.folds || []).flatMap((fx) => [fold(fx, 0, fx, 8), fold(fx, p0.h - 8, fx, p0.h)]);
+          sheet(p0.w, p0.h, [{ i: 0, x: 0, y: 0, w: p0.w, h: p0.h, cut: true }], `Full Wraparound Cover (Back + ${p0.spineMm || 0} mm Spine + Front).`, spMarks);
+          startIdx = 1;
+        }
+        const interior = d.panels.slice(startIdx);
+        if (d.bookBinding === 'saddle' && interior.length >= 2) {
+          const tw = interior[0].w, th = interior[0].h, n = interior.length;
+          const total = Math.max(4, Math.ceil(n / 4) * 4), spreads = total / 4;
+          for (let s = 0; s < spreads; s++) {
+            const outL = total - 1 - 2 * s, outR = 2 * s;
+            const inL = 2 * s + 1, inR = total - 2 - 2 * s;
+            const itemsOut = [];
+            if (outL < n) itemsOut.push({ i: startIdx + outL, x: 0, y: 0, w: tw, h: th });
+            if (outR < n) itemsOut.push({ i: startIdx + outR, x: tw, y: 0, w: tw, h: th });
+            sheet(tw * 2, th, itemsOut, `Chapbook Sig ${s + 1} Outside: p.${outL + 1} + p.${outR + 1}.`, [fold(tw, 0, tw, 8), fold(tw, th - 8, tw, th)]);
+            const itemsIn = [];
+            if (inL < n) itemsIn.push({ i: startIdx + inL, x: 0, y: 0, w: tw, h: th });
+            if (inR < n) itemsIn.push({ i: startIdx + inR, x: tw, y: 0, w: tw, h: th });
+            sheet(tw * 2, th, itemsIn, `Chapbook Sig ${s + 1} Inside: p.${inL + 1} + p.${inR + 1}.`, [fold(tw, 0, tw, 8), fold(tw, th - 8, tw, th)]);
+          }
+        } else {
+          interior.forEach((p, idx) => {
+            sheet(p.w, p.h, [{ i: startIdx + idx, x: 0, y: 0, w: p.w, h: p.h }], `Interior ${idx + 1}: ${p.name}`);
+          });
+        }
+        break;
+      }
       case 'postcard': {
         const spec = PC.POSTCARD[d.pcSize] || PC.POSTCARD['4x6'];
         sheet(spec.page[0], spec.page[1], grid(spec, 0, { cut: true }), 'Fronts. Cut at the marks.');
