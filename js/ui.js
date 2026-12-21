@@ -278,12 +278,47 @@
       place(t);
     },
     image(file) {
+      if (!file) return;
+      const isSvg = /svg/i.test(file.type || '') || /\.svg$/i.test(file.name || '');
+      const placeDataUrl = (url) => {
+        fabric.Image.fromURL(url, (img) => {
+          if (!img || !img.width || !img.height) return toast('Could not load that image.');
+          const s = px(Math.min(panel().w, panel().h) * 0.42) / Math.max(1, img.width, img.height);
+          img.set({ scaleX: s, scaleY: s, kind: 'image', wrap: true, wrapMode: 'both', wrapShape: 'contour', name: (file.name || 'Clip Art').replace(/\.[^.]+$/, '') });
+          place(img);
+        }, { crossOrigin: 'anonymous' });
+      };
+      if (isSvg) {
+        const rd = new FileReader();
+        rd.onload = () => {
+          const raw = String(rd.result || '');
+          const vb = /viewBox="([^"]+)"/i.exec(raw);
+          let w = 640, h = 640;
+          if (vb) {
+            const p = vb[1].trim().split(/[\s,]+/).map(Number);
+            if (p.length === 4 && p[2] > 0 && p[3] > 0) {
+              const sc = 900 / Math.max(p[2], p[3]);
+              w = Math.max(64, Math.round(p[2] * sc));
+              h = Math.max(64, Math.round(p[3] * sc));
+            }
+          }
+          const el = new Image();
+          el.onload = () => {
+            try {
+              const c = document.createElement('canvas');
+              c.width = w; c.height = h;
+              c.getContext('2d').drawImage(el, 0, 0, w, h);
+              placeDataUrl(c.toDataURL('image/png'));
+            } catch { placeDataUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw)); }
+          };
+          el.onerror = () => toast('Could not render that SVG clip art.');
+          el.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(raw);
+        };
+        rd.readAsText(file);
+        return;
+      }
       const r = new FileReader();
-      r.onload = () => fabric.Image.fromURL(r.result, (img) => {
-        const s = px(Math.min(panel().w, panel().h) * 0.5) / Math.max(img.width, img.height);
-        img.set({ scaleX: s, scaleY: s, kind: 'image', wrap: true });
-        place(img);
-      });
+      r.onload = () => placeDataUrl(r.result);
       r.readAsDataURL(file);
     },
     // A barcode or QR code from BarcodeCraft's window: a 600 DPI picture placed at its real size in mm.
@@ -668,6 +703,9 @@
     document.querySelectorAll('.tab').forEach((t) => t.setAttribute('aria-selected', String(t.dataset.tab === name)));
     ['pages', 'art', 'borders', 'magic', 'dingbats'].forEach((n) => { $('tab-' + n).hidden = n !== name; });
     $('app').querySelector('.work').classList.add('show-left');
+    if (window.PressCraftDock && typeof window.PressCraftDock.setOpen === 'function') {
+      window.PressCraftDock.setOpen('assets', true);
+    }
   }
   PC.ui.showTab = showTab;
   const svgUrl = (s) => 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(s);
@@ -2240,7 +2278,7 @@
       ] },
       { id: 'insert', label: 'Insert', hue: '#0d9488', groups: [
         ['Office Text & Table', [C('Text box', 'Text Box', IC.textbox, { big: true, title: 'Insert formatted text box' }), C('Table', 'Table', I.table, { big: true, title: 'Insert Word/Office table' }), C('Title', 'WordArt / Title', IC.title, { big: true, title: 'Display Title / WordArt' }), { col: [C('Text', 'Simple Text', I.text), { label: 'Date & Time', icon: I.calendar, run: () => insertDate() }, C('Symbols and emoji', 'Symbol…', IC.star)] }]],
-        ['Office Media & Shapes', [C('My own picture', 'Picture File', I.import, { big: true }), C('Picture…', 'Clip Art', I.picture, { big: true }), { col: [
+        ['Office Media & Shapes', [C('My own picture', 'Picture File', I.import, { big: true }), C('Picture…', 'Clip Art', I.picture, { big: true }), C('Clip art from the library…', 'Clip Art Lib', I.picture, { big: true }), { col: [
           { row: [C('Box', 'Box', SH.rect, ico), C('Rounded box', 'Rounded', SH.rounded, ico), C('Circle', 'Circle', SH.ellipse, ico), C('Triangle', 'Triangle', SH.triangle, ico), C('Arrow', 'Arrow', SH.arrow, ico), C('Line', 'Line', I.line, ico)] },
           { row: [C('Diamond', 'Diamond', SH.diamond, ico), C('Pentagon', 'Pentagon', SH.pentagon, ico), C('Hexagon', 'Hexagon', SH.hexagon, ico), C('Star shape', 'Star', SH.star, ico), { label: 'Import Doc…', icon: I.import, run: () => window.PressCraftDTP && window.PressCraftDTP.openContentImport() }] },
         ] }]],
