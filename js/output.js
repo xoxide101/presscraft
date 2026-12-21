@@ -37,8 +37,8 @@
     });
     return items;
   }
-  const hasContent = (i) => { const p = PC.doc.panels[i]; return !!(p && p.json && p.json.objects && p.json.objects.length) || (p && p.bg && p.bg !== '#ffffff'); };
-  PC.addressList = () => String(PC.doc.addresses || '').split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean);
+  const hasContent = (i) => { const p = PC.doc && PC.doc.panels && PC.doc.panels[i]; return !!(p && p.json && p.json.objects && p.json.objects.length) || (p && p.bg && p.bg !== '#ffffff'); };
+  PC.addressList = () => (!PC.doc ? [] : String(PC.doc.addresses || '').split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean));
   PC.layout = function () {
     PC.saveLive();
     const d = PC.doc, [pw, ph] = PAPER[d.paper] || PAPER.Letter, S = [];

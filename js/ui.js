@@ -20,7 +20,7 @@
   const guides = document.createElement('div'); guides.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3'; container.append(guides);
   const holeEl = document.createElement('div'); holeEl.className = 'disc-hole'; holeEl.hidden = true; container.append(holeEl);
   const active = () => canvas.getActiveObject();
-  const panel = () => PC.doc.panels[PC.cur];
+  const panel = () => (PC.doc && PC.doc.panels && PC.doc.panels[PC.cur]) || { name: 'Page', w: 215.9, h: 279.4, bg: '#ffffff' };
   const kindOf = (o) => (o ? o.kind || (/text/.test(o.type) ? 'text' : o.type === 'image' ? 'image' : o.type) : null);
   let autoFit = true;
 
@@ -37,6 +37,7 @@
   }
   PC.fitZoom = fitZoom;
   function setZoom(z) {
+    if (!PC.doc) return;
     const p = panel(); PC.zoom = Math.max(0.1 * PC.DPI / 96, Math.min(5 * PC.DPI / 96, z));
     canvas.setDimensions({ width: Math.round(px(p.w) * PC.zoom), height: Math.round(px(p.h) * PC.zoom) });
     canvas.setZoom(PC.zoom);
@@ -403,7 +404,7 @@
 
   // ------------------------------------------------------------------ inserting things
   const centreOf = () => ({ x: px(panel().w) / 2, y: px(panel().h) / 2 });
-  function place(o, at) { const c = at || centreOf(); o.setPositionByOrigin(new fabric.Point(c.x, c.y), 'center', 'center'); canvas.add(o); canvas.setActiveObject(o); o.setCoords(); canvas.requestRenderAll(); reflow(); }
+  function place(o, at) { if (!PC.doc) return; const c = at || centreOf(); o.setPositionByOrigin(new fabric.Point(c.x, c.y), 'center', 'center'); canvas.add(o); canvas.setActiveObject(o); o.setCoords(); canvas.requestRenderAll(); reflow(); }
   const scaleK = () => Math.min(panel().w, panel().h) / 140; // sizes are tuned for a card-sized panel
   function fitTitle(t, maxW, maxH) {
     let g = PC.buildTitle(t);
@@ -1739,7 +1740,14 @@
     $('start-resume').hidden = !PC.doc && !PC.autosaved();
   }
   PC.ui.showStart = showStart;
-  $('start-resume').onclick = async () => { if (!PC.doc) await openDoc(PC.autosaved()); $('start').hidden = true; };
+  $('start-resume').onclick = async () => {
+    try {
+      if (!PC.doc) await openDoc(PC.autosaved());
+      $('start').hidden = true;
+    } catch (err) {
+      toast('Could not resume last project: ' + (err && err.message ? err.message : 'invalid data'));
+    }
+  };
   $('start-open').onclick = () => $('open-input').click();
   const choice = (name, opts, val) => `<div class="choice">${opts.map(([v, t, s]) => `<label><input type="radio" name="${name}" value="${v}" ${String(v) === String(val) ? 'checked' : ''}><b>${t}</b>${s ? `<small>${s}</small>` : ''}</label>`).join('')}</div>`;
   let setupKind = 'card';
@@ -2192,7 +2200,14 @@
   }
   $('open-input').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
-    try { await openDoc(JSON.parse(await f.text())); fileName = f.name; myFile = null; toast('Opened ' + f.name); } catch (err) { info('Could not open', `<p>${esc(err.message)}</p>`); }
+    try {
+      await openDoc(JSON.parse(await f.text()));
+      fileName = f.name; myFile = null; toast('Opened ' + f.name);
+    } catch (err) {
+      const msg = (err && err.message) ? err.message : 'This is not a PressCraft project.';
+      toast('Could not open: ' + msg);
+      info('Could not open', `<p>${esc(msg)}</p>`);
+    }
   };
 
   const openPrint = () => PC.openPrint();
