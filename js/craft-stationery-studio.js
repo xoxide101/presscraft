@@ -463,6 +463,20 @@
     if (elementMode === 'divider-only') {
       return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} 48" width="${w}" height="48">${dividerSvg(w / 2, 24, w - 60, borderCol, accent2, border, spiro)}</svg>`;
     }
+    if (elementMode === 'table-section') {
+      const thTbl = ensureTheme(cfg);
+      const bInk = thTbl.badgeInk || '#ffffff';
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 420 190" width="420" height="190">`
+        + `<rect x="4" y="4" width="412" height="182" rx="8" fill="${bg}" stroke="${borderCol}" stroke-width="1.5"/>`
+        + `<rect x="4" y="4" width="412" height="36" rx="8" fill="${accent}"/>`
+        + `<text x="20" y="27" font-family="${esc(font)}" font-size="13" font-weight="700" fill="${bInk}">MINI SECTION · ${esc(cfg.title || 'Schedule / Details Table')}</text>`
+        + `<text x="20" y="64" font-family="${esc(font)}" font-size="12" font-weight="700" fill="${ink}">Time / Item</text><text x="165" y="64" font-family="${esc(font)}" font-size="12" font-weight="700" fill="${ink}">Description</text><text x="345" y="64" font-family="${esc(font)}" font-size="12" font-weight="700" fill="${ink}">Notes</text>`
+        + `<line x1="12" y1="74" x2="408" y2="74" stroke="${borderCol}" stroke-width="1"/>`
+        + `<text x="20" y="98" font-family="${esc(font)}" font-size="11.5" fill="${ink}">4:00 PM</text><text x="165" y="98" font-family="${esc(font)}" font-size="11.5" fill="${ink}">Welcome &amp; Reception</text><text x="345" y="98" font-family="${esc(font)}" font-size="11.5" fill="${muted}">Main Hall</text>`
+        + `<text x="20" y="128" font-family="${esc(font)}" font-size="11.5" fill="${ink}">5:30 PM</text><text x="165" y="128" font-family="${esc(font)}" font-size="11.5" fill="${ink}">Dinner &amp; Toast</text><text x="345" y="128" font-family="${esc(font)}" font-size="11.5" fill="${muted}">Pavilion</text>`
+        + `<text x="20" y="158" font-family="${esc(font)}" font-size="11.5" fill="${ink}">7:30 PM</text><text x="165" y="158" font-family="${esc(font)}" font-size="11.5" fill="${ink}">Music &amp; Celebration</text><text x="345" y="158" font-family="${esc(font)}" font-size="11.5" fill="${muted}">Garden</text>`
+        + `</svg>`;
+    }
 
     let inner = `<rect width="${w}" height="${h}" fill="${bg}"/>`;
     // Optional Image-to-Template background or framed hero window
@@ -883,10 +897,11 @@
         <div class="cst-brand"><span class="dot"></span>Craft Studio</div>
         <button type="button" class="cst-btn on" id="cst-tog-l" title="Toggle Left Stencil Rail">◧ Stencils</button>
         <div class="cst-seg" id="cst-mode-seg">
-          <button type="button" data-m="full" class="on">Full Template</button>
-          <button type="button" data-m="border-only">Border Only</button>
-          <button type="button" data-m="banner-only">Banner</button>
-          <button type="button" data-m="divider-only">Divider</button>
+          <button type="button" data-m="full" class="on" title="Full-Page Editable Template (individual text, boxes, border & objects at exact page DPI)">Full Page (Editable)</button>
+          <button type="button" data-m="border-only" title="Full-Page Border Layer only (ABDCraft / Clipart compatible)">Border Only</button>
+          <button type="button" data-m="banner-only" title="Mini Section: Editable Header Banner Strip">Mini: Banner</button>
+          <button type="button" data-m="table-section" title="Mini Section: Editable Schedule / Info Table">Mini: Table</button>
+          <button type="button" data-m="divider-only" title="Mini Section: Ornamental Divider Rule">Mini: Divider</button>
         </div>
         <button type="button" class="cst-btn" id="cst-open-blab" title="Open 386-Icon 16-Spot Border Lab">✦ 386-Icon Lab</button>
         <button type="button" class="cst-btn" id="cst-from-img" title="Upload an image to extract a 10-color theme & build a template from it">🖼 From Image</button>
@@ -1513,9 +1528,16 @@
         }
       }
 
-      // Status Footer
+      // Status Footer — clearly indicates Full-Page vs Mini-Section scope & exact PressCraft page DPI sync
       const bObj = BORDERS.find((x) => x.id === cfg.border);
-      foot.innerHTML = `<strong>${fmt.icon} ${esc(fmt.name)}</strong><span>${esc(fmt.dims)} · ${fmt.printUp}-up</span><span>Border: <strong>${esc(bObj ? bObj.name : cfg.border)}</strong></span><span>Objects: <strong>${(cfg.objects || []).length}</strong></span><span style="margin-left:auto">Wheel: Zoom · Middle-Drag: Pan · <strong>${cfg.dpi || 300} DPI</strong> Ready</span>`;
+      const pcPage = root.PC && root.PC.doc && root.PC.doc.panels && root.PC.doc.panels[root.PC.cur];
+      const pageTxt = pcPage ? `${(pcPage.w / 25.4).toFixed(2)}×${(pcPage.h / 25.4).toFixed(2)}" @ ${cfg.dpi || 300} DPI` : `${fmt.dims} @ ${cfg.dpi || 300} DPI`;
+      const scopeBadge = cfg.elementMode === 'full'
+        ? `<span style="background:#0d7377;color:#fff;padding:1px 7px;border-radius:99px;font-weight:700">FULL PAGE · Editable Objects (${pageTxt})</span>`
+        : cfg.elementMode === 'border-only'
+          ? `<span style="background:#0f766e;color:#fff;padding:1px 7px;border-radius:99px;font-weight:700">FULL PAGE BORDER · ABDCraft/Clipart Ready</span>`
+          : `<span style="background:#b45309;color:#fff;padding:1px 7px;border-radius:99px;font-weight:700">MINI SECTION · ${cfg.elementMode === 'table-section' ? 'Editable Table' : cfg.elementMode === 'banner-only' ? 'Banner Block' : 'Divider Rule'}</span>`;
+      foot.innerHTML = `${scopeBadge}<strong>${fmt.icon} ${esc(fmt.name)}</strong><span>Border: <strong>${esc(bObj ? bObj.name : cfg.border)}</strong></span><span>Objects: <strong>${(cfg.objects || []).length}</strong></span><span style="margin-left:auto">Wheel: Zoom · Middle-Drag: Pan · <strong>${cfg.dpi || 300} DPI</strong></span>`;
     }
 
     function renderAll() { renderLeft(); renderRight(); renderStage(); }
@@ -1583,7 +1605,13 @@
     });
     if ($('cst-drop-png')) $('cst-drop-png').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5)); ov.remove(); };
     if ($('cst-drop-svg')) $('cst-drop-svg').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' })); ov.remove(); };
-    if ($('cst-put-press')) $('cst-put-press').onclick = async () => { const svg = renderTemplateSvg(cfg, curSide); await options.onInsert({ svg, cfg: Object.assign({}, cfg), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5) }); ov.remove(); };
+    if ($('cst-put-press')) $('cst-put-press').onclick = async () => {
+      const svg = renderTemplateSvg(cfg, curSide);
+      const borderCfg = Object.assign({}, cfg, { elementMode: 'border-only' });
+      const borderSvg = renderTemplateSvg(borderCfg, curSide);
+      await options.onInsert({ svg, borderSvg, cfg: JSON.parse(JSON.stringify(cfg)), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5) });
+      ov.remove();
+    };
 
     $('cst-mode-seg').querySelectorAll('button').forEach((b) => {
       b.onclick = () => {

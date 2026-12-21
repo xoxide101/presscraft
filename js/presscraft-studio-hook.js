@@ -232,17 +232,213 @@
     window.CraftStationeryStudio.open(Object.assign({
       target: 'presscraft',
       format: formatId || 'invitation',
-      onInsert: async ({ pngBlob, cfg }) => {
+      onInsert: async ({ svg, borderSvg, cfg }) => {
         try {
+          const PC = window.PC;
+          if (!PC || !PC.canvas || !window.fabric) return;
           const startEl = document.getElementById('start');
           if (startEl && !startEl.hidden) startEl.hidden = true;
-          const inp = document.getElementById('image-input');
-          if (inp && typeof DataTransfer !== 'undefined') {
-            const dt = new DataTransfer();
-            dt.items.add(new File([pngBlob], `${cfg.format}-${cfg.border}.png`, { type: 'image/png', lastModified: Date.now() }));
-            inp.files = dt.files;
-            inp.dispatchEvent(new Event('change', { bubbles: true }));
+
+          const canvas = PC.canvas;
+          const pnl = (PC.doc && PC.doc.panels && PC.doc.panels[PC.cur]) || { w: 215.9, h: 279.4 };
+          const pwMm = pnl.w, phMm = pnl.h;
+          const dpi = (PC.getDocDpi && PC.getDocDpi()) || cfg.dpi || 300;
+          const px = (mm) => (PC.px ? PC.px(mm) : mm * (dpi / 25.4));
+          const ptPx = (pt) => (PC.ptPx ? PC.ptPx(pt) : pt * (dpi / 72));
+          const fam = (f) => (PC.fam ? PC.fam(f) : f);
+          const th = cfg.theme || {};
+          const bgCol = th.bg || cfg.bg || '#fbf8f3';
+          const surfaceCol = th.surface || '#f1ece1';
+          const accent = th.primary || cfg.accent || '#0d7377';
+          const accent2 = th.secondary || cfg.accent2 || '#b45309';
+          const ink = th.ink || cfg.ink || '#1e293b';
+          const muted = th.muted || '#64748b';
+          const badgeInk = th.badgeInk || '#ffffff';
+          const mode = cfg.elementMode || 'full';
+
+          const placeSvgAtExactMm = async (rawSvg, targetWMm, targetHMm, cxMm, cyMm, meta) => {
+            const scale = Math.min(2400 / Math.max(targetWMm, targetHMm), dpi / 25.4);
+            const dataUrl = await svgStringToPngUrl(rawSvg, targetWMm * scale, targetHMm * scale);
+            if (!dataUrl) return null;
+            return new Promise((resolve) => {
+              window.fabric.Image.fromURL(dataUrl, (img) => {
+                if (!img) return resolve(null);
+                img.set({
+                  left: px(cxMm), top: px(cyMm), originX: 'center', originY: 'center',
+                  scaleX: px(targetWMm) / Math.max(1, img.width),
+                  scaleY: px(targetHMm) / Math.max(1, img.height),
+                  selectable: true, wrap: meta.wrap ?? false,
+                  ...meta,
+                });
+                canvas.add(img);
+                if (meta.toBack) canvas.sendToBack(img);
+                resolve(img);
+              });
+            });
+          };
+
+          // 1. Mini Section: Editable Schedule / Info Table
+          if (mode === 'table-section' && PC.buildTable && PC.defaultTable) {
+            const tw = Math.min(pwMm * 0.78, 160);
+            const tb = PC.buildTable(PC.defaultTable({
+              text: `Time / Item | Description | Notes\n4:00 PM | Welcome & Reception | Main Hall\n5:30 PM | Dinner & Toast | Pavilion\n7:30 PM | Music & Celebration | Garden`,
+              cols: [26, 48, 26], w: tw, rowH: 8, size: 9,
+              header: true, headFill: accent, headInk: badgeInk, stripe: surfaceCol, line: accent2, lw: 0.3, wrap: true,
+            }));
+            tb.set({
+              left: px((pwMm - tw) / 2), top: px(phMm * 0.36),
+              name: `Mini Section: ${cfg.title || 'Schedule'} Table`,
+              sectionType: 'mini-table', sourceApp: 'CraftStudio', abdCompatible: true,
+              wrap: true, wrapMode: 'both', wrapShape: 'square',
+            });
+            canvas.add(tb);
+            canvas.setActiveObject(tb);
           }
+          // 2. Mini Section: Editable Banner Block (Background strip + editable headline & subtitle)
+          else if (mode === 'banner-only') {
+            const bw = pwMm * 0.84, bh = 28, bx = (pwMm - bw) / 2, by = phMm * 0.14;
+            const strip = PC.buildShape({
+              type: 'rect', w: bw, h: bh, round: 6, fill: accent, stroke: accent2, sw: 0.6,
+            });
+            strip.set({ left: px(bx), top: px(by), name: 'Mini Section: Banner Backdrop', sectionType: 'mini-banner', sourceApp: 'CraftStudio', wrap: true });
+            const hTxt = new window.fabric.IText(cfg.title || 'Featured Headline', {
+              fontFamily: fam(cfg.headFont || 'Playfair Display'), fontSize: ptPx(18), fontWeight: 'bold',
+              fill: badgeInk, left: px(pwMm / 2), top: px(by + 10), originX: 'center', originY: 'center',
+              kind: 'text', name: 'Mini Section: Banner Title', sectionType: 'mini-banner', wrap: false,
+            });
+            const sTxt = new window.fabric.IText(cfg.subtitle || 'Subheading & details', {
+              fontFamily: fam(cfg.bodyFont || 'Libre Baskerville'), fontSize: ptPx(10), fontStyle: 'italic',
+              fill: surfaceCol, left: px(pwMm / 2), top: px(by + 21), originX: 'center', originY: 'center',
+              kind: 'text', name: 'Mini Section: Banner Subtitle', sectionType: 'mini-banner', wrap: false,
+            });
+            canvas.add(strip, hTxt, sTxt);
+            canvas.setActiveObject(hTxt);
+          }
+          // 3. Mini Section: Ornamental Divider
+          else if (mode === 'divider-only') {
+            const dw = pwMm * 0.68, dh = 12;
+            const divImg = await placeSvgAtExactMm(svg, dw, dh, pwMm / 2, phMm * 0.5, {
+              kind: 'image', name: 'Mini Section: Ornamental Divider', sectionType: 'mini-divider', sourceApp: 'CraftStudio', abdCompatible: true, wrap: true,
+            });
+            if (divImg) canvas.setActiveObject(divImg);
+          }
+          // 4. Full-Page Border Layer Only (matched to exact page W × H & Document DPI)
+          else if (mode === 'border-only') {
+            const bImg = await placeSvgAtExactMm(borderSvg || svg, pwMm, phMm, pwMm / 2, phMm / 2, {
+              kind: 'parametric-border', name: `Full-Page Border (${cfg.border || 'Frame'})`,
+              sectionType: 'full-border', sourceApp: 'CraftStudio', abdCompatible: true, toBack: true,
+            });
+            if (bImg) canvas.setActiveObject(bImg);
+          }
+          // 5. Full-Page Editable Template (Individual Editable Objects matched to exact page W × H & DPI!)
+          else {
+            pnl.bg = bgCol;
+            canvas.backgroundColor = bgCol;
+
+            // 5a. Separate Full-Page Border Layer at exact page dimensions & Document DPI (swappable with ABDCraft!)
+            if (borderSvg && cfg.border && cfg.border !== 'none') {
+              await placeSvgAtExactMm(borderSvg, pwMm, phMm, pwMm / 2, phMm / 2, {
+                kind: 'parametric-border', name: `Border Frame (${cfg.border})`,
+                sectionType: 'full-page-border', sourceApp: 'CraftStudio', abdCompatible: true, toBack: true,
+              });
+            }
+
+            // 5b. Individual Editable Typography & Callout Components scaled cleanly to active page W × H
+            const addText = (txt, opts) => {
+              if (!String(txt || '').trim()) return null;
+              const t = new window.fabric.IText(String(txt), {
+                originX: 'center', originY: 'center', textAlign: 'center',
+                kind: 'text', sourceApp: 'CraftStudio', wrap: false, ...opts,
+              });
+              canvas.add(t);
+              return t;
+            };
+
+            const scaleRef = Math.min(pwMm / 150, phMm / 200);
+            addText(cfg.kicker, {
+              name: 'Template: Kicker', fontFamily: fam(cfg.bodyFont || 'Oswald'),
+              fontSize: ptPx(Math.max(8, 10 * scaleRef)), charSpacing: 140, fill: accent2,
+              left: px(pwMm / 2), top: px(phMm * 0.17),
+            });
+            const headObj = addText(cfg.title, {
+              name: 'Template: Headline', fontFamily: fam(cfg.headFont || 'Playfair Display'),
+              fontSize: ptPx(Math.max(20, 32 * scaleRef)), fontWeight: 'bold', fill: ink,
+              left: px(pwMm / 2), top: px(phMm * 0.28),
+            });
+            addText(cfg.subtitle, {
+              name: 'Template: Subtitle', fontFamily: fam(cfg.bodyFont || 'Libre Baskerville'),
+              fontSize: ptPx(Math.max(10, 13 * scaleRef)), fontStyle: 'italic', fill: muted,
+              left: px(pwMm / 2), top: px(phMm * 0.37),
+            });
+
+            // Editable ornamental rule
+            const ruleW = pwMm * 0.36;
+            const rule = PC.buildShape({ type: 'line', w: ruleW, h: 0, stroke: accent, sw: 0.6 });
+            rule.set({ left: px((pwMm - ruleW) / 2), top: px(phMm * 0.43), name: 'Template: Divider Rule', sourceApp: 'CraftStudio', wrap: false });
+            canvas.add(rule);
+
+            // Editable body paragraph (Textbox so it wraps & resizes cleanly)
+            if (String(cfg.body || '').trim()) {
+              const bodyTb = new window.fabric.Textbox(String(cfg.body), {
+                width: px(pwMm * 0.66), fontFamily: fam(cfg.bodyFont || 'Libre Baskerville'),
+                fontSize: ptPx(Math.max(9.5, 11.5 * scaleRef)), lineHeight: 1.45,
+                fill: ink, textAlign: 'center', left: px(pwMm / 2), top: px(phMm * 0.55),
+                originX: 'center', originY: 'center', kind: 'text', name: 'Template: Body Copy',
+                sourceApp: 'CraftStudio', wrap: true,
+              });
+              canvas.add(bodyTb);
+            }
+
+            // Editable Date / Venue Callout Box
+            const dateStr = String(cfg.details || cfg.date || '').trim();
+            if (dateStr) {
+              const bw = pwMm * 0.72, bh = Math.max(14, 18 * scaleRef);
+              const dateBox = PC.buildShape({
+                type: 'rect', w: bw, h: bh, round: 8,
+                fill: surfaceCol, stroke: accent2, sw: 0.45,
+                text: dateStr, font: cfg.bodyFont || 'Libre Baskerville',
+                size: Math.max(8.5, 10.5 * scaleRef), color: ink, align: 'center', valign: 'middle', pad: 2,
+              });
+              dateBox.set({ left: px((pwMm - bw) / 2), top: px(phMm * 0.71), name: 'Template: Date / Venue Box', sectionType: 'callout-box', sourceApp: 'CraftStudio', wrap: true });
+              canvas.add(dateBox);
+            }
+
+            addText(cfg.footer, {
+              name: 'Template: Footer / RSVP', fontFamily: fam(cfg.bodyFont || 'Segoe UI'),
+              fontSize: ptPx(Math.max(8, 9.5 * scaleRef)), fill: accent2,
+              left: px(pwMm / 2), top: px(phMm * 0.85),
+            });
+
+            // 5c. Convert any custom Craft Studio shapes/objects into individual editable PressCraft objects
+            if (Array.isArray(cfg.objects) && cfg.objects.length) {
+              cfg.objects.forEach((o, idx) => {
+                const oxMm = ((o.x || 250) / 500) * pwMm;
+                const oyMm = ((o.y || 350) / 700) * phMm;
+                const owMm = Math.max(10, ((o.w || 90) / 500) * pwMm);
+                const ohMm = Math.max(10, ((o.h || 60) / 700) * phMm);
+                const shType = o.type === 'circle' || o.type === 'oval' ? 'ellipse' : o.type === 'star' ? 'star' : o.type === 'diamond' ? 'diamond' : 'rect';
+                const sh = PC.buildShape({
+                  type: shType, w: owMm, h: ohMm, round: o.type === 'pill' ? 20 : 4,
+                  fill: o.fill || accent, stroke: o.stroke || accent2, sw: 0.5,
+                  text: o.text || '', color: badgeInk, size: 10,
+                });
+                sh.set({
+                  left: px(oxMm), top: px(oyMm), originX: 'center', originY: 'center', angle: o.rot || 0,
+                  name: `Studio Object: ${o.type || 'shape'} #${idx + 1}`, sourceApp: 'CraftStudio', wrap: true,
+                });
+                canvas.add(sh);
+              });
+            }
+
+            if (headObj) canvas.setActiveObject(headObj);
+          }
+
+          canvas.requestRenderAll();
+          if (PC.flow) PC.flow(canvas, PC.cur);
+          if (PC.saveState) PC.saveState();
+          if (PC.changed) PC.changed();
+          if (PC.ui && PC.ui.refreshLayers) PC.ui.refreshLayers();
+          if (PC.ui && PC.ui.showProps) PC.ui.showProps();
         } catch (err) {
           console.error('[PressCraft Studio Hook]', err);
         }
