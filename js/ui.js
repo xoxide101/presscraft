@@ -2069,6 +2069,10 @@
     <h3>6. Print</h3><p><b>Print</b> shows exactly what comes out. Cards are turned and placed so they fold correctly; banners are split across pages to trim and tape together. Choose margins None and scale 100%.</p>`;
   const keysHtml = `<table class="keys">${[['New project', 'Ctrl+N'], ['Open', 'Ctrl+O'], ['Save', 'Ctrl+S'], ['Print', 'Ctrl+P'], ['Undo / Redo', 'Ctrl+Z / Ctrl+Y'], ['Cut / Copy / Paste', 'Ctrl+X / C / V'], ['Duplicate', 'Ctrl+D'], ['Select all', 'Ctrl+A'], ['Delete', 'Delete'], ['Nudge 1 mm / 5 mm', 'Arrows / Shift+Arrows'], ['Zoom in / out / fit', '+ / − / 0'], ['Search commands', 'Alt+Q'], ['All menus', 'F10']].map(([a, b]) => `<tr><td>${a}</td><td style="text-align:right;padding-left:20px">${b}</td></tr>`).join('')}</table>`;
   const aboutHtml = `<p><b>PressCraft</b> · version 0.3</p><p>Greeting cards, signs, letterhead, banners, calendars and newsletters in your browser, inspired by the classic home-printing programs of the 1980s. All pictures, borders and patterns are original PressCraft artwork.</p><p>Built with <a href="https://fabricjs.com" target="_blank" rel="noopener">Fabric.js</a> 5.3 (MIT). Fonts from Google Fonts (SIL Open Font License), stored with the app so it works offline.</p>`;
+  PC.ui.openDoc = openDoc;
+  PC.ui.addPage = addPage;
+  PC.ui.goPanel = goPanel;
+  PC.ui.renderPages = renderPages;
   PC.ui.help = () => info('How to use PressCraft', helpHtml);
 
   // ------------------------------------------------------------------ menus, ribbon and title bar

@@ -910,7 +910,15 @@
         <a class="cst-btn" href="browse.html" target="_blank" rel="noopener" style="text-decoration:none" title="Open the public Template Browse Page viewable by everyone">🌐 Browse Page</a>
         <div class="cst-sp"></div>
         ${hasDrop ? '<button type="button" class="cst-btn pri" id="cst-drop-png">⬇ Drop PNG to DesignCraft</button><button type="button" class="cst-btn gold" id="cst-drop-svg">✦ Drop SVG</button>' : ''}
-        ${hasPress ? '<button type="button" class="cst-btn pri" id="cst-put-press">✦ Put on PressCraft Page</button>' : ''}
+        ${hasPress ? `<select id="cst-place-target" title="Where to insert this template in PressCraft" style="height:26px;border-radius:5px;border:1px solid #14b8a6;background:#0f172a;color:#e2e8f0;font:600 11px/1 system-ui,sans-serif;padding:0 6px;cursor:pointer">
+          <option value="page">On Current Page</option>
+          <option value="object">As Object (Spot / Box)</option>
+          <option value="table-cell">In Table Cell (R×C)</option>
+          <option value="new-page">As New Page</option>
+          <option value="new-doc">As New Document</option>
+        </select>
+        <span id="cst-cell-pick" hidden style="display:none;align-items:center;gap:3px;font:600 10.5px/1 system-ui,sans-serif;color:#5eead4">R<input id="cst-cell-r" type="number" min="1" max="20" value="2" style="width:36px;height:24px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#fff;padding:0 4px">C<input id="cst-cell-c" type="number" min="1" max="12" value="1" style="width:36px;height:24px;border-radius:4px;border:1px solid #334155;background:#0f172a;color:#fff;padding:0 4px"></span>
+        <button type="button" class="cst-btn pri" id="cst-put-press">✦ Insert</button>` : ''}
         <button type="button" class="cst-btn" id="cst-print-top">🖨 Print Sheet</button>
         <button type="button" class="cst-btn on" id="cst-tog-r" title="Toggle Right Inspector">◨ Inspector</button>
         <button type="button" class="cst-btn" id="cst-close">✕</button>
@@ -1605,11 +1613,28 @@
     });
     if ($('cst-drop-png')) $('cst-drop-png').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.png`, await svgToPngBlob(renderTemplateSvg(cfg, curSide), 2.5)); ov.remove(); };
     if ($('cst-drop-svg')) $('cst-drop-svg').onclick = async () => { await root.CraftHostBar.openBlob(`${cfg.format}-${cfg.border}-${curSide}.svg`, new Blob([renderTemplateSvg(cfg, curSide)], { type: 'image/svg+xml' })); ov.remove(); };
+    if ($('cst-place-target')) {
+      const sel = $('cst-place-target');
+      const cp = $('cst-cell-pick');
+      const syncPlaceUi = () => {
+        const isCell = sel.value === 'table-cell';
+        if (cp) { cp.hidden = !isCell; cp.style.display = isCell ? 'inline-flex' : 'none'; }
+        const labels = { page: '✦ Put on Page', object: '✦ Insert as Object', 'table-cell': '✦ Insert in Cell', 'new-page': '✦ Add as New Page', 'new-doc': '✦ Open as New Doc' };
+        if ($('cst-put-press')) $('cst-put-press').textContent = labels[sel.value] || '✦ Insert';
+      };
+      sel.onchange = syncPlaceUi;
+      syncPlaceUi();
+    }
     if ($('cst-put-press')) $('cst-put-press').onclick = async () => {
       const svg = renderTemplateSvg(cfg, curSide);
       const borderCfg = Object.assign({}, cfg, { elementMode: 'border-only' });
       const borderSvg = renderTemplateSvg(borderCfg, curSide);
-      await options.onInsert({ svg, borderSvg, cfg: JSON.parse(JSON.stringify(cfg)), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5) });
+      const placeTarget = ($('cst-place-target') && $('cst-place-target').value) || 'page';
+      const tableCell = {
+        row: Math.max(1, Number(($('cst-cell-r') && $('cst-cell-r').value) || 2)),
+        col: Math.max(1, Number(($('cst-cell-c') && $('cst-cell-c').value) || 1)),
+      };
+      await options.onInsert({ svg, borderSvg, cfg: JSON.parse(JSON.stringify(cfg)), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5), placeTarget, tableCell });
       ov.remove();
     };
 

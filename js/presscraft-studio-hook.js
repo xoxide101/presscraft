@@ -232,12 +232,30 @@
     window.CraftStationeryStudio.open(Object.assign({
       target: 'presscraft',
       format: formatId || 'invitation',
-      onInsert: async ({ svg, borderSvg, cfg }) => {
+      onInsert: async ({ svg, borderSvg, cfg, placeTarget = 'page', tableCell = { row: 2, col: 1 } }) => {
         try {
           const PC = window.PC;
           if (!PC || !PC.canvas || !window.fabric) return;
           const startEl = document.getElementById('start');
           if (startEl && !startEl.hidden) startEl.hidden = true;
+
+          // Target A: Create a brand-new PressCraft Document matched to this template's format
+          if (placeTarget === 'new-doc' && PC.newDoc && PC.ui && PC.ui.openDoc) {
+            const kindMap = { postcard: 'postcard', bcard: 'businesscard', brochure: 'brochure', newsletter: 'newsletter', card: 'card', invitation: 'card', stationery: 'stationery', announcement: 'flyer' };
+            const k = kindMap[cfg.format] || 'flyer';
+            const doc = PC.newDoc({ kind: k, paper: (PC.doc && PC.doc.paper) || 'Letter', dpi: (PC.getDocDpi && PC.getDocDpi()) || cfg.dpi || 300 });
+            await PC.ui.openDoc(doc);
+          }
+          // Target B: Append a brand-new page to the current PressCraft Document and switch to it
+          else if (placeTarget === 'new-page' && PC.doc && Array.isArray(PC.doc.panels)) {
+            if (PC.saveLive) PC.saveLive();
+            const curP = PC.doc.panels[PC.cur] || { w: 215.9, h: 279.4 };
+            PC.doc.panels.push({ name: `Page ${PC.doc.panels.length + 1}`, w: curP.w, h: curP.h, bg: '#ffffff', json: null });
+            PC.doc.pages = PC.doc.panels.length;
+            if (PC.ui && PC.ui.renderPages) PC.ui.renderPages();
+            if (PC.ui && PC.ui.goPanel) await PC.ui.goPanel(PC.doc.panels.length - 1);
+            else if (PC.loadPanel) await PC.loadPanel(PC.doc.panels.length - 1);
+          }
 
           const canvas = PC.canvas;
           const pnl = (PC.doc && PC.doc.panels && PC.doc.panels[PC.cur]) || { w: 215.9, h: 279.4 };
@@ -277,8 +295,69 @@
             });
           };
 
+          // Target C: Insert inside a specific Table Cell (R×C) of selected/first table on the page
+          if (placeTarget === 'table-cell') {
+            const active = canvas.getActiveObject && canvas.getActiveObject();
+            const tbl = (active && active.kind === 'tb' && active.tb) ? active : canvas.getObjects().find((o) => o && o.kind === 'tb' && o.tb);
+            const vbM = /viewBox="[^"]*?([\d.]+)\s+([\d.]+)"/i.exec(svg);
+            const aspect = vbM && Number(vbM[2]) > 0 ? Number(vbM[1]) / Number(vbM[2]) : 0.72;
+            let cxMm = pwMm / 2, cyMm = phMm / 2, maxWMm = pwMm * 0.34, maxHMm = maxWMm / aspect;
+            let cellTag = 'Spot';
+            if (tbl && tbl.tb) {
+              const t = tbl.tb;
+              const pxPerMm = px(1) || 1;
+              const br = tbl.getBoundingRect(true, true);
+              const tLeftMm = br.left / pxPerMm, tTopMm = br.top / pxPerMm;
+              const tWMm = br.width / pxPerMm, tHMm = br.height / pxPerMm;
+              const rows = String(t.text || '').split('\n').filter((r) => r.trim().length > 0);
+              const nRows = Math.max(1, rows.length);
+              const colPcts = Array.isArray(t.cols) && t.cols.length ? t.cols : [33, 34, 33];
+              const pctSum = colPcts.reduce((a, b) => a + Number(b || 0), 0) || 100;
+              const rIdx = Math.max(0, Math.min(nRows - 1, (tableCell.row || 2) - 1));
+              const cIdx = Math.max(0, Math.min(colPcts.length - 1, (tableCell.col || 1) - 1));
+              const xOffPct = colPcts.slice(0, cIdx).reduce((a, b) => a + Number(b || 0), 0);
+              const cWMm = (Number(colPcts[cIdx] || 33) / pctSum) * tWMm;
+              const cHMm = tHMm / nRows;
+              cxMm = tLeftMm + (xOffPct / pctSum) * tWMm + cWMm / 2;
+              cyMm = tTopMm + rIdx * cHMm + cHMm / 2;
+              maxWMm = Math.max(8, cWMm - 2);
+              maxHMm = Math.max(6, cHMm - 1.5);
+              cellTag = `R${rIdx + 1}C${cIdx + 1}`;
+            }
+            let wMm = maxWMm, hMm = wMm / aspect;
+            if (hMm > maxHMm) { hMm = maxHMm; wMm = hMm * aspect; }
+            const obj = await placeSvgAtExactMm(svg, wMm, hMm, cxMm, cyMm, {
+              kind: 'image', name: `Table Cell (${cellTag}): ${cfg.title || 'Template'}`,
+              sectionType: 'table-cell-template', tableCell: { row: tableCell.row, col: tableCell.col },
+              sourceApp: 'CraftStudio', abdCompatible: true, wrap: false,
+            });
+            if (obj) canvas.setActiveObject(obj);
+          }
+          // Target D: Insert as a movable, resizable Spot Object (fits selected shape/box if one is selected!)
+          else if (placeTarget === 'object') {
+            const vbM = /viewBox="[^"]*?([\d.]+)\s+([\d.]+)"/i.exec(svg);
+            const aspect = vbM && Number(vbM[2]) > 0 ? Number(vbM[1]) / Number(vbM[2]) : 0.72;
+            const active = canvas.getActiveObject && canvas.getActiveObject();
+            let cxMm = pwMm / 2, cyMm = phMm / 2, wMm = Math.min(pwMm * 0.44, 92), hMm = wMm / aspect;
+            if (active && active.kind === 'shape') {
+              const pxPerMm = px(1) || 1;
+              const br = active.getBoundingRect(true, true);
+              cxMm = (br.left + br.width / 2) / pxPerMm;
+              cyMm = (br.top + br.height / 2) / pxPerMm;
+              const maxW = Math.max(14, br.width / pxPerMm - 4);
+              const maxH = Math.max(14, br.height / pxPerMm - 4);
+              wMm = maxW; hMm = wMm / aspect;
+              if (hMm > maxH) { hMm = maxH; wMm = hMm * aspect; }
+            }
+            const obj = await placeSvgAtExactMm(svg, wMm, hMm, cxMm, cyMm, {
+              kind: 'image', name: `Template Object: ${cfg.title || cfg.format || 'Card'}`,
+              sectionType: 'spot-object', sourceApp: 'CraftStudio', abdCompatible: true,
+              wrap: true, wrapMode: 'both', wrapShape: 'square',
+            });
+            if (obj) canvas.setActiveObject(obj);
+          }
           // 1. Mini Section: Editable Schedule / Info Table
-          if (mode === 'table-section' && PC.buildTable && PC.defaultTable) {
+          else if (mode === 'table-section' && PC.buildTable && PC.defaultTable) {
             const tw = Math.min(pwMm * 0.78, 160);
             const tb = PC.buildTable(PC.defaultTable({
               text: `Time / Item | Description | Notes\n4:00 PM | Welcome & Reception | Main Hall\n5:30 PM | Dinner & Toast | Pavilion\n7:30 PM | Music & Celebration | Garden`,
