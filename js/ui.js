@@ -158,7 +158,48 @@
     PC.changed(); showProps();
   });
   ['selection:created', 'selection:updated', 'selection:cleared'].forEach((ev) => canvas.on(ev, showProps));
-  canvas.on('mouse:down', () => canvas.calcOffset());
+  // Clean 3-state text interaction:
+  // 1) Single click on non-editing text -> select only (never accidentally enter edit mode)
+  // 2) Double click on text -> enter edit mode with blinking caret right where you clicked
+  // 3) Click again on text while editing -> reposition caret at exact clicked character (drag still selects)
+  if (window.fabric && fabric.IText && !fabric.IText.prototype.__pcDblOnly) {
+    fabric.IText.prototype.__pcDblOnly = true;
+    const _origEnter = fabric.IText.prototype.enterEditing;
+    fabric.IText.prototype.enterEditing = function (...args) {
+      if (this && this.kind === 'text' && !this.isEditing && !this.__allowDblEdit) return this;
+      return _origEnter.apply(this, args);
+    };
+  }
+  let _editDownPt = null;
+  canvas.on('mouse:down', (e) => {
+    canvas.calcOffset();
+    const t = e.target;
+    if (t && kindOf(t) === 'text' && !t.stamp && t.isEditing) {
+      _editDownPt = e.e ? { x: e.e.clientX, y: e.e.clientY, target: t } : null;
+    } else {
+      _editDownPt = null;
+    }
+  });
+  canvas.on('mouse:up', (e) => {
+    const t = e.target;
+    if (!t || kindOf(t) !== 'text' || t.stamp) { _editDownPt = null; return; }
+    if (_editDownPt && _editDownPt.target === t && t.isEditing && e.e) {
+      const moved = Math.hypot(e.e.clientX - _editDownPt.x, e.e.clientY - _editDownPt.y);
+      if (moved < 4 && typeof t.setCursorByClick === 'function') {
+        canvas.calcOffset();
+        t.setCursorByClick(e.e);
+        t.selectionEnd = t.selectionStart;
+        if (t.hiddenTextarea) {
+          t.hiddenTextarea.selectionStart = t.selectionStart;
+          t.hiddenTextarea.selectionEnd = t.selectionStart;
+          t.hiddenTextarea.focus({ preventScroll: true });
+        }
+        t.initDelayedCursor && t.initDelayedCursor(true);
+        canvas.requestRenderAll();
+      }
+    }
+    _editDownPt = null;
+  });
   canvas.on('text:changed', () => { PC.changed(); syncTextArea(); });
   canvas.on('mouse:dblclick', (e) => {
     canvas.calcOffset();
@@ -166,19 +207,26 @@
     if (!t) return;
     const k = kindOf(t);
     if (k === 'text' && !t.stamp && typeof t.enterEditing === 'function') {
+      t.__allowDblEdit = true;
       t.set({ editable: true, cursorColor: '#0d7377', cursorWidth: 2, editingBorderColor: '#14b8a6' });
-      if (!t.isEditing) {
+      const wasEditing = !!t.isEditing;
+      if (!wasEditing) {
         canvas.setActiveObject(t);
         t.enterEditing();
       }
       if (e.e && typeof t.setCursorByClick === 'function') {
         t.setCursorByClick(e.e);
+        if (!wasEditing) t.selectionEnd = t.selectionStart;
       }
       if (t.hiddenTextarea) {
         t.hiddenTextarea.style.position = 'fixed';
+        t.hiddenTextarea.selectionStart = t.selectionStart;
+        t.hiddenTextarea.selectionEnd = t.selectionEnd;
         t.hiddenTextarea.focus({ preventScroll: true });
       }
+      t.initDelayedCursor && t.initDelayedCursor(true);
       canvas.requestRenderAll();
+      setTimeout(() => { delete t.__allowDblEdit; }, 120);
       return;
     }
     if (k === 'title') focusLater('p-title-text');
