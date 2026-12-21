@@ -230,7 +230,7 @@
       return;
     }
     if (k === 'title') focusLater('p-title-text');
-    if (k === 'art') focusLater('p-story');
+    if (k === 'art') { openWysiwygStoryEditor(t); return; }
     if (k === 'cal') focusLater('p-cal-day');
     if (k === 'shape') focusLater('p-shape-text');
     if (k === 'arc') editArcWords(t);
@@ -265,6 +265,141 @@
     }, 60);
   };
   function reflow() { if (canvas.getObjects().some((o) => o.kind === 'art')) { PC.flow(canvas, PC.cur); canvas.requestRenderAll(); } }
+
+  // Live On-Canvas WYSIWYG Story Editor (double-click any Newspaper Story frame to type directly in the body!)
+  function openWysiwygStoryEditor(frameObj) {
+    const old = document.getElementById('pc-wysiwyg-wrap');
+    if (old) old.remove();
+    if (!frameObj || !frameObj.art || !PC.doc || !PC.doc.stories) return;
+    const stId = frameObj.art.story;
+    const st = PC.doc.stories[stId];
+    if (!st) return;
+
+    canvas.calcOffset();
+    const cr = canvas.upperCanvasEl.getBoundingClientRect();
+    const z = PC.zoom || 1;
+    const br = frameObj.getBoundingRect(true, true);
+    let boxL = cr.left + br.left * z;
+    let boxT = cr.top + br.top * z;
+    let boxW = Math.max(360, br.width * z);
+    let boxH = Math.max(240, br.height * z);
+    // Keep comfortably within viewport
+    boxL = Math.max(46, Math.min(window.innerWidth - boxW - 18, boxL));
+    boxT = Math.max(96, Math.min(window.innerHeight - boxH - 36, boxT));
+
+    let expanded = false;
+    let reflowTimer = 0;
+
+    const wrap = document.createElement('div');
+    wrap.id = 'pc-wysiwyg-wrap';
+    wrap.style.cssText = `position:fixed;left:${Math.round(boxL)}px;top:${Math.round(boxT)}px;width:${Math.round(boxW)}px;height:${Math.round(boxH)}px;z-index:99960;display:flex;flex-direction:column;border:2px solid #0d7377;border-radius:6px;background:#ffffff;box-shadow:0 16px 44px rgba(15,23,42,.38);overflow:hidden`;
+
+    const bar = document.createElement('div');
+    bar.style.cssText = 'display:flex;align-items:center;gap:4px;padding:4px 6px;background:#161b21;color:#e2e8f0;font:600 11px/1 system-ui,sans-serif;flex-wrap:wrap;border-bottom:1px solid #2d3640;flex-shrink:0';
+
+    const fontSel = document.createElement('select');
+    fontSel.title = 'Story Font';
+    fontSel.style.cssText = 'height:23px;max-width:130px;border-radius:4px;border:1px solid #364152;background:#0f1317;color:#f8fafc;font:500 11px/1 inherit;padding:0 4px';
+    (PC.FONTS || [['Libre Baskerville'], ['Georgia'], ['Segoe UI'], ['Oswald'], ['Old Standard TT']]).forEach((f) => {
+      const name = Array.isArray(f) ? f[0] : f;
+      const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+      if (name === (st.font || 'Libre Baskerville')) opt.selected = true;
+      fontSel.appendChild(opt);
+    });
+
+    const szInp = document.createElement('input');
+    szInp.type = 'number'; szInp.min = '5'; szInp.max = '72'; szInp.step = '0.5'; szInp.value = String(st.size || 10);
+    szInp.title = 'Font Size (pt)';
+    szInp.style.cssText = 'width:48px;height:23px;border-radius:4px;border:1px solid #364152;background:#0f1317;color:#f8fafc;font:600 11px/1 inherit;padding:0 4px';
+
+    const mkBtn = (txt, title, active, fn) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.textContent = txt; b.title = title;
+      b.style.cssText = `height:23px;padding:0 7px;border-radius:4px;border:1px solid ${active ? '#14b8a6' : '#364152'};background:${active ? '#0d7377' : '#262d36'};color:#f8fafc;font:600 11px/1 inherit;cursor:pointer`;
+      b.onclick = () => fn(b);
+      return b;
+    };
+
+    const ta = document.createElement('textarea');
+    ta.id = 'pc-wysiwyg-story';
+    ta.value = st.text || '';
+    ta.spellcheck = true;
+    ta.style.cssText = 'flex:1;width:100%;border:0;outline:none;resize:none;padding:10px 12px;background:#ffffff;color:#111827;box-sizing:border-box;overflow-y:auto';
+
+    const syncEditorTypography = () => {
+      const visPx = Math.max(13, Math.min(24, (st.size || 10) * 1.35));
+      ta.style.fontFamily = fam(st.font || 'Libre Baskerville');
+      ta.style.fontSize = visPx + 'px';
+      ta.style.lineHeight = String(st.lead || 1.35);
+      ta.style.fontWeight = st.bold ? 'bold' : 'normal';
+      ta.style.fontStyle = st.italic ? 'italic' : 'normal';
+      ta.style.textAlign = st.align === 'justify' ? 'justify' : st.align === 'center' ? 'center' : 'left';
+    };
+    const commitStory = (immediate) => {
+      st.text = ta.value;
+      const sideTa = $('p-story');
+      if (sideTa && document.activeElement !== sideTa) sideTa.value = st.text;
+      clearTimeout(reflowTimer);
+      if (immediate) {
+        reflow(); PC.changed();
+      } else {
+        reflowTimer = setTimeout(() => { reflow(); PC.changed(); }, 180);
+      }
+    };
+    const updateStyle = (patch) => {
+      Object.assign(st, patch);
+      syncEditorTypography();
+      commitStory(true);
+    };
+
+    fontSel.onchange = () => updateStyle({ font: fontSel.value });
+    szInp.onchange = () => updateStyle({ size: Math.max(5, Number(szInp.value) || 10) });
+
+    const bBold = mkBtn('B', 'Bold', !!st.bold, (b) => { const v = !st.bold; updateStyle({ bold: v }); b.style.background = v ? '#0d7377' : '#262d36'; });
+    const bItal = mkBtn('I', 'Italic', !!st.italic, (b) => { const v = !st.italic; updateStyle({ italic: v }); b.style.background = v ? '#0d7377' : '#262d36'; });
+    const bLeft = mkBtn('L', 'Align Left', st.align === 'left', () => updateStyle({ align: 'left' }));
+    const bJust = mkBtn('J', 'Justify', (st.align || 'justify') === 'justify', () => updateStyle({ align: 'justify' }));
+    const bExp = mkBtn('⤢ Expand', 'Toggle roomy full-screen writing size', false, (b) => {
+      expanded = !expanded;
+      if (expanded) {
+        wrap.style.left = '8vw'; wrap.style.top = '96px'; wrap.style.width = '84vw'; wrap.style.height = 'calc(100vh - 140px)';
+        b.textContent = '⤡ Fit Frame';
+      } else {
+        wrap.style.left = Math.round(boxL) + 'px'; wrap.style.top = Math.round(boxT) + 'px'; wrap.style.width = Math.round(boxW) + 'px'; wrap.style.height = Math.round(boxH) + 'px';
+        b.textContent = '⤢ Expand';
+      }
+      ta.focus();
+    });
+    const sp = document.createElement('span'); sp.style.flex = '1';
+    const close = () => {
+      clearTimeout(reflowTimer);
+      st.text = ta.value;
+      wrap.remove();
+      document.removeEventListener('mousedown', onOutside, true);
+      reflow();
+      PC.changed();
+      showProps();
+    };
+    const bDone = mkBtn('✓ Done', 'Finish editing (Esc)', true, close);
+
+    bar.append(fontSel, szInp, bBold, bItal, bLeft, bJust, sp, bExp, bDone);
+    wrap.append(bar, ta);
+    document.body.appendChild(wrap);
+    syncEditorTypography();
+
+    ta.addEventListener('input', () => commitStory(false));
+    ta.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+      // Never let Backspace/Delete/Arrows bubble to PressCraft's canvas shortcut handler!
+      e.stopPropagation();
+    });
+
+    const onOutside = (e) => {
+      if (!wrap.contains(e.target)) close();
+    };
+    setTimeout(() => document.addEventListener('mousedown', onOutside, true), 50);
+    ta.focus();
+  }
 
   // ------------------------------------------------------------------ inserting things
   const centreOf = () => ({ x: px(panel().w) / 2, y: px(panel().h) / 2 });
@@ -1147,6 +1282,10 @@
   });
   function showProps() {
     if (!PC.doc) return;
+    // Never destroy and rebuild the Properties panel while the user is actively typing in a text/copy box!
+    const ae = document.activeElement;
+    if (ae && $('props') && $('props').contains(ae) && /^(TEXTAREA|INPUT)$/.test(ae.tagName) && /^(p-story|p-title-text|p-shape-text|p-text-content)$/.test(ae.id || '')) return;
+    if (document.getElementById('pc-wysiwyg-wrap')) return;
     const o = active(), k = kindOf(o);
     if (!o) return pageProps();
     if (o.type === 'activeSelection') return render(`${o.size()} items`, [arrangeSection()]);
@@ -1284,7 +1423,8 @@
       const frames = PC.allFrames(o.art.story).length;
       return render('Newspaper story', [
         { title: 'Copy desk', items: [
-          { t: 'area', id: 'p-story', label: 'The story (an empty line starts a new paragraph)', value: st.text, rows: 9, live: true, on: (v, live) => { st.text = v; reflow(); if (!live) PC.changed(); else { PC.changed(); updateFit(); } } },
+          { t: 'btns', buttons: [{ label: '✎ Edit On Page (WYSIWYG)', cls: 'primary', title: 'Edit this story directly over the page with inline font & formatting toolbar', on: () => openWysiwygStoryEditor(o) }] },
+          { t: 'area', id: 'p-story', label: 'The story (an empty line starts a new paragraph)', value: st.text, rows: 16, live: true, on: (v, live) => { st.text = v; reflow(); PC.changed(); if (live) updateFit(); } },
           { t: 'note', id: 'p-fit', html: left ? `${left} words do not fit yet: make the frame bigger, the type smaller, or continue the story in another frame.` : 'All of the story fits.', cls: left ? 'note-warn' : 'note-ok' },
           { t: 'btns', buttons: [{ label: 'Continue on this page', title: 'Add another frame for this story on this page', on: () => continueStory('here') }, { label: 'Continue on next page', on: () => continueStory('next') }] },
         ] },
