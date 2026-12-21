@@ -51,6 +51,7 @@
     newsletter: { name: 'Newsletter', icon: 'news', group: 'Promote' },
     broadsheet: { name: 'Folding Newspaper (4-Pane)', icon: 'news', group: 'Promote' },
     magazine: { name: 'Magazine', icon: 'news', group: 'Promote' },
+    pamphlet: { name: 'Pamphlet', icon: 'brochure', group: 'Promote' },
     book: { name: 'Book (Paperback / Hardcover)', icon: 'news', group: 'Promote' },
     stationery: { name: 'Stationery set', icon: 'stationery', group: 'Business' },
     letterhead: { name: 'Letterhead', icon: 'letter', group: 'Business' },
@@ -162,6 +163,13 @@
       const sel = bd.querySelector('[aria-pressed=true]') || bd.querySelector('[data-f]'); sel.focus(); sel.scrollIntoView({ block: 'nearest' });
     });
   }
+  const PAMPHLET_FOLDS = {
+    zfold:           { name: 'Z-Fold / Accordion (6 Panels)',        desc: 'Zig-zag 3-panel fold — opens flat in reading sequence' },
+    gate:            { name: 'Gate Fold (Twin Front Flaps)',         desc: 'Two outer flaps fold inward over a wide center showcase' },
+    roll4:           { name: '4-Panel Accordion / Roll (8 Panels)',  desc: 'Four panels per side — ideal for maps, guides & schedules' },
+    double_parallel: { name: 'Double-Parallel Fold (8 Panels)',      desc: 'Folded in half, then in half again — compact 8-panel handout' },
+    half:            { name: 'Half-Fold Pamphlet (4 Panels)',        desc: 'Classic single-fold 4-panel program or civic handout' },
+  };
   const BOOK_TRIMS = {
     trade6x9:      { name: 'US Trade Paperback (6 × 9 in)',        w: 152.4, h: 228.6 },
     digest55x85:   { name: 'Digest / Indie Novel (5.5 × 8.5 in)',  w: 139.7, h: 215.9 },
@@ -195,7 +203,7 @@
   const PC = (window.PC = {
     DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,
     px, mmOf, ptPx, pxPt, PAPER, KINDS, FONTS, fam, unfam, PROPS, LABEL_STOCK, BCARD, POSTCARD, DISC, ENVELOPE, FORMS,
-    BOOK_TRIMS, BOOK_BINDINGS, BOOK_STOCKS, bookSpineMm,
+    BOOK_TRIMS, BOOK_BINDINGS, BOOK_STOCKS, bookSpineMm, PAMPHLET_FOLDS,
     DPI_PRESETS: [72, 96, 150, 200, 300, 600, 1200, 2400],
     getDocDpi() {
       const v = Number((PC.doc && (PC.doc.dpi || (PC.doc.print && PC.doc.print.dpi))) || 300);
@@ -409,6 +417,27 @@
       case 'brochure':
         if (d.fold === 'bi') return named(['Front cover', 'Inside left', 'Inside right', 'Back cover'], ph / 2, pw);
         return named(['Front cover', 'Back cover', 'Inside flap', 'Inside left', 'Inside middle', 'Inside right'], ph / 3, pw);
+      case 'pamphlet': {
+        const pf = d.pamphletFold || 'zfold';
+        if (pf === 'half') return named(['Front Cover', 'Inside Left', 'Inside Right', 'Back Cover'], ph / 2, pw);
+        if (pf === 'gate') {
+          const fw = +(ph / 4).toFixed(2), cw = +(ph / 2).toFixed(2);
+          return [
+            { name: 'Left Front Flap', w: fw, h: pw },
+            { name: 'Back Center Panel', w: cw, h: pw },
+            { name: 'Right Front Flap', w: fw, h: pw },
+            { name: 'Inside Left Wing', w: fw, h: pw },
+            { name: 'Inside Center Showcase', w: cw, h: pw },
+            { name: 'Inside Right Wing', w: fw, h: pw },
+          ];
+        }
+        if (pf === 'roll4' || pf === 'double_parallel') {
+          const qw = +(ph / 4).toFixed(2);
+          return named(['Front Cover (1)', 'Back Cover (8)', 'Outer Panel (7)', 'Outer Flap (6)', 'Inside Panel (2)', 'Inside Panel (3)', 'Inside Panel (4)', 'Inside Panel (5)'], qw, pw);
+        }
+        // Default: Z-Fold / Accordion (6 equal panels)
+        return named(['Front Cover (1)', 'Inside Panel (2)', 'Inside Panel (3)', 'Inside Panel (4)', 'Outer Panel (5)', 'Back Cover (6)'], +(ph / 3).toFixed(2), pw);
+      }
       case 'stationery': { const e = ENVELOPE[d.paper] || ENVELOPE.Letter, c = BCARD[d.paper] || BCARD.Letter; return [{ name: 'Letterhead', w: pw, h: ph }, { name: 'Envelope', w: e.w, h: e.h }, { name: 'Business card', w: c.w, h: c.h }]; }
       case 'banner': return [{ name: 'Banner', w: d.bannerPages * (ph - 12.7), h: pw - 25.4 }];
       case 'newsletter': return Array.from({ length: d.pages || 1 }, (_, i) => ({ name: `Page ${i + 1}`, w: pw, h: ph }));
@@ -470,6 +499,7 @@
       fold: o.fold || (o.kind === 'brochure' ? 'tri' : 'quarter'), bannerPages: o.bannerPages || 4, pages: o.pages || 1, retro: !!o.retro, retroMode: o.retroMode || 'bw', retroDot: o.retroDot || 0.42,
       pcSize: o.pcSize || '4x6', stock: o.stock || (o.paper === 'A4' ? 'L7160' : '5160'), form: o.form || 'invoice', addresses: '', labelStart: 1,
       bookTrim: o.bookTrim || 'trade6x9', bookBinding: o.bookBinding || 'perfect', bookStock: o.bookStock || 'cream60', bookCover: o.bookCover !== false, bookSpinePages: o.bookSpinePages || o.pages || 120,
+      pamphletFold: o.pamphletFold || 'zfold',
       print: { dpi: targetDpi, media: 'plain' }, stories: {}, nextStory: 1, name: o.name || KINDS[o.kind].name };
     if (d.kind === 'labels' && LABEL_STOCK[d.stock].page === A4) d.paper = 'A4';
     if (d.kind === 'labels' && LABEL_STOCK[d.stock].page === LETTER) d.paper = 'Letter';

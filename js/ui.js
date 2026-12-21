@@ -2009,6 +2009,7 @@
     banner: 'Long messages printed across several pages', newsletter: 'A newspaper with columns, headlines and pictures',
     broadsheet: '4-pane folding Tabloid (11×17) or Broadsheet (17×22) newspaper signature',
     magazine: 'Saddle-stitched multi-page magazine with cover, TOC, feature spread, and back cover',
+    pamphlet: 'Z-Fold, Gate Fold, 4-Panel Roll, Double-Parallel, or Half-Fold folded pamphlet with duplex fold marks',
     book: 'Full paperback or hardcover book with trim sizes, auto spine wrap cover, chapters, TOC, and facing-page folios',
     stationery: 'Matching letterhead, envelope and business cards', letterhead: 'Your own writing paper with your name on top',
     businesscard: 'Ten to a sheet, front and back', forms: 'Invoices, receipts, order forms, fax covers and memos', certificate: 'Awards and thank-you certificates',
@@ -2064,6 +2065,7 @@
     if (kind === 'card') body += `<div class="field"><span>Fold</span>${choice('fold', [['quarter', 'Quarter-fold', 'One sheet, one side, folded twice (like Print Shop)'], ['half', 'Half-fold', 'Bigger card, printed on both sides']], 'quarter')}</div>`;
     if (['sign', 'calendar', 'flyer', 'certificate'].includes(kind)) body += `<div class="field"><span>Which way</span>${choice('orient', [['portrait', 'Tall', ''], ['landscape', 'Wide', '']], kind === 'calendar' || kind === 'certificate' ? 'landscape' : 'portrait')}</div>`;
     if (kind === 'brochure') body += `<div class="field"><span>Fold</span>${choice('fold', [['tri', 'Tri-fold', 'Three panels each side, folds into a leaflet'], ['bi', 'Bi-fold', 'Folded in half, four pages']], 'tri')}</div>`;
+    if (kind === 'pamphlet') body += `<div class="field"><span>Pamphlet Fold Style</span>${choice('pamphletFold', Object.entries(PC.PAMPHLET_FOLDS).map(([v, f]) => [v, f.name, f.desc]), 'zfold')}</div>`;
     if (kind === 'postcard') body += `<div class="field"><span>Size</span>${choice('pcSize', Object.entries(PC.POSTCARD).map(([v, c]) => [v, c.name.split(',')[0], c.name.split(', ')[1] || '']), '4x6')}</div>`;
     if (kind === 'labels') body += `<label class="field"><span>Label sheets</span><select class="input" name="stock">${Object.entries(PC.LABEL_STOCK).map(([v, l]) => `<option value="${v}">${l.name}</option>`).join('')}</select></label>`;
     if (kind === 'forms') body += `<label class="field"><span>Which form</span><select class="input" name="form">${PC.FORMS.map(([v, n]) => `<option value="${v}">${n}</option>`).join('')}</select></label>`;
@@ -2081,7 +2083,7 @@
     if (kind === 'broadsheet') {
       body += `<div class="field"><span>Folding Newspaper Sheet Size (4 Panes)</span>${choice('paper', [['Tabloid', 'Tabloid Fold (11 × 17 in)', '4 panes · 8.5 × 11 in each'], ['Broadsheet', 'Broadsheet Fold (17 × 22 in)', '4 panes · 11 × 17 in each']], 'Tabloid')}</div>`;
     } else if (kind !== 'labels' && kind !== 'postcard' && kind !== 'book') {
-      const papers = ['newsletter', 'magazine', 'flyer', 'sign', 'brochure', 'letterhead', 'forms', 'certificate', 'calendar'].includes(kind)
+      const papers = ['newsletter', 'magazine', 'pamphlet', 'flyer', 'sign', 'brochure', 'letterhead', 'forms', 'certificate', 'calendar'].includes(kind)
         ? [['Letter', 'Letter', '8.5 × 11 in'], ['Legal', 'Legal', '8.5 × 14 in'], ['Tabloid', 'Tabloid', '11 × 17 in'], ['A4', 'A4', '210 × 297 mm']]
         : [['Letter', 'Letter', '8.5 × 11 in'], ['A4', 'A4', '210 × 297 mm']];
       body += `<div class="field"><span>Paper</span>${choice('paper', papers, (navigator.language || '').startsWith('en-US') ? 'Letter' : 'A4')}</div>`;
@@ -2126,6 +2128,7 @@
       orient: f.get('orient') || undefined, fold: f.get('fold') || undefined, bannerPages: +(f.get('pages') || 4), pages: +(f.get('pages') || 1),
       bookTrim: f.get('bookTrim') || 'trade6x9', bookBinding: f.get('bookBinding') || 'perfect', bookStock: f.get('bookStock') || 'cream60',
       bookCover: setupKind === 'book' ? !!$('setup-body').querySelector('[name=bookCover]')?.checked : true,
+      pamphletFold: f.get('pamphletFold') || 'zfold',
       retro: look !== 'modern', retroMode: look === 'color' ? 'color' : 'bw',
     });
     $('setup').hidden = true; setStartVisible(false);

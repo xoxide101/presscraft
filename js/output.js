@@ -125,6 +125,30 @@
           sheet(ph, pw, [{ i: 3, x: 0, y: 0, w, h: pw }, { i: 4, x: w, y: 0, w, h: pw }, { i: 5, x: 2 * w, y: 0, w, h: pw }], 'Sheet 2 is the inside: print it on the back of sheet 1. Fold the right panel in first, then the left one over it.', f);
         }
         break;
+      case 'pamphlet': {
+        const pf = d.pamphletFold || 'zfold';
+        if (pf === 'half') {
+          const w = ph / 2;
+          sheet(ph, pw, [{ i: 3, x: 0, y: 0, w, h: pw }, { i: 0, x: w, y: 0, w, h: pw }], 'Pamphlet Sheet 1 (Outside): Back Cover left + Front Cover right.', [fold(w, 0, w, 6), fold(w, pw - 6, w, pw)]);
+          sheet(ph, pw, [{ i: 1, x: 0, y: 0, w, h: pw }, { i: 2, x: w, y: 0, w, h: pw }], 'Pamphlet Sheet 2 (Inside): Print duplex on back of Sheet 1, fold in half.', [fold(w, 0, w, 6), fold(w, pw - 6, w, pw)]);
+        } else if (pf === 'gate') {
+          const fw = ph / 4, cw = ph / 2;
+          const f = [fold(fw, 0, fw, 6), fold(fw, pw - 6, fw, pw), fold(fw + cw, 0, fw + cw, 6), fold(fw + cw, pw - 6, fw + cw, pw)];
+          sheet(ph, pw, [{ i: 2, x: 0, y: 0, w: fw, h: pw }, { i: 1, x: fw, y: 0, w: cw, h: pw }, { i: 0, x: fw + cw, y: 0, w: fw, h: pw }], 'Gate-Fold Outside: Right Flap + Back Center + Left Flap. Fold both outer flaps inward to meet at center.', f);
+          sheet(ph, pw, [{ i: 3, x: 0, y: 0, w: fw, h: pw }, { i: 4, x: fw, y: 0, w: cw, h: pw }, { i: 5, x: fw + cw, y: 0, w: fw, h: pw }], 'Gate-Fold Inside: Left Wing + Wide Center Showcase + Right Wing (print duplex).', f);
+        } else if (pf === 'roll4' || pf === 'double_parallel') {
+          const qw = ph / 4;
+          const f = [1, 2, 3].flatMap((n) => [fold(n * qw, 0, n * qw, 6), fold(n * qw, pw - 6, n * qw, pw)]);
+          sheet(ph, pw, [{ i: 3, x: 0, y: 0, w: qw, h: pw }, { i: 2, x: qw, y: 0, w: qw, h: pw }, { i: 1, x: 2 * qw, y: 0, w: qw, h: pw }, { i: 0, x: 3 * qw, y: 0, w: qw, h: pw }], `8-Panel ${pf === 'roll4' ? 'Roll/Accordion' : 'Double-Parallel'} Outside (Panels 6, 7, 8, Front 1).`, f);
+          sheet(ph, pw, [{ i: 4, x: 0, y: 0, w: qw, h: pw }, { i: 5, x: qw, y: 0, w: qw, h: pw }, { i: 6, x: 2 * qw, y: 0, w: qw, h: pw }, { i: 7, x: 3 * qw, y: 0, w: qw, h: pw }], '8-Panel Inside (Panels 2, 3, 4, 5). Print duplex on back of Sheet 1.', f);
+        } else {
+          // Z-Fold / Accordion (6 panels)
+          const w = ph / 3, f = [fold(w, 0, w, 6), fold(w, pw - 6, w, pw), fold(2 * w, 0, 2 * w, 6), fold(2 * w, pw - 6, 2 * w, pw)];
+          sheet(ph, pw, [{ i: 4, x: 0, y: 0, w, h: pw }, { i: 5, x: w, y: 0, w, h: pw }, { i: 0, x: 2 * w, y: 0, w, h: pw }], 'Z-Fold Pamphlet Outside: Panel 5, Back Cover (6), Front Cover (1). Accordion-fold along marks.', f);
+          sheet(ph, pw, [{ i: 1, x: 0, y: 0, w, h: pw }, { i: 2, x: w, y: 0, w, h: pw }, { i: 3, x: 2 * w, y: 0, w, h: pw }], 'Z-Fold Pamphlet Inside: Panels 2, 3, 4 (print duplex on back of Sheet 1).', f);
+        }
+        break;
+      }
       case 'broadsheet':
       case 'folding_news': {
         const p0 = d.panels[0] || { w: ph / 2, h: pw };

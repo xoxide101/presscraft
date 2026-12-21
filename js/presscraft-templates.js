@@ -24,6 +24,11 @@
       ['arch', 'Design & Architecture Quarterly', 'Swiss slate & copper grid across every signature page'],
       ['culinary', 'Table & Harvest Culinary', 'Forest & terracotta editorial with recipe tables & spreads'],
     ],
+    pamphlet: [
+      ['civic', 'Community & Civic Guide', 'Folded neighborhood guide: cover, welcome, schedule table, map notes & contact back'],
+      ['program', 'Concert / Museum Program', 'Elegant dark & gold program: performance lineup, artist notes & venue credits'],
+      ['health', 'Informational / Wellness Handout', 'Clean Publisher Teal guide: quick-reference checklist, FAQ & helpline panel'],
+    ],
     book: [
       ['novel', 'Trade Novel / Literary Fiction', 'Wraparound cover + spine, Title, Copyright/ISBN, TOC, Chapter 1 Drop Cap & threaded spreads'],
       ['nonfiction', 'Non-Fiction / Technical Handbook', 'Modern teal/slate cover + spine, numbered chapters, specs table, callout box & running folios'],
@@ -1010,6 +1015,99 @@
     };
   }
 
+  // ------------------------------------------------------------------ Pamphlet Templates (Z-Fold, Gate Fold, 4-Panel Roll, Double-Parallel, Half-Fold)
+  async function buildPamphlet(ctx, tpl) {
+    const { PC, canvas, on, T, put, px, ptPx, fam } = ctx;
+    const d = PC.doc;
+    const sets = {
+      civic: {
+        title: 'RIVERFRONT\nCIVIC GUIDE',
+        kicker: 'COMMUNITY PAMPHLET · 2026 EDITION',
+        sub: 'Parks, Transit, Libraries & Seasonal Events',
+        bg: '#0f2d34', accent: '#0d9488', gold: '#c9a252', ink: '#1e293b', soft: '#f0fdfa',
+        headFont: 'Oswald', bodyFont: 'Libre Baskerville',
+        story: 'Welcome to the Riverfront District! This folded civic pamphlet gathers essential neighborhood services, seasonal trail hours, and public workshop schedules in one easy-to-carry guide.\n\nAll public libraries and community centers offer free printing, seed lending, and weekly youth art hours. Volunteers are always welcome for Saturday trail stewardship mornings starting at 9:00 AM.\n\nVisit the Civic Pavilion or scan the back-panel directory for live transit alerts and seasonal festival dates.',
+        tableText: 'Service | Hours\nMain Library | 9 AM – 8 PM\nTransit Hub | 5 AM – 12 AM\nFarmers Market | Sat 8 – 2 PM\nPark Office | 8 AM – 5 PM',
+        contact: 'RIVERFRONT CIVIC OFFICE\n214 Harbor Ave, Suite 100\n(555) 234-8910\nriverfront.example.org',
+      },
+      program: {
+        title: 'AUTUMN\nCONSERVATORY\nPROGRAM',
+        kicker: 'CHAMBER SERIES · EVENING RECITAL',
+        sub: 'String Quartet in Residence & Guest Soloists',
+        bg: '#141923', accent: '#c9a252', gold: '#c9a252', ink: '#1e293b', soft: '#faf7f0',
+        headFont: 'Playfair Display', bodyFont: 'Libre Baskerville',
+        story: 'Tonight’s program celebrates three centuries of chamber repertoire, opening with a brisk classical overture and concluding with a newly commissioned work for strings and acoustic guitar.\n\nPlease silence mobile devices prior to the downbeat. A fifteen-minute intermission will follow the second movement, with refreshments available in the Glass Atrium.\n\nSpecial thanks to our season patrons and community music scholars.',
+        tableText: 'Movement | Duration\nI. Allegro | 8 min\nII. Adagio | 11 min\nIntermission | 15 min\nIII. Finale | 10 min',
+        contact: 'WILLOW CREEK CONSERVATORY\n88 Botanical Way\nBox Office: (555) 774-2200\nconservatory.example.org',
+      },
+      health: {
+        title: 'EVERYDAY\nWELLNESS &\nCARE GUIDE',
+        kicker: 'PATIENT & FAMILY INFORMATIONAL PAMPHLET',
+        sub: 'Preventive Checkups, Nutrition & Local Clinics',
+        bg: '#0d5955', accent: '#077568', gold: '#14b8a6', ink: '#0f172a', soft: '#f1f5f9',
+        headFont: 'Oswald', bodyFont: 'Libre Baskerville',
+        story: 'Staying proactive about everyday wellness starts with simple, repeatable habits: regular hydration, thirty minutes of daily movement, balanced whole-food meals, and annual preventive screenings.\n\nKeep this pamphlet handy for quick-reference clinic hours, nurse advice lines, and seasonal immunization walk-in schedules.\n\nIf you have questions about your care plan, bring this guide to your next appointment.',
+        tableText: 'Clinic Service | Availability\nWalk-In Care | Daily 8–8\nNurse Line | 24 / 7\nPharmacy | Mon–Sat 9–7\nLab Draw | Mon–Fri 7–3',
+        contact: 'NORTHSTAR COMMUNITY HEALTH\n410 Cedar Medical Plaza\n24/7 Nurse Line: (555) 890-4400\nnorthstarhealth.example.org',
+      },
+    };
+    const s = sets[tpl] || sets.civic;
+    const n = d.panels.length;
+    const storyId = PC.newStory(s.story, { font: s.bodyFont, size: 9, lead: 1.38, typeset: 'newspaper', align: 'justify', indent: 3, gap: 1.5, hyphenate: true, opticalMargin: true });
+
+    for (let i = 0; i < n; i++) {
+      await on(i, async (p) => {
+        const m = Math.max(6, Math.min(11, p.w * 0.1));
+        const W = p.w - 2 * m;
+        if (i === 0) {
+          // Front Cover / First Flap
+          canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: p.h, fill: s.bg, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+          canvas.add(PC.buildShape({ type: 'rect', w: p.w - 10, h: p.h - 10, fill: null, stroke: s.gold, sw: 0.55 }).set({ left: px(5), top: px(5) }));
+          canvas.add(new fabric.Textbox(s.kicker, { fontFamily: fam('Oswald'), fontSize: ptPx(7.5), fill: s.gold, textAlign: 'center', width: px(W), left: px(m), top: px(16), kind: 'text' }));
+          put(T({ text: s.title, font: s.headFont, size: Math.min(20, p.w * 0.2), fill: '#ffffff', effect: 'solid' }), p.w / 2, p.h * 0.40);
+          canvas.add(PC.buildShape({ type: 'line', w: W * 0.55, h: 0, stroke: s.gold, sw: 0.7 }).set({ left: px(p.w / 2 - W * 0.275), top: px(p.h * 0.57) }));
+          canvas.add(new fabric.Textbox(s.sub, { fontFamily: fam(s.bodyFont), fontStyle: 'italic', fontSize: ptPx(9), fill: '#e2e8f0', textAlign: 'center', width: px(W), left: px(m), top: px(p.h * 0.62), kind: 'text' }));
+        } else if (i === n - 1) {
+          // Back Cover / Contact Panel
+          canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: p.h, fill: s.soft, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+          canvas.add(PC.buildShape({ type: 'rect', w: p.w, h: 22, fill: s.bg, stroke: null, sw: 0 }).set({ left: 0, top: 0 }));
+          canvas.add(new fabric.Textbox('CONTACT & DIRECTORY', { fontFamily: fam('Oswald'), fontSize: ptPx(10), fill: '#ffffff', textAlign: 'center', width: px(W), left: px(m), top: px(8), kind: 'text' }));
+          canvas.add(new fabric.Textbox(s.contact, { fontFamily: fam(s.bodyFont), fontSize: ptPx(9), lineHeight: 1.55, fill: s.ink, textAlign: 'center', width: px(W), left: px(m), top: px(p.h * 0.34), kind: 'text' }));
+          canvas.add(PC.buildShape({ type: 'rect', w: W, h: 28, fill: '#ffffff', stroke: s.accent, sw: 0.4, dash: true }).set({ left: px(m), top: px(p.h - 40) }));
+          canvas.add(new fabric.Textbox('NOTES / STAMP / QR AREA', { fontFamily: fam('Oswald'), fontSize: ptPx(7.5), fill: '#64748b', textAlign: 'center', width: px(W - 4), left: px(m + 2), top: px(p.h - 29), kind: 'text' }));
+        } else if (i === 1) {
+          // Inside Welcome + Threaded Story Frame 1
+          canvas.add(new fabric.Textbox(p.name.toUpperCase(), { fontFamily: fam('Oswald'), fontSize: ptPx(11), fill: s.accent, width: px(W), left: px(m), top: px(12), kind: 'text' }));
+          canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: s.accent, sw: 0.5 }).set({ left: px(m), top: px(20) }));
+          const f1 = PC.newFrame(storyId, W, p.h - 32, 1);
+          f1.set({ left: px(m), top: px(24) }); canvas.add(f1);
+          PC.flow(canvas, i);
+        } else if (i === 2) {
+          // Schedule / Quick-Reference Table + Highlights
+          canvas.add(new fabric.Textbox('SCHEDULE & QUICK FACTS', { fontFamily: fam('Oswald'), fontSize: ptPx(10.5), fill: s.accent, width: px(W), left: px(m), top: px(12), kind: 'text' }));
+          canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: s.accent, sw: 0.5 }).set({ left: px(m), top: px(20) }));
+          const tbl = PC.buildTable(PC.defaultTable({
+            w: W, rowH: 8, font: 'Oswald', size: 8, header: true, headFill: s.accent, headInk: '#ffffff', stripe: s.soft, cols: [58, 42],
+            text: s.tableText,
+          }));
+          tbl.set({ left: px(m), top: px(25) }); canvas.add(tbl);
+          const f2 = PC.newFrame(storyId, W, Math.max(40, p.h - 84), 1);
+          f2.set({ left: px(m), top: px(74) }); canvas.add(f2);
+          PC.flow(canvas, i);
+        } else {
+          // Additional Interior / Wing Panels (clean callout + editable copy block)
+          canvas.add(new fabric.Textbox(p.name.toUpperCase(), { fontFamily: fam('Oswald'), fontSize: ptPx(10), fill: s.accent, width: px(W), left: px(m), top: px(12), kind: 'text' }));
+          canvas.add(PC.buildShape({ type: 'line', w: W, h: 0, stroke: s.accent, sw: 0.45 }).set({ left: px(m), top: px(20) }));
+          canvas.add(PC.buildShape({ type: 'rect', w: W, h: 36, fill: s.soft, stroke: s.accent, sw: 0.35 }).set({ left: px(m), top: px(25) }));
+          canvas.add(new fabric.Textbox('KEY HIGHLIGHTS\n• Double-click any text to edit live\n• Insert photos, tables, or QR codes\n• Prints duplex with exact fold marks', { fontFamily: fam(s.bodyFont), fontSize: ptPx(8.2), lineHeight: 1.45, fill: s.ink, width: px(W - 6), left: px(m + 3), top: px(29), kind: 'text' }));
+          const fN = PC.newFrame(storyId, W, Math.max(40, p.h - 76), 1);
+          fN.set({ left: px(m), top: px(66) }); canvas.add(fN);
+          PC.flow(canvas, i);
+        }
+      });
+    }
+  }
+
   window.PressCraftTemplates = {
     CATALOG,
     async build(kind, tpl, helpers) {
@@ -1017,6 +1115,7 @@
       if (kind === 'newsletter') { await buildNewsletter(ctx, tpl || 'gazette'); return true; }
       if (kind === 'broadsheet') { await buildBroadsheet(ctx, tpl || 'metro'); return true; }
       if (kind === 'magazine') { await buildMagazine(ctx, tpl || 'northstar'); return true; }
+      if (kind === 'pamphlet') { await buildPamphlet(ctx, tpl || 'civic'); return true; }
       if (kind === 'book') { await buildBook(ctx, tpl || 'novel'); return true; }
       if (kind === 'flyer') return await buildFlyerTemplate(ctx, tpl);
       if (kind === 'brochure') return await buildBrochureTemplate(ctx, tpl);
