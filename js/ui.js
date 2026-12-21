@@ -1111,15 +1111,92 @@
   canvas.on('text:selection:changed', () => { syncFontBox(); });
   PC.ui.format = format; PC.ui.current = current;
 
-  // ------------------------------------------------------------------ pages panel
+  // ------------------------------------------------------------------ pages panel (lazy sequential thumbnails for 100–600 page books)
   const thumbs = {};
-  let thumbT = null;
+  let thumbT = null, thumbBusy = false, thumbQueue = [], thumbObs = null;
   async function thumb(i) {
     if (!PC.doc || !PC.doc.panels || !PC.doc.panels[i]) return;
     const c = await PC.renderPanel(i, Math.max(8, Math.min(20, 2400 / Math.max(PC.doc.panels[i].w, PC.doc.panels[i].h))), { retro: false });
     if (!PC.doc) return;
     thumbs[i] = c.toDataURL('image/png');
     const img = document.querySelector(`.page-btn[data-i="${i}"] img`); if (img) img.src = thumbs[i];
+  }
+  async function drainThumbQueue() {
+    if (thumbBusy) return;
+    thumbBusy = true;
+    try {
+      while (thumbQueue.length && PC.doc) {
+        const idx = thumbQueue.shift();
+        if (thumbs[idx] || !PC.doc.panels[idx]) continue;
+        await thumb(idx);
+        await new Promise((r) => requestAnimationFrame(r));
+      }
+    } finally { thumbBusy = false; }
+  }
+  function queueThumb(i) {
+    if (!PC.doc || !PC.doc.panels[i] || thumbs[i] || thumbQueue.includes(i)) return;
+    thumbQueue.push(i);
+    drainThumbQueue();
+  }
+  function queueVisibleThumbs() {
+    thumbQueue = [];
+    if (!PC.doc) return;
+    const n = PC.doc.panels.length;
+    // Always prioritize active page and immediate neighbors
+    [PC.cur, PC.cur - 1, PC.cur + 1, 0].forEach((k) => { if (k >= 0 && k < n) queueThumb(k); });
+    if (n <= 14) {
+      for (let i = 0; i < n; i++) queueThumb(i);
+      return;
+    }
+    if (thumbObs) thumbObs.disconnect();
+    if (typeof IntersectionObserver !== 'undefined') {
+      thumbObs = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            const idx = +en.target.dataset.i;
+            queueThumb(idx);
+            thumbObs.unobserve(en.target);
+          }
+        });
+      }, { root: $('pages').parentElement, rootMargin: '140px' });
+      $('pages').querySelectorAll('.page-btn').forEach((btn) => { if (!thumbs[+btn.dataset.i]) thumbObs.observe(btn); });
+    }
+  }
+  function addPagesBatch(count) {
+    if (!PC.doc) return;
+    PC.saveLive();
+    const d = PC.doc;
+    const trim = d.kind === 'book' ? (PC.BOOK_TRIMS[d.bookTrim] || PC.BOOK_TRIMS.trade6x9) : null;
+    const pw = trim ? trim.w : (PC.PAPER[d.paper] ? PC.PAPER[d.paper][0] : panel().w);
+    const ph = trim ? trim.h : (PC.PAPER[d.paper] ? PC.PAPER[d.paper][1] : panel().h);
+    const prevMaster = d.panels[d.panels.length - 1]?.masterId || (d.kind === 'book' ? 'A' : 'none');
+    const hasCover = d.kind === 'book' && d.panels[0] && (d.panels[0].bookRole === 'cover-wrap' || d.panels[0].bookRole === 'cover-front');
+    for (let k = 0; k < count; k++) {
+      const idx = d.panels.length + 1;
+      const nm = d.kind === 'book' ? `Page ${hasCover ? idx - 1 : idx}` : `Page ${idx}`;
+      d.panels.push({ name: nm, w: pw, h: ph, bg: '#ffffff', masterId: prevMaster, bookRole: d.kind === 'book' ? 'interior' : undefined, json: null });
+    }
+    d.pages = d.panels.length;
+    renderPages(); PC.changed();
+    toast(`Added ${count} page${count === 1 ? '' : 's'} (now ${d.panels.length} total).`);
+  }
+  function syncBookSpine() {
+    if (!PC.doc || PC.doc.kind !== 'book') return;
+    const d = PC.doc, p0 = d.panels[0];
+    if (!p0 || p0.bookRole !== 'cover-wrap') return toast('This book has no wraparound cover panel.');
+    const interiorCount = Math.max(4, d.panels.length - 1);
+    const trim = PC.BOOK_TRIMS[d.bookTrim] || PC.BOOK_TRIMS.trade6x9;
+    const newSpine = PC.bookSpineMm(interiorCount, d.bookStock || 'cream60', d.bookBinding || 'perfect');
+    p0.spineMm = newSpine;
+    p0.trimW = trim.w;
+    p0.w = +(trim.w * 2 + newSpine).toFixed(2);
+    p0.folds = [trim.w, +(trim.w + newSpine).toFixed(2)];
+    p0.name = `Wrap Cover (Spine ${newSpine.toFixed(1)}mm)`;
+    d.bookSpinePages = interiorCount;
+    delete thumbs[0];
+    if (PC.cur === 0) { PC.loadPanel(0); fitZoom(); }
+    renderPages(); PC.changed();
+    toast(`Cover spine updated to ${newSpine.toFixed(2)} mm (${(newSpine / 25.4).toFixed(3)} in) for ${interiorCount} interior pages.`);
   }
   function renderPages() {
     const d = PC.doc;
@@ -1128,17 +1205,37 @@
       return `<button class="page-btn" style="position:relative" data-i="${i}" aria-current="${i === PC.cur}" title="Show ${esc(p.name)}">${mb}<img alt="" src="${thumbs[i] || ''}"><span>${esc(p.name)}</span></button>`;
     }).join('');
     let tools = '';
+    if (d.panels.length > 10) {
+      tools += `<div style="display:flex;gap:4px;margin-bottom:4px"><input class="input" id="pg-jump" type="number" min="1" max="${d.panels.length}" placeholder="Jump (1–${d.panels.length})" style="flex:1;min-width:0;padding:4px 6px;font-size:11.5px"><button class="btn outline" id="pg-jump-go" style="padding:4px 8px">Go</button></div>`;
+    }
     const multiKinds = new Set(['newsletter', 'magazine', 'folding_news', 'book', 'legal', 'tabloid', 'flyer', 'letterhead']);
     if (multiKinds.has(d.kind)) {
-      tools = `<button class="btn outline" id="pg-add">Add a page</button><button class="btn outline" id="pg-del" ${d.panels.length < 2 ? 'disabled' : ''}>Delete this page</button><button class="btn outline" id="pg-master" title="Configure A-Master / B-Master running headers, footers & auto page numbers">Master Pages…</button>`;
+      tools += `<button class="btn outline" id="pg-add">Add a page</button>`;
+      if (d.kind === 'book') {
+        tools += `<div style="display:flex;gap:4px"><button class="btn outline" id="pg-add10" style="flex:1" title="Add 10 interior pages">+10 Pages</button><button class="btn outline" id="pg-spine" style="flex:1" title="Recalculate wraparound cover spine width from current page count">Sync Spine</button></div>`;
+      }
+      tools += `<button class="btn outline" id="pg-del" ${d.panels.length < 2 ? 'disabled' : ''}>Delete this page</button><button class="btn outline" id="pg-master" title="Configure A-Master / B-Master running headers, footers & auto page numbers">Master Pages…</button>`;
     }
     if (d.kind === 'card') tools = `<p class="hint">${d.fold === 'half' ? 'Half-fold card: prints on both sides of one sheet.' : 'Quarter-fold card: one sheet, printed on one side, folded twice.'} PressCraft turns each panel the right way for folding.</p>`;
     if (d.kind === 'banner') tools = `<label class="field"><span>Banner length</span><select class="input" id="pg-len">${[2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}" ${n === d.bannerPages ? 'selected' : ''}>${n} pages (${(n * (PC.PAPER[d.paper][1] - 12.7) / 304.8).toFixed(1)} ft)</option>`).join('')}</select></label>`;
     $('pages-tools').innerHTML = tools;
+    if ($('pg-jump-go')) {
+      const doJump = () => {
+        const n = Math.max(1, Math.min(d.panels.length, +($('pg-jump').value || 1)));
+        goPanel(n - 1);
+        const btn = $('pages').querySelector(`.page-btn[data-i="${n - 1}"]`);
+        if (btn) btn.scrollIntoView({ block: 'nearest' });
+      };
+      $('pg-jump-go').onclick = doJump;
+      $('pg-jump').onkeydown = (ev) => { if (ev.key === 'Enter') doJump(); };
+    }
     if ($('pg-add')) $('pg-add').onclick = () => addPage(true);
+    if ($('pg-add10')) $('pg-add10').onclick = () => addPagesBatch(10);
+    if ($('pg-spine')) $('pg-spine').onclick = syncBookSpine;
     if ($('pg-del')) $('pg-del').onclick = delPage;
     if ($('pg-master')) $('pg-master').onclick = () => window.PressCraftDesignPub && window.PressCraftDesignPub.openMasterPages();
     if ($('pg-len')) $('pg-len').onchange = () => setBannerPages(+$('pg-len').value);
+    queueVisibleThumbs();
   }
   PC.renderPages = renderPages;
   $('pages').onclick = (e) => { const b = e.target.closest('.page-btn'); if (b) goPanel(+b.dataset.i); };
@@ -1170,7 +1267,7 @@
     Object.keys(thumbs).forEach((k) => delete thumbs[k]);
     await PC.loadPanel(Math.max(0, PC.cur - 1));
     if (window.PressCraftDesignPub && window.PressCraftDesignPub.syncMasters) await window.PressCraftDesignPub.syncMasters(true);
-    PC.doc.panels.forEach((_, i) => thumb(i));
+    queueVisibleThumbs();
     PC.changed();
   }
   async function setBannerPages(n) {
@@ -2028,8 +2125,9 @@
   }
   function closeDoc() {
     clearTimeout(thumbT);
+    thumbQueue = [];
     if (PC.doc) {
-      try { PC.saveLive(); localStorage.setItem('presscraft-doc-v1', PC.snapshot()); } catch {}
+      try { PC.persistNow(); } catch {}
     }
     PC.doc = null;
     PC.cur = 0;
@@ -2049,7 +2147,10 @@
   PC.ui.closeDoc = closeDoc;
   $('start-resume').onclick = async () => {
     try {
-      if (!PC.doc) await openDoc(PC.autosaved());
+      if (!PC.doc) {
+        const saved = PC.autosavedAsync ? await PC.autosavedAsync() : PC.autosaved();
+        await openDoc(saved);
+      }
       setStartVisible(false);
     } catch (err) {
       toast('Could not resume last project: ' + (err && err.message ? err.message : 'invalid data'));
@@ -2075,8 +2176,9 @@
     if (kind === 'book') {
       body += `<label class="field"><span>Book Trim Size</span><select class="input" name="bookTrim">${Object.entries(PC.BOOK_TRIMS).map(([v, t]) => `<option value="${v}">${t.name}</option>`).join('')}</select></label>`;
       body += `<div class="field"><span>Binding Style</span>${choice('bookBinding', Object.entries(PC.BOOK_BINDINGS).map(([v, b]) => [v, b.name.split(' (')[0], b.name.includes('(') ? b.name.split('(')[1].replace(')', '') : '']), 'perfect')}</div>`;
-      body += `<div class="row"><label class="field"><span>Interior Paper Stock</span><select class="input" name="bookStock">${Object.entries(PC.BOOK_STOCKS).map(([v, s]) => `<option value="${v}">${s.name}</option>`).join('')}</select></label><label class="field"><span>Target Page Count (for Spine)</span><select class="input" name="pages">${[8, 12, 16, 24, 32, 48, 64, 120, 200, 300].map((n) => `<option value="${n}" ${n === 120 ? 'selected' : ''}>${n} pages</option>`).join('')}</select></label></div>`;
+      body += `<div class="row"><label class="field"><span>Interior Paper Stock</span><select class="input" name="bookStock">${Object.entries(PC.BOOK_STOCKS).map(([v, s]) => `<option value="${v}">${s.name}</option>`).join('')}</select></label><label class="field"><span>Target Page Count (up to 600)</span><select class="input" name="pages">${[8, 12, 16, 24, 32, 48, 64, 100, 120, 160, 200, 250, 300, 400, 500, 600].map((n) => `<option value="${n}" ${n === 120 ? 'selected' : ''}>${n} pages</option>`).join('')}</select></label></div>`;
       body += `<label class="check" style="margin:2px 0"><input type="checkbox" name="bookCover" value="1" checked> Include full wraparound Cover + Spine panel (Panel 1)</label>`;
+      body += `<label class="check" style="margin:2px 0"><input type="checkbox" name="bookFullInit" value="1"> Create all target interior pages immediately (lazy-loaded for fast 200–600 page books)</label>`;
       body += `<p class="hint" id="book-spine-info" style="color:#077568;font-weight:600"></p>`;
     }
     if (kind === 'calendar') body += `<div class="row"><label class="field"><span>Month</span><select class="input" name="month">${Array.from({ length: 12 }, (_, i) => `<option value="${i}" ${i === now.getMonth() ? 'selected' : ''}>${new Date(2024, i, 1).toLocaleDateString(undefined, { month: 'long' })}</option>`).join('')}</select></label><label class="field"><span>Year</span><input class="input" type="number" name="year" value="${now.getFullYear()}"></label></div>`;
@@ -2128,6 +2230,7 @@
       orient: f.get('orient') || undefined, fold: f.get('fold') || undefined, bannerPages: +(f.get('pages') || 4), pages: +(f.get('pages') || 1),
       bookTrim: f.get('bookTrim') || 'trade6x9', bookBinding: f.get('bookBinding') || 'perfect', bookStock: f.get('bookStock') || 'cream60',
       bookCover: setupKind === 'book' ? !!$('setup-body').querySelector('[name=bookCover]')?.checked : true,
+      bookFullInit: setupKind === 'book' ? !!$('setup-body').querySelector('[name=bookFullInit]')?.checked : false,
       pamphletFold: f.get('pamphletFold') || 'zfold',
       retro: look !== 'modern', retroMode: look === 'color' ? 'color' : 'bw',
     });
@@ -2137,7 +2240,6 @@
     else if (d.kind === 'calendar') { await PC.loadPanel(0); ins.calendar({ month: +f.get('month'), year: +f.get('year') }); canvas.discardActiveObject(); PC.saveLive(); }
     await PC.loadPanel(0);
     PC.resetHistory(); PC.dirty = false; fileName = null; myFile = null;
-    d.panels.forEach((_, i) => thumb(i));
     renderPages(); showProps(); status();
   };
 
@@ -2536,7 +2638,7 @@
     PC.doc = d; Object.keys(thumbs).forEach((k) => delete thumbs[k]);
     await PC.loadPanel(0);
     PC.resetHistory();
-    d.panels.forEach((_, i) => thumb(i));
+    renderPages();
     setStartVisible(false);
   }
   $('open-input').onchange = async (e) => {

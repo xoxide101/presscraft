@@ -395,15 +395,35 @@
 
   // ------------------------------------------------------------------ the Print and export dialog
   const opts = () => (PC.doc.print = PC.doc.print || { dpi: 300, media: 'plain' });
+  function parsePageRange(str, maxN) {
+    const clean = String(str || '').trim();
+    if (!clean) return null;
+    const set = new Set();
+    clean.split(',').forEach((part) => {
+      const m = part.trim().match(/^(\d+)\s*-\s*(\d+)$/);
+      if (m) {
+        const a = Math.max(1, Math.min(maxN, +m[1])), b = Math.max(1, Math.min(maxN, +m[2]));
+        for (let k = Math.min(a, b); k <= Math.max(a, b); k++) set.add(k - 1);
+      } else if (/^\d+$/.test(part.trim())) {
+        const k = Math.max(1, Math.min(maxN, +part.trim()));
+        set.add(k - 1);
+      }
+    });
+    return set.size ? [...set].sort((a, b) => a - b) : null;
+  }
   async function preview() {
-    const sheets = PC.layout();
+    const allSheets = exportSheets();
+    const MAX_PREV = 16;
+    const sheets = allSheets.slice(0, MAX_PREV);
     $('print-prev').innerHTML = '<p class="hint">Getting the sheets ready…</p>';
     const imgs = await rasterSheets(sheets, 42, (n, of) => { $('print-prev').innerHTML = `<p class="hint">Getting the sheets ready… ${n} of ${of}</p>`; });
-    $('print-prev').innerHTML = imgs.map((s, i) => `<figure><img alt="${esc(s.label || `Sheet ${i + 1}`)}" src="${s.canvas.toDataURL('image/png')}"><figcaption>${esc(s.label || (`Sheet ${i + 1}` + (sheets[i] && sheets[i].note ? ': ' + sheets[i].note : '')))}</figcaption></figure>`).join('');
+    const moreNote = allSheets.length > MAX_PREV ? `<p class="hint" style="grid-column:1/-1;text-align:center;font-weight:600;color:#077568">Showing first ${MAX_PREV} of ${allSheets.length} sheets for speed — all ${allSheets.length} sheets will be exported to PDF / Print.</p>` : '';
+    $('print-prev').innerHTML = imgs.map((s, i) => `<figure><img alt="${esc(s.label || `Sheet ${i + 1}`)}" src="${s.canvas.toDataURL('image/png')}"><figcaption>${esc(s.label || (`Sheet ${i + 1}` + (sheets[i] && sheets[i].note ? ': ' + sheets[i].note : '')))}</figcaption></figure>`).join('') + moreNote;
     const sizes = [...new Set(imgs.map((s) => `${s.w.toFixed(1)}×${s.h.toFixed(1)}`))].length;
     const cm = (opts().colorMode || 'color');
     const sepNote = cm.startsWith('cmyk') ? ' (4-color CMYK plates: C, M, Y, K)' : cm === 'bw' ? ' (B&W K-only plate)' : '';
-    $('print-note').textContent = `${imgs.length} output plate${imgs.length === 1 ? '' : 's'}${sepNote}${sizes > 1 ? ' in different sizes' : ''}. In the print window choose margins None and scale 100% (Actual size); choose "Save as PDF" as the printer to make a PDF from there.`;
+    const totalCount = allSheets.length > MAX_PREV ? allSheets.length : imgs.length;
+    $('print-note').textContent = `${totalCount} output sheet${totalCount === 1 ? '' : 's'}${sepNote}${sizes > 1 ? ' in different sizes' : ''}. In the print window choose margins None and scale 100% (Actual size); choose "Save as PDF" as the printer to make a PDF from there.`;
   }
   function showOpts() {
     const o = opts(), d = PC.doc;
@@ -440,7 +460,15 @@
       $('px-marks').checked = !!o.pressMarks;
       $('px-marks').onchange = () => { opts().pressMarks = $('px-marks').checked; PC.changed(); preview(); };
     }
-    $('px-what').innerHTML = '<option value="sheets">Printable sheets (as they print)</option><option value="panels">Each page or panel on its own</option>';
+    const bookExtra = d.kind === 'book'
+      ? '<option value="cover">Book Cover Only (Wraparound + Spine PDF)</option><option value="interior">Book Interior Only (KDP / IngramSpark Ready)</option>'
+      : '';
+    $('px-what').innerHTML = '<option value="sheets">Printable sheets (as they print)</option>' + bookExtra + '<option value="panels">Each page or panel on its own</option>';
+    $('px-what').onchange = () => preview();
+    if ($('px-range')) {
+      $('px-range').value = '';
+      $('px-range').onchange = () => preview();
+    }
   }
   PC.openPrint = async function () {
     if (!PC.doc) return;
@@ -449,10 +477,25 @@
     showOpts();
     await preview();
   };
-  // Sheets or panels to save: panels are laid out one per "sheet" at their own size.
+  // Sheets or panels to save: supports Book Cover Only, Book Interior Only, and custom sheet ranges (e.g. 1-50).
   function exportSheets() {
-    if ($('px-what').value === 'panels') return PC.doc.panels.map((p, i) => ({ w: p.w, h: p.h, items: [{ i, x: 0, y: 0, w: p.w, h: p.h }], marks: [] }));
-    return PC.layout();
+    const what = $('px-what') ? $('px-what').value : 'sheets';
+    let list;
+    if (what === 'panels') {
+      list = PC.doc.panels.map((p, i) => ({ w: p.w, h: p.h, items: [{ i, x: 0, y: 0, w: p.w, h: p.h }], marks: [], note: p.name }));
+    } else if (what === 'cover' && PC.doc.kind === 'book') {
+      const all = PC.layout();
+      list = all.length ? [all[0]] : [];
+    } else if (what === 'interior' && PC.doc.kind === 'book') {
+      const hasWrap = PC.doc.panels[0] && (PC.doc.panels[0].bookRole === 'cover-wrap' || PC.doc.panels[0].bookRole === 'cover-front');
+      const all = PC.layout();
+      list = hasWrap ? all.slice(1) : all;
+    } else {
+      list = PC.layout();
+    }
+    const rangeStr = $('px-range') ? $('px-range').value : '';
+    const idxs = parsePageRange(rangeStr, list.length);
+    return idxs ? idxs.map((k) => list[k]).filter(Boolean) : list;
   }
   const busy = (on, msg) => { $('print-note').textContent = on ? msg : ''; document.querySelectorAll('#printdlg .dialog-actions .btn, #printdlg .px-btn').forEach((b) => { b.disabled = on; }); };
   $('print-go').onclick = async () => {

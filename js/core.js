@@ -476,10 +476,10 @@
         } else if (d.bookCover !== false) {
           out.push({ name: 'Front Cover', w: trim.w, h: trim.h, bookRole: 'cover-front' });
         }
-        const starterCount = Math.min(Math.max(4, totalPages), 12);
+        const starterCount = d.bookFullInit ? Math.min(Math.max(4, totalPages), 600) : Math.min(Math.max(4, totalPages), 12);
         const labels = ['Title Page (i)', 'Copyright & ISBN (ii)', 'Table of Contents (iii)', 'Chapter 1 · Opening (1)', 'Chapter 1 · Spread (2)', 'Chapter 1 · Cont. (3)', 'Chapter 2 · Opening (4)', 'Chapter 2 · Spread (5)'];
         for (let i = 0; i < starterCount; i++) {
-          const nm = labels[i] || (i === starterCount - 1 ? `About the Author / Colophon (${i - 2})` : `Interior Page (${i - 2})`);
+          const nm = labels[i] || (i === starterCount - 1 ? `About the Author / Colophon (${i - 2})` : `Page ${i - 2}`);
           out.push({ name: nm, w: trim.w, h: trim.h, bookRole: 'interior', masterId: i >= 3 ? 'A' : 'none' });
         }
         return out;
@@ -498,7 +498,7 @@
     const d = { app: 'PressCraft', version: 2, dpi: targetDpi, metricSpec: { standard: 'ISO-DTP-150DPI', dpi: DPI, targetDpi, mmPerInch: MM_PER_INCH, ptPerInch: PT_PER_INCH, pcPerInch: PC_PER_INCH, mmPerCicero: MM_PER_CICERO }, kind: o.kind, paper: o.paper || 'Letter', orient: o.orient || (o.kind === 'calendar' || o.kind === 'certificate' ? 'landscape' : 'portrait'),
       fold: o.fold || (o.kind === 'brochure' ? 'tri' : 'quarter'), bannerPages: o.bannerPages || 4, pages: o.pages || 1, retro: !!o.retro, retroMode: o.retroMode || 'bw', retroDot: o.retroDot || 0.42,
       pcSize: o.pcSize || '4x6', stock: o.stock || (o.paper === 'A4' ? 'L7160' : '5160'), form: o.form || 'invoice', addresses: '', labelStart: 1,
-      bookTrim: o.bookTrim || 'trade6x9', bookBinding: o.bookBinding || 'perfect', bookStock: o.bookStock || 'cream60', bookCover: o.bookCover !== false, bookSpinePages: o.bookSpinePages || o.pages || 120,
+      bookTrim: o.bookTrim || 'trade6x9', bookBinding: o.bookBinding || 'perfect', bookStock: o.bookStock || 'cream60', bookCover: o.bookCover !== false, bookSpinePages: o.bookSpinePages || o.pages || 120, bookFullInit: !!o.bookFullInit,
       pamphletFold: o.pamphletFold || 'zfold',
       print: { dpi: targetDpi, media: 'plain' }, stories: {}, nextStory: 1, name: o.name || KINDS[o.kind].name };
     if (d.kind === 'labels' && LABEL_STOCK[d.stock].page === A4) d.paper = 'A4';
@@ -1268,31 +1268,89 @@
     emit('panel', i);
   };
 
-  // ------------------------------------------------------------------ history and autosave
+  // ------------------------------------------------------------------ history and autosave (with IndexedDB for large 100–600 page books)
   const AUTOSAVE = 'presscraft-doc-v1';
+  const IDB_NAME = 'presscraft-large-store', IDB_STORE = 'docs';
+  let _idbCache = null;
+  function openIdb() {
+    if (_idbCache) return _idbCache;
+    if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+    _idbCache = new Promise((resolve) => {
+      try {
+        const req = indexedDB.open(IDB_NAME, 1);
+        req.onupgradeneeded = () => { if (!req.result.objectStoreNames.contains(IDB_STORE)) req.result.createObjectStore(IDB_STORE); };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+    return _idbCache;
+  }
+  async function idbPut(key, val) {
+    const db = await openIdb();
+    if (!db) return false;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readwrite');
+        tx.objectStore(IDB_STORE).put(val, key);
+        tx.oncomplete = () => resolve(true);
+        tx.onerror = () => resolve(false);
+      } catch { resolve(false); }
+    });
+  }
+  async function idbGet(key) {
+    const db = await openIdb();
+    if (!db) return null;
+    return new Promise((resolve) => {
+      try {
+        const tx = db.transaction(IDB_STORE, 'readonly');
+        const req = tx.objectStore(IDB_STORE).get(key);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch { resolve(null); }
+    });
+  }
   let history = [], hIndex = -1, hTimer = null;
   PC.snapshot = () => { PC.saveLive(); if (window.CraftFonts && CraftFonts.saved && Object.keys(CraftFonts.saved()).length) PC.doc.fonts = CraftFonts.saved(); return JSON.stringify(PC.doc); };
+  function persistSnap(snap) {
+    idbPut(AUTOSAVE, snap).then((ok) => { if (ok) PC.autosaveFailed = false; });
+    if (snap.length < 3_500_000) {
+      try { localStorage.setItem(AUTOSAVE, snap); PC.autosaveFailed = false; } catch { PC.autosaveFailed = false; /* backed by IndexedDB */ }
+    } else {
+      try { localStorage.setItem(AUTOSAVE + '-idb', '1'); } catch {}
+    }
+  }
   PC.changed = function () {
-    if (PC.quiet || PC.loading) return;
+    if (PC.quiet || PC.loading || !PC.doc) return;
     clearTimeout(hTimer);
+    const delay = (PC.doc.panels && PC.doc.panels.length > 40) ? 500 : 250;
     hTimer = setTimeout(() => {
+      if (!PC.doc) return;
       const snap = PC.snapshot();
       if (history[hIndex] === snap) return;
+      const maxHist = snap.length > 2_000_000 ? 6 : snap.length > 500_000 ? 15 : 40;
       history = history.slice(0, hIndex + 1); history.push(snap);
-      if (history.length > 40) history.shift();
+      while (history.length > maxHist) history.shift();
       hIndex = history.length - 1;
       PC.dirty = true;
-      try { localStorage.setItem(AUTOSAVE, snap); PC.autosaveFailed = false; } catch (e) { PC.autosaveFailed = true; }
+      persistSnap(snap);
       emit('changed');
-    }, 250);
+    }, delay);
   };
-  PC.resetHistory = function () { history = [PC.snapshot()]; hIndex = 0; try { localStorage.setItem(AUTOSAVE, history[0]); } catch (e) {} };
+  PC.resetHistory = function () { history = [PC.snapshot()]; hIndex = 0; persistSnap(history[0]); };
   PC.canUndo = () => hIndex > 0;
   PC.canRedo = () => hIndex < history.length - 1;
   async function restore(snap) { const cur = PC.cur; PC.doc = JSON.parse(snap); await PC.loadPanel(Math.min(cur, PC.doc.panels.length - 1)); emit('changed'); }
   PC.undo = () => { if (hIndex > 0) restore(history[--hIndex]); };
   PC.redo = () => { if (hIndex < history.length - 1) restore(history[++hIndex]); };
   PC.autosaved = () => { try { const s = localStorage.getItem(AUTOSAVE); return s ? JSON.parse(s) : null; } catch (e) { return null; } };
+  PC.autosavedAsync = async () => {
+    try {
+      const idbStr = await idbGet(AUTOSAVE);
+      if (idbStr) return JSON.parse(idbStr);
+    } catch {}
+    return PC.autosaved();
+  };
+  PC.persistNow = () => { if (PC.doc) persistSnap(PC.snapshot()); };
 
   // ------------------------------------------------------------------ output
   // Load a panel into an off-screen canvas. `merge` replaces the text of address blocks (mail merge).
