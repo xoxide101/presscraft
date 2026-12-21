@@ -40,6 +40,7 @@
     const p = panel(); PC.zoom = Math.max(0.1 * PC.DPI / 96, Math.min(5 * PC.DPI / 96, z));
     canvas.setDimensions({ width: Math.round(px(p.w) * PC.zoom), height: Math.round(px(p.h) * PC.zoom) });
     canvas.setZoom(PC.zoom);
+    canvas.calcOffset();
     retroEl.style.width = canvas.width + 'px'; retroEl.style.height = canvas.height + 'px';
     frame.classList.toggle('disc', p.shape === 'disc');
     holeEl.hidden = p.shape !== 'disc';
@@ -48,10 +49,13 @@
   }
   let fitRaf = 0;
   new ResizeObserver(() => {
+    canvas.calcOffset();
     if (!autoFit) return;
     cancelAnimationFrame(fitRaf);
     fitRaf = requestAnimationFrame(() => { if (autoFit) fitZoom(); });
   }).observe(desk);
+  desk.addEventListener('scroll', () => canvas.calcOffset(), { passive: true });
+  window.addEventListener('resize', () => canvas.calcOffset(), { passive: true });
 
   // Mouse wheel zoom (cursor-anchored) + middle-button hold & drag pan when zoomed in
   desk.addEventListener('wheel', (e) => {
@@ -154,15 +158,35 @@
     PC.changed(); showProps();
   });
   ['selection:created', 'selection:updated', 'selection:cleared'].forEach((ev) => canvas.on(ev, showProps));
+  canvas.on('mouse:down', () => canvas.calcOffset());
   canvas.on('text:changed', () => { PC.changed(); syncTextArea(); });
   canvas.on('mouse:dblclick', (e) => {
-    const k = kindOf(e.target);
+    canvas.calcOffset();
+    const t = e.target;
+    if (!t) return;
+    const k = kindOf(t);
+    if (k === 'text' && !t.stamp && typeof t.enterEditing === 'function') {
+      t.set({ editable: true, cursorColor: '#0d7377', cursorWidth: 2, editingBorderColor: '#14b8a6' });
+      if (!t.isEditing) {
+        canvas.setActiveObject(t);
+        t.enterEditing();
+      }
+      if (e.e && typeof t.setCursorByClick === 'function') {
+        t.setCursorByClick(e.e);
+      }
+      if (t.hiddenTextarea) {
+        t.hiddenTextarea.style.position = 'fixed';
+        t.hiddenTextarea.focus({ preventScroll: true });
+      }
+      canvas.requestRenderAll();
+      return;
+    }
     if (k === 'title') focusLater('p-title-text');
     if (k === 'art') focusLater('p-story');
     if (k === 'cal') focusLater('p-cal-day');
     if (k === 'shape') focusLater('p-shape-text');
-    if (k === 'arc') editArcWords(e.target);
-    if (e.target && e.target.stamp) insertDate(e.target);
+    if (k === 'arc') editArcWords(t);
+    if (t && t.stamp) insertDate(t);
   });
   // ---- Insert › Date and time: fixed words, or a field that updates itself
   async function insertDate(edit) {
@@ -179,7 +203,19 @@
     place(t, at); showProps();
   }
   setInterval(() => { if (PC.doc && !document.hidden && PC.refreshStamps(canvas)) canvas.requestRenderAll(); }, 30000);
-  const focusLater = (id) => setTimeout(() => { const el = $(id); if (el) { $('app').querySelector('.work').classList.add('show-right'); el.focus(); } }, 50);
+  const focusLater = (id) => {
+    if (window.PressCraftDock && typeof window.PressCraftDock.setOpen === 'function') {
+      window.PressCraftDock.setOpen('props', true);
+    }
+    setTimeout(() => {
+      const el = $(id);
+      if (el) {
+        $('app').querySelector('.work').classList.add('show-right');
+        el.focus();
+        if (typeof el.select === 'function') el.select();
+      }
+    }, 60);
+  };
   function reflow() { if (canvas.getObjects().some((o) => o.kind === 'art')) { PC.flow(canvas, PC.cur); canvas.requestRenderAll(); } }
 
   // ------------------------------------------------------------------ inserting things
