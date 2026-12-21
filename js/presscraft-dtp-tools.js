@@ -564,47 +564,143 @@
     c.add(dc); c.setActiveObject(dc); c.requestRenderAll(); window.PC.changed();
   }
 
+  function scanPreflight() {
+    const c = window.PC && window.PC.canvas;
+    if (!c) return { errors: [], warnings: [], info: [], fonts: [], objs: 0, textCount: 0, imgCount: 0, wMm: 215.9, hMm: 279.4, dpi: 300 };
+    const pnl = window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
+    const wMm = (pnl && pnl.w > 0) ? pnl.w : 215.9;
+    const hMm = (pnl && pnl.h > 0) ? pnl.h : 279.4;
+    const dpi = (window.PC.getDocDpi && window.PC.getDocDpi()) || 300;
+    const pxPerMm = window.PC.px ? window.PC.px(1) : (c.width / ((window.PC.zoom || 1) * wMm));
+    const pw = wMm * pxPerMm, ph = hMm * pxPerMm;
+    const safePx = 5 * pxPerMm; // 5 mm safe margin
+
+    const objs = c.getObjects();
+    const fonts = new Set();
+    const errors = [], warnings = [];
+    let imgCount = 0, textCount = 0;
+
+    if (dpi < 150) errors.push({ msg: `Document DPI is ${dpi} DPI (below 150 DPI print floor)`, obj: null });
+    else if (dpi < 240) warnings.push({ msg: `Document DPI is ${dpi} DPI (300+ DPI recommended for sharp print)`, obj: null });
+
+    objs.forEach((o, idx) => {
+      if (!o || o.visible === false) return;
+      if (o.fontFamily) fonts.add(String(o.fontFamily).replace(/['"]/g, ''));
+      const isText = /text/i.test(o.type || '') || o.kind === 'art' || o.kind === 'title';
+      if (isText) textCount++;
+      const label = o.name || (o.text ? String(o.text).trim().slice(0, 24) : '') || `${o.kind || o.type || 'Object'} #${idx + 1}`;
+
+      // 1. Placed Image Effective Print DPI check
+      if (o.type === 'image' && o.kind !== 'parametric-border' && o.kind !== 'border') {
+        imgCount++;
+        const el = o._element || (o.getElement && o.getElement());
+        const natW = (el && (el.naturalWidth || el.width)) || o.width || 0;
+        const natH = (el && (el.naturalHeight || el.height)) || o.height || 0;
+        const dispWIn = ((o.width || 1) * Math.abs(o.scaleX || 1)) / (pxPerMm * 25.4);
+        const dispHIn = ((o.height || 1) * Math.abs(o.scaleY || 1)) / (pxPerMm * 25.4);
+        if (natW > 0 && dispWIn > 0.05 && dispHIn > 0.05) {
+          const effDpi = Math.round(Math.min(natW / dispWIn, natH / dispHIn));
+          if (effDpi < 150) errors.push({ msg: `Low-res image "${label}": ${effDpi} effective DPI (< 150)`, obj: o });
+          else if (effDpi < 240) warnings.push({ msg: `Moderate-res image "${label}": ${effDpi} effective DPI (< 240)`, obj: o });
+        }
+      }
+
+      // 2. Overset / Overflowing Story Frame check
+      if (o.kind === 'art' && (o._overset || o.overset || (o._objects && o._objects.some((ch) => /more text/i.test(String(ch.text || '')))))) {
+        errors.push({ msg: `Overset text in "${label}" — lines overflow frame`, obj: o });
+      }
+
+      // 3. 5 mm Safe-Margin check (skip full-page borders/backgrounds)
+      if (o.kind !== 'border' && o.kind !== 'parametric-border' && o.kind !== 'bg') {
+        const b = o.getBoundingRect(true, true);
+        if (b.width < pw * 0.96 && b.height < ph * 0.96) {
+          if (b.left < safePx || b.top < safePx || b.left + b.width > pw - safePx || b.top + b.height > ph - safePx) {
+            warnings.push({ msg: `"${label}" enters the 5 mm trim safe-margin zone`, obj: o });
+          }
+        }
+      }
+    });
+
+    return { errors, warnings, fonts: [...fonts], objs: objs.length, textCount, imgCount, wMm, hMm, dpi };
+  }
+
   function runPreflight() {
     const p = makePop('Print Preflight Report (InDesign / Quark)');
     if (!p) return;
-    const c = window.PC && window.PC.canvas;
-    if (!c) return;
-    const z = window.PC.zoom || 1, pw = c.width / z, ph = c.height / z;
-    const objs = c.getObjects();
-    const fonts = new Set();
-    let imgCount = 0, outOfSafe = 0, textCount = 0;
-    const m = pw * 0.035;
-    objs.forEach((o) => {
-      if (o.fontFamily) fonts.add(String(o.fontFamily).replace(/['"]/g, ''));
-      if (o.type === 'image') imgCount++;
-      if (/text/i.test(o.type || '')) textCount++;
-      if (o.kind !== 'border') {
-        const b = o.getBoundingRect(true, true);
-        if (b.left < m || b.top < m || b.left + b.width > pw - m || b.top + b.height > ph - m) outOfSafe++;
-      }
-    });
-    const rows = [
-      `Page Size: ${(pw / 150).toFixed(2)} × ${(ph / 150).toFixed(2)} in (${(pw / 150 * 25.4).toFixed(1)} × ${(ph / 150 * 25.4).toFixed(1)} mm)`,
-      `Objects: ${objs.length} total (${textCount} text, ${imgCount} images)`,
-      `Fonts Used (${fonts.size}): ${[...fonts].slice(0, 6).join(', ') || 'None'}`,
-      outOfSafe ? `⚠ ${outOfSafe} object(s) cross the 3.5% safe-margin zone` : '✓ All objects sit cleanly inside print safe margins',
-      '✓ Print engine: 150–4800 DPI vector-ready',
-    ];
+    const res = scanPreflight();
     const box = document.createElement('div');
-    box.style.cssText = 'display:flex;flex-direction:column;gap:5px;font-size:11.5px;line-height:1.4';
-    rows.forEach((r) => {
+    box.style.cssText = 'display:flex;flex-direction:column;gap:5px;font-size:11.5px;line-height:1.4;max-height:360px;overflow-y:auto';
+
+    const addRow = (txt, tone, obj) => {
       const d = document.createElement('div');
-      d.style.cssText = 'padding:5px 7px;background:var(--panel-2);border:1px solid var(--line);border-radius:3px';
-      d.textContent = r;
+      const border = tone === 'err' ? '#ef4444' : tone === 'warn' ? '#f59e0b' : tone === 'ok' ? '#10b981' : 'var(--line)';
+      d.style.cssText = `padding:5px 7px;background:var(--panel-2);border:1px solid ${border};border-radius:4px;display:flex;align-items:center;justify-content:space-between;gap:8px`;
+      const sp = document.createElement('span'); sp.textContent = txt;
+      d.appendChild(sp);
+      if (obj && window.PC && window.PC.canvas) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'pc-pro-btn'; b.textContent = 'Select';
+        b.onclick = () => {
+          window.PC.canvas.setActiveObject(obj);
+          window.PC.canvas.requestRenderAll();
+          if (window.PC.ui && window.PC.ui.showProps) window.PC.ui.showProps();
+        };
+        d.appendChild(b);
+      }
       box.appendChild(d);
-    });
+    };
+
+    addRow(`Page: ${(res.wMm / 25.4).toFixed(2)} × ${(res.hMm / 25.4).toFixed(2)} in (${res.wMm.toFixed(1)} × ${res.hMm.toFixed(1)} mm) · ${res.dpi} DPI`, 'info');
+    addRow(`Objects: ${res.objs} total (${res.textCount} text, ${res.imgCount} placed images) · Fonts (${res.fonts.length}): ${res.fonts.slice(0, 5).join(', ') || 'None'}`, 'info');
+    if (!res.errors.length && !res.warnings.length) {
+      addRow('✓ Ready for print — 0 errors, 0 safe-margin or DPI warnings', 'ok');
+    } else {
+      res.errors.forEach((e) => addRow(`✖ ${e.msg}`, 'err', e.obj));
+      res.warnings.forEach((w) => addRow(`⚠ ${w.msg}`, 'warn', w.obj));
+    }
     p.appendChild(box);
+    updatePreflightPill();
   }
+
+  let _pfTimer = 0;
+  function updatePreflightPill() {
+    const sb = document.querySelector('footer.statusbar, #status');
+    if (!sb) return;
+    let pill = document.getElementById('pc-preflight-pill');
+    if (!pill) {
+      pill = document.createElement('button');
+      pill.id = 'pc-preflight-pill';
+      pill.type = 'button';
+      pill.title = 'Live Print Preflight Status — click to open full Preflight Report';
+      pill.style.cssText = 'margin-left:8px;height:20px;padding:0 8px;border-radius:99px;border:1px solid rgba(255,255,255,.18);background:rgba(15,23,42,.35);color:#e2e8f0;font:600 10.5px/1 system-ui,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:5px;white-space:nowrap';
+      pill.onclick = runPreflight;
+      sb.appendChild(pill);
+    }
+    const res = scanPreflight();
+    const nErr = res.errors.length, nWarn = res.warnings.length;
+    const dot = nErr ? '#ef4444' : nWarn ? '#f59e0b' : '#10b981';
+    const txt = nErr ? `Preflight: ${nErr} err${nWarn ? `, ${nWarn} warn` : ''}` : nWarn ? `Preflight: ${nWarn} warn` : 'Preflight: OK';
+    pill.innerHTML = `<span style="width:7px;height:7px;border-radius:50%;background:${dot};display:inline-block"></span><span>${txt}</span>`;
+  }
+  function schedulePreflight() {
+    clearTimeout(_pfTimer);
+    _pfTimer = setTimeout(updatePreflightPill, 350);
+  }
+  function wirePreflightLive() {
+    if (!window.PC || !window.PC.canvas) return false;
+    if (window.PC._pfWired) return true;
+    window.PC._pfWired = true;
+    ['object:added', 'object:modified', 'object:removed'].forEach((ev) => window.PC.canvas.on(ev, schedulePreflight));
+    if (window.PC.on) { window.PC.on('dpi', schedulePreflight); window.PC.on('panel', schedulePreflight); }
+    schedulePreflight();
+    return true;
+  }
+  const pfBoot = setInterval(() => { if (wirePreflightLive()) clearInterval(pfBoot); }, 400);
 
   window.PressCraftDTP = {
     openTypePanel, openBooleanPanel, openContentImport, openUnitMathPanel, evalUnitInches,
     clipSelected, pushAvoidOverlap, alignSelected, flipSelected, rotateSelected,
     toggleLock, groupSelected, ungroupSelected, distributeSelected, openStepAndRepeat,
-    insertPullQuote, insertFolio, insertDropCap, runPreflight,
+    insertPullQuote, insertFolio, insertDropCap, runPreflight, scanPreflight,
   };
 })();
