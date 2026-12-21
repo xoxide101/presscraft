@@ -25,6 +25,8 @@
       ['culinary', 'Table & Harvest Culinary', 'Forest & terracotta editorial with recipe tables & spreads'],
     ],
     flyer: [
+      ['concert', 'Acoustic Night (Layered + Guitar Wrap)', 'Midnight gold full-page bg, transparent acoustic guitar & contour wrap'],
+      ['bistro', 'Artisan Cafe & Bistro (Layered + Coffee)', 'Warm linen layered bg, steaming coffee cutout, contour wrap & menu'],
       ['music', 'Lessons & Tear-Off Tabs', '3-D headline, clip art, info block & cut-out tear-off tabs'],
       ['event', 'Community Festival Flyer', 'Framed border, schedule table, star badge & highlights'],
       ['promo', 'Grand Opening & Coupon', 'Bold sale banner, pricing table & dashed clip-out coupon'],
@@ -32,6 +34,24 @@
     brochure: [
       ['garden', 'Lakeside Garden Club', 'Classic nature brochure with threaded inside story'],
       ['studio', 'Studio Services & Pricing', 'Modern teal agency brochure with services table & contact'],
+    ],
+    emailcard: [
+      ['celebration', 'Gold & Teal Celebration E-Card', 'Midnight gold full-page layered bg, foreground card & gold ribbon seal'],
+      ['botanical', 'Botanical Wishes E-Card', 'Watercolor botanical bg, Monstera & Roses cutouts with contour wrap'],
+      ['cafe', 'Coffee & Brunch Invite E-Card', 'Warm linen bg, Artisan Coffee & Croissant cutout with contour wrap'],
+    ],
+    sign: [
+      ['concert_poster', 'Live Acoustic Poster (Layered)', 'Full-page midnight gold background + transparent guitar & event block'],
+      ['botanical_sign', 'Botanical Studio Welcome Sign', 'Watercolor layered background + potted Monstera cutout & contour text'],
+    ],
+    certificate: [
+      ['exec_cert', 'Executive Gold Seal Certificate', 'Guilloché cream layered background + embossed gold ribbon seal cutout'],
+    ],
+    postcard: [
+      ['photo_studio', 'Editorial Travel & Photo Postcard', 'Diagonal teal layered front + Alpine Peaks & Vintage Camera cutouts'],
+    ],
+    card: [
+      ['botanical_gala', 'Botanical Monstera & Roses Card', 'Watercolor full-page bg + transparent Monstera & Bouquet contour wrap'],
     ],
   };
 
@@ -555,6 +575,7 @@
 
   // ---- 4. EXTRA FLYER & BROCHURE TEMPLATES ----
   async function buildFlyerTemplate(ctx, tpl) {
+    if (tpl === 'concert' || tpl === 'bistro') return await buildLayeredFlyerOrSign(ctx, tpl);
     if (tpl === 'music' || !tpl) return false; // fall back to classic built-in Piano Lessons flyer
     const { PC, px, ptPx, fam, canvas, on, put, fit, ins } = ctx;
     await on(0, async (p) => {
@@ -618,6 +639,175 @@
     return true;
   }
 
+  /* --- Full-Page Background + Foreground Layered Templates (All Media Types) --- */
+  async function placeBg(style) {
+    if (window.PressCraftCutouts && window.PressCraftCutouts.placeLayeredBackground) {
+      await window.PressCraftCutouts.placeLayeredBackground(style);
+    }
+  }
+  async function placeCutout(id, opts) {
+    if (window.PressCraftCutouts && window.PressCraftCutouts.insertSample) {
+      return await window.PressCraftCutouts.insertSample(id, { select: false, ...opts });
+    }
+    return null;
+  }
+
+  async function buildLayeredFlyerOrSign(ctx, tpl) {
+    const { PC, px, ptPx, fam, canvas, on, put, fit } = ctx;
+    const isConcert = tpl === 'concert' || tpl === 'concert_poster';
+    const isBistro = tpl === 'bistro';
+    await on(0, async (p) => {
+      const m = 14, W = p.w - 2 * m;
+      await placeBg(isConcert ? 'midnight_gold' : isBistro ? 'warm_linen' : 'watercolor_botanical');
+
+      if (isConcert) {
+        canvas.add(PC.buildShape({ type: 'rect', w: W, h: p.h * 0.2, round: 10, fill: 'rgba(15,23,42,0.72)', stroke: '#f59e0b', sw: 0.7 }).set({ left: px(m), top: px(15), wrap: false }));
+        put(fit({ text: 'ACOUSTIC NIGHTS', font: 'Oswald', size: 40, fill: '#fef08a', effect: 'solid', bold: true }, p, 0.8), p.w / 2, 29);
+        put(new fabric.IText('LIVE UNPLUGGED SESSIONS · RIVERFRONT CONSERVATORY', { fontFamily: fam('Oswald'), fontSize: ptPx(10.5), charSpacing: 130, fill: '#5eead4', kind: 'text', wrap: false }), p.w / 2, 46);
+
+        canvas.add(PC.buildShape({ type: 'rect', w: W, h: p.h * 0.48, round: 10, fill: 'rgba(255,255,255,0.93)', stroke: '#f59e0b', sw: 0.5 }).set({ left: px(m), top: px(p.h * 0.28), wrap: false }));
+        const story = PC.newStory(COPY.artsCulture + '\n\n' + COPY.civicLead, { size: 9.2, lead: 1.28, typeset: 'newspaper', kerning: -4, hyphenate: true, indent: 3, gap: 0 });
+        const fr = PC.newFrame(story, W - 12, p.h * 0.44, 2);
+        fr.set({ left: px(m + 6), top: px(p.h * 0.30) }); canvas.add(fr);
+        await placeCutout('guitar', { sizeMm: Math.min(W, p.h) * 0.36, xMm: p.w / 2, yMm: p.h * 0.52, wrapShape: 'contour', wrapMode: 'both', wrapMargin: { t: 1.2, r: 1.6, b: 1.2, l: 1.6 } });
+        PC.flow(canvas, 0);
+
+        addTableAt(ctx, m, p.h * 0.79, {
+          text: 'Set Time | Artist | Stage\n7:00 PM | Cedar & Brass Trio | Main Hall\n8:15 PM | Elena Vasquez Acoustic | Courtyard\n9:30 PM | Late Strings Quartet | Main Hall',
+          cols: [24, 48, 28], w: W, rowH: 7.5, size: 8.5,
+          header: true, headFill: '#0f766e', headInk: '#ffffff', stripe: '#f8fafc', line: '#cbd5e1', lw: 0.25, wrap: false,
+        });
+      } else if (isBistro) {
+        put(fit({ text: 'MAPLE STREET ROASTERY', font: 'Oswald', size: 34, fill: '#fef3c7', effect: 'solid', bold: true }, p, 0.84), p.w / 2, 16);
+        put(new fabric.IText('ARTISAN ESPRESSO · MORNING PASTRIES · WARM SOURDOUGH', { fontFamily: fam('Segoe UI'), fontSize: ptPx(8.5), charSpacing: 90, fill: '#fde68a', kind: 'text', wrap: false }), p.w / 2, 28);
+
+        const story = PC.newStory(COPY.gardenSpot + '\n\n' + COPY.readingFeat, { size: 9.5, lead: 1.3, typeset: 'newspaper', kerning: -3, hyphenate: true, indent: 3, gap: 0 });
+        const fr = PC.newFrame(story, W, p.h * 0.45, 2);
+        fr.set({ left: px(m), top: px(p.h * 0.17) }); canvas.add(fr);
+        await placeCutout('coffee', { sizeMm: Math.min(W, p.h) * 0.36, xMm: p.w * 0.52, yMm: p.h * 0.40, wrapShape: 'contour', wrapMode: 'both', wrapMargin: { t: 1.2, r: 1.6, b: 1.2, l: 1.6 } });
+        PC.flow(canvas, 0);
+
+        addTableAt(ctx, m, p.h * 0.66, {
+          text: 'Morning Specialty | Notes | Price\nSingle-Origin Pour Over | Ethiopian Yirgacheffe | $4.75\nHoney Oat Cortado | Double Espresso & Raw Honey | $5.25\nButter Croissant | Laminated French Butter | $4.50\nSeasonal Tartine | Whipped Ricotta & Fig | $8.50',
+          cols: [36, 46, 18], w: W, rowH: 8.0, size: 8.5,
+          header: true, headFill: '#3f2314', headInk: '#fef3c7', stripe: '#fffbeb', line: '#d6ccc2', lw: 0.25, right: [2], wrap: false,
+        });
+      } else {
+        put(fit({ text: 'BOTANICAL STUDIO', font: 'Lobster', size: 38, fill: '#14532d', effect: 'solid' }, p, 0.82), p.w / 2, 26);
+        put(new fabric.IText('GREENHOUSE WORKSHOPS · SEASONAL FLORALS · OPEN DAILY', { fontFamily: fam('Oswald'), fontSize: ptPx(9.5), charSpacing: 110, fill: '#0d7377', kind: 'text', wrap: false }), p.w / 2, 42);
+        canvas.add(PC.buildShape({ type: 'rect', w: W, h: p.h * 0.56, round: 12, fill: 'rgba(255,255,255,0.86)', stroke: '#15803d', sw: 0.6 }).set({ left: px(m), top: px(54), wrap: false }));
+        const story = PC.newStory(COPY.gardenSpot + '\n\n' + COPY.civicLead, { size: 9.8, lead: 1.32, typeset: 'newspaper', kerning: -2, hyphenate: true, indent: 3, gap: 0 });
+        const fr = PC.newFrame(story, W - 14, p.h * 0.50, 2);
+        fr.set({ left: px(m + 7), top: px(60) }); canvas.add(fr);
+        await placeCutout('monstera', { sizeMm: Math.min(W, p.h) * 0.36, xMm: p.w * 0.5, yMm: p.h * 0.52, wrapShape: 'contour', wrapMode: 'both', wrapMargin: { t: 1.4, r: 1.8, b: 1.4, l: 1.8 } });
+        PC.flow(canvas, 0);
+        addFooter(ctx, p, m, '412 Greenhouse Lane · Open 9 AM – 6 PM', 'Free Weekend Tours', '#14532d');
+      }
+    });
+    return true;
+  }
+
+  async function buildEmailCardTemplate(ctx, tpl) {
+    const { PC, px, ptPx, fam, canvas, on, put, fit } = ctx;
+    await on(0, async (p) => {
+      const m = 12, W = p.w - 2 * m;
+      if (tpl === 'botanical') {
+        await placeBg('watercolor_botanical');
+        put(fit({ text: 'Warm Wishes', font: 'Lobster', size: 36, fill: '#14532d', effect: 'solid' }, p, 0.78), p.w / 2, 26);
+        put(new fabric.IText('A PERSONAL E-CARD FROM OUR STUDIO', { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), charSpacing: 120, fill: '#0d7377', kind: 'text', wrap: false }), p.w / 2, 40);
+        canvas.add(PC.buildShape({ type: 'rect', w: W, h: p.h * 0.56, round: 12, fill: 'rgba(255,255,255,0.88)', stroke: '#15803d', sw: 0.5 }).set({ left: px(m), top: px(48), wrap: false }));
+        const story = PC.newStory('Thinking of you and sending bright, joyful wishes your way this season. May your days be filled with fresh inspiration, good company, and quiet moments in the sun.\n\nWe would love to catch up soon—reply directly to this email card or stop by the garden studio whenever you are in town.', { size: 10.5, lead: 1.38, typeset: 'modern', kerning: 0, hyphenate: false, indent: 0, gap: 3 });
+        const fr = PC.newFrame(story, W - 12, p.h * 0.50, 1);
+        fr.set({ left: px(m + 6), top: px(54) }); canvas.add(fr);
+        await placeCutout('monstera', { sizeMm: 44, xMm: p.w * 0.74, yMm: p.h * 0.50, wrapShape: 'contour', wrapMode: 'both', wrapMargin: { t: 1.5, r: 1.5, b: 1.5, l: 1.5 } });
+        await placeCutout('bouquet', { sizeMm: 34, xMm: p.w * 0.22, yMm: p.h * 0.78, wrapShape: 'contour', wrapMode: 'both' });
+        PC.flow(canvas, 0);
+        put(new fabric.IText('Click ✉ Email Card in the top bar to send as HTML or PNG', { fontFamily: fam('Segoe UI'), fontSize: ptPx(8), fill: '#0f766e', kind: 'text', wrap: false }), p.w / 2, p.h - 14);
+      } else if (tpl === 'cafe') {
+        await placeBg('warm_linen');
+        put(fit({ text: 'Coffee & Catch Up', font: 'Oswald', size: 28, fill: '#fef3c7', effect: 'solid', bold: true }, p, 0.84), p.w / 2, 14);
+        canvas.add(PC.buildShape({ type: 'rect', w: W, h: p.h * 0.62, round: 10, fill: 'rgba(255,255,255,0.92)', stroke: '#d97706', sw: 0.6 }).set({ left: px(m), top: px(38), wrap: false }));
+        const story = PC.newStory('You are warmly invited to join us for Saturday morning espresso, fresh butter croissants, and great conversation at the Maple Street Roastery.\n\nSaturday at 10:00 AM\n412 Maple Street · Patio Table\n\nJust reply to this email card to let us know you can make it!', { size: 10.5, lead: 1.38, typeset: 'modern', kerning: 0, hyphenate: false, indent: 0, gap: 3 });
+        const fr = PC.newFrame(story, W - 12, p.h * 0.54, 1);
+        fr.set({ left: px(m + 6), top: px(46) }); canvas.add(fr);
+        await placeCutout('coffee', { sizeMm: 52, xMm: p.w * 0.68, yMm: p.h * 0.58, wrapShape: 'contour', wrapMode: 'both', wrapMargin: { t: 1.4, r: 1.6, b: 1.4, l: 1.6 } });
+        PC.flow(canvas, 0);
+        addCouponBox(ctx, m, p.h - 32, W, 22, 'FIRST ESPRESSO IS ON US', 'Reply to RSVP · Sent with PressCraft Email Card', '#b45309');
+      } else {
+        await placeBg('midnight_gold');
+        canvas.add(PC.buildShape({ type: 'rect', w: W, h: p.h * 0.72, round: 12, fill: 'rgba(15,23,42,0.78)', stroke: '#f59e0b', sw: 0.8 }).set({ left: px(m), top: px(24), wrap: false }));
+        put(fit({ text: 'CELEBRATE!', font: 'Oswald', size: 38, fill: '#fef08a', effect: 'solid', bold: true }, p, 0.78), p.w / 2, 42);
+        put(new fabric.IText('CONGRATULATIONS & BEST WISHES', { fontFamily: fam('Oswald'), fontSize: ptPx(9.5), charSpacing: 130, fill: '#5eead4', kind: 'text', wrap: false }), p.w / 2, 58);
+        await placeCutout('seal', { sizeMm: 52, xMm: p.w / 2, yMm: p.h * 0.48, wrapShape: 'contour', wrapMode: 'both' });
+        put(new fabric.IText('Wishing you every success on this milestone!\nClick ✉ Email Card in the top bar to customize & send.', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(10), fill: '#f8fafc', textAlign: 'center', lineHeight: 1.5, kind: 'text', wrap: false }), p.w / 2, p.h * 0.73);
+      }
+    });
+    return true;
+  }
+
+  async function buildCertificateTemplate(ctx, tpl) {
+    if (tpl !== 'exec_cert') return false;
+    const { PC, px, ptPx, fam, canvas, on, put, fit } = ctx;
+    await on(0, async (p) => {
+      await placeBg('guilloche_cream');
+      put(fit({ text: 'CERTIFICATE OF EXCELLENCE', font: 'Old Standard TT', size: 34, fill: '#0f172a', effect: 'solid', bold: true }, p, 0.82), p.w / 2, p.h * 0.20);
+      put(new fabric.IText('PROUDLY PRESENTED TO', { fontFamily: fam('Oswald'), fontSize: ptPx(10.5), charSpacing: 160, fill: '#0d7377', kind: 'text', wrap: false }), p.w / 2, p.h * 0.32);
+      put(fit({ text: 'Jordan Avery', font: 'Lobster', size: 42, fill: '#0d7377', effect: 'solid' }, p, 0.65), p.w / 2, p.h * 0.45);
+      canvas.add(PC.buildShape({ type: 'line', w: p.w * 0.48, h: 0, stroke: '#d97706', sw: 0.7 }).set({ left: px(p.w * 0.26), top: px(p.h * 0.53) }));
+      put(new fabric.IText('In recognition of outstanding craftsmanship, editorial leadership,\nand dedicated service to the PressCraft Design Community.', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(11.5), fill: '#334155', textAlign: 'center', lineHeight: 1.5, kind: 'text', wrap: false }), p.w / 2, p.h * 0.64);
+      await placeCutout('seal', { sizeMm: 40, xMm: p.w * 0.82, yMm: p.h * 0.74, wrapShape: 'contour', wrapMode: 'both' });
+      canvas.add(PC.buildShape({ type: 'line', w: 56, h: 0, stroke: '#475569', sw: 0.45 }).set({ left: px(p.w * 0.16), top: px(p.h * 0.80) }));
+      put(new fabric.IText('Director Signature', { fontFamily: fam('Segoe UI'), fontSize: ptPx(8.5), fill: '#64748b', kind: 'text', wrap: false }), p.w * 0.16 + 28, p.h * 0.84);
+      canvas.add(PC.buildShape({ type: 'line', w: 56, h: 0, stroke: '#475569', sw: 0.45 }).set({ left: px(p.w * 0.44), top: px(p.h * 0.80) }));
+      put(new fabric.IText('Date Awarded', { fontFamily: fam('Segoe UI'), fontSize: ptPx(8.5), fill: '#64748b', kind: 'text', wrap: false }), p.w * 0.44 + 28, p.h * 0.84);
+    });
+    return true;
+  }
+
+  async function buildPostcardTemplate(ctx, tpl) {
+    if (tpl !== 'photo_studio') return false;
+    const { PC, px, ptPx, fam, canvas, on, put, fit } = ctx;
+    await on(0, async (p) => {
+      await placeBg('editorial_teal');
+      put(fit({ text: 'ALPINE STUDIO', font: 'Oswald', size: 28, fill: '#ffffff', effect: 'solid', bold: true }, p, 0.76), p.w * 0.44, p.h * 0.20);
+      put(new fabric.IText('PHOTOGRAPHY & PRINT EXPEDITIONS', { fontFamily: fam('Segoe UI'), fontSize: ptPx(8), charSpacing: 100, fill: '#5eead4', kind: 'text', wrap: false }), p.w * 0.44, p.h * 0.32);
+      await placeCutout('alpine', { sizeMm: Math.min(p.w, p.h) * 0.56, xMm: p.w * 0.28, yMm: p.h * 0.68, wrapShape: 'contour', wrapMode: 'both' });
+      await placeCutout('camera', { sizeMm: Math.min(p.w, p.h) * 0.46, xMm: p.w * 0.75, yMm: p.h * 0.64, wrapShape: 'contour', wrapMode: 'both' });
+    });
+    await on(1, async (p) => {
+      const m = 8;
+      canvas.add(PC.buildShape({ type: 'line', w: 0, h: p.h - 2 * m, stroke: '#94a3b8', sw: 0.4 }).set({ left: px(p.w * 0.54), top: px(m) }));
+      const story = PC.newStory('Greetings from the north ridge! Captured crisp morning light over the peaks and printed this postcard straight from PressCraft with full contour wrap.', { size: 9, lead: 1.35, typeset: 'modern', kerning: 0, hyphenate: false, indent: 0, gap: 2 });
+      const fr = PC.newFrame(story, p.w * 0.44, p.h - 2 * m, 1);
+      fr.set({ left: px(m), top: px(m) }); canvas.add(fr);
+      await placeCutout('portrait', { sizeMm: 22, xMm: p.w * 0.40, yMm: p.h * 0.72, wrapShape: 'round', wrapMode: 'both' });
+      PC.flow(canvas, 1);
+      canvas.add(PC.buildShape({ type: 'rect', w: 18, h: 22, fill: '#f8fafc', stroke: '#94a3b8', sw: 0.4, text: 'STAMP', font: 'Oswald', size: 7, color: '#64748b' }).set({ left: px(p.w - 26), top: px(m) }));
+      put(new fabric.IText('Recipient Name\n123 Maple Street\nAnytown, ST 00000', { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(9), fill: '#1e293b', lineHeight: 1.6, kind: 'text', wrap: false }), p.w * 0.76, p.h * 0.64);
+    });
+    return true;
+  }
+
+  async function buildCardTemplate(ctx, tpl) {
+    if (tpl !== 'botanical_gala') return false;
+    const { PC, px, ptPx, fam, canvas, on, put, fit } = ctx;
+    await on(0, async (p) => {
+      await placeBg('watercolor_botanical');
+      put(fit({ text: 'You Are Invited', font: 'Lobster', size: 30, fill: '#14532d', effect: 'solid' }, p, 0.8), p.w / 2, p.h * 0.22);
+      await placeCutout('monstera', { sizeMm: Math.min(p.w, p.h) * 0.48, xMm: p.w / 2, yMm: p.h * 0.56, wrapShape: 'contour', wrapMode: 'both' });
+      put(new fabric.IText('SPRING BOTANICAL GALA · MAY 18', { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), charSpacing: 110, fill: '#0d7377', kind: 'text', wrap: false }), p.w / 2, p.h * 0.86);
+    });
+    await on(2, async (p) => {
+      const m = 10;
+      const story = PC.newStory('Join us for an evening of conservatory music, seasonal tastings, and floral art under the glass pavilion.\n\nDoors open at 6:30 PM. Formal or garden attire welcome.', { size: 9.5, lead: 1.35, typeset: 'modern', kerning: 0, hyphenate: false, indent: 0, gap: 2 });
+      const fr = PC.newFrame(story, p.w - 2 * m, p.h - 2 * m, 1);
+      fr.set({ left: px(m), top: px(m) }); canvas.add(fr);
+      await placeCutout('bouquet', { sizeMm: 34, xMm: p.w * 0.74, yMm: p.h * 0.68, wrapShape: 'contour', wrapMode: 'both' });
+      PC.flow(canvas, 2);
+    });
+    return true;
+  }
+
   window.PressCraftTemplates = {
     CATALOG,
     async build(kind, tpl, helpers) {
@@ -627,6 +817,11 @@
       if (kind === 'magazine') { await buildMagazine(ctx, tpl || 'northstar'); return true; }
       if (kind === 'flyer') return await buildFlyerTemplate(ctx, tpl);
       if (kind === 'brochure') return await buildBrochureTemplate(ctx, tpl);
+      if (kind === 'emailcard') return await buildEmailCardTemplate(ctx, tpl || 'celebration');
+      if (kind === 'sign') return await buildLayeredFlyerOrSign(ctx, tpl || 'concert_poster');
+      if (kind === 'certificate') return await buildCertificateTemplate(ctx, tpl || 'exec_cert');
+      if (kind === 'postcard') return await buildPostcardTemplate(ctx, tpl || 'photo_studio');
+      if (kind === 'card') return await buildCardTemplate(ctx, tpl || 'botanical_gala');
       return false;
     },
   };

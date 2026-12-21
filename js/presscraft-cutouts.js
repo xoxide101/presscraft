@@ -10,6 +10,10 @@
     { id: 'camera',   name: 'Vintage Camera (Trimmed)',  shape: 'contour', desc: 'Stepped lens barrel, viewfinder & brushed metal body' },
     { id: 'portrait', name: 'Studio Portrait (Round)',   shape: 'round',   desc: 'Warm studio-lit circular portrait medallion' },
     { id: 'alpine',   name: 'Alpine Peaks (Cutout)',     shape: 'contour', desc: 'Jagged twin mountain peaks & pine silhouette' },
+    { id: 'monstera', name: 'Potted Monstera (Cutout)',  shape: 'contour', desc: 'Fenestrated tropical leaves & terracotta pot silhouette' },
+    { id: 'coffee',   name: 'Artisan Coffee & Croissant', shape: 'contour', desc: 'Steaming espresso cup, saucer & curved golden croissant' },
+    { id: 'guitar',   name: 'Acoustic Guitar (Cutout)',  shape: 'contour', desc: 'Hourglass waist & slender neck — ideal both-sides contour wrap' },
+    { id: 'seal',     name: 'Gold Ribbon Seal (Cutout)', shape: 'contour', desc: 'Embossed gold foil medallion with twin notched ribbon tails' },
   ];
 
   const cache = new Map();
@@ -146,7 +150,7 @@
       x.beginPath(); x.arc(180, 180, 163, 0, Math.PI * 2); x.stroke();
       x.strokeStyle = '#0d7377'; x.lineWidth = 2.5;
       x.beginPath(); x.arc(180, 180, 166, 0, Math.PI * 2); x.stroke();
-    } else {
+    } else if (id === 'alpine') {
       // Alpine Peaks & Pines jagged cutout (transparent sky!)
       // Left tall peak
       const m1 = x.createLinearGradient(40, 30, 220, 320);
@@ -183,6 +187,159 @@
       pine(286, 338, 128, '#064e3b');
       pine(236, 344, 88, '#047857');
       pine(182, 348, 72, '#065f46');
+    } else if (id === 'monstera') {
+      // Fenestrated tropical Monstera leaves + terracotta pot (irregular silhouette)
+      const drawLeaf = (cx, cy, ang, sc, c1, c2) => {
+        x.save(); x.translate(cx, cy); x.rotate(ang); x.scale(sc, sc);
+        const g = x.createLinearGradient(-40, -60, 50, 60);
+        g.addColorStop(0, c1); g.addColorStop(1, c2);
+        x.fillStyle = g;
+        x.beginPath();
+        x.moveTo(0, 62);
+        x.bezierCurveTo(-56, 38, -68, -28, 0, -68);
+        x.bezierCurveTo(68, -28, 56, 38, 0, 62);
+        x.closePath();
+        x.fill();
+        // Cut transparent fenestration notches along edges
+        x.globalCompositeOperation = 'destination-out';
+        [[-46, -18, 22, 7, -0.3], [-42, 12, 20, 6.5, -0.1], [46, -16, 22, 7, 0.3], [42, 14, 20, 6.5, 0.1]].forEach(([nx, ny, rx, ry, rot]) => {
+          x.beginPath(); x.ellipse(nx, ny, rx, ry, rot, 0, Math.PI * 2); x.fill();
+        });
+        x.globalCompositeOperation = 'source-over';
+        x.strokeStyle = 'rgba(209,250,229,0.45)'; x.lineWidth = 2.4;
+        x.beginPath(); x.moveTo(0, 60); x.lineTo(0, -56); x.stroke();
+        x.restore();
+      };
+      // Stems
+      x.strokeStyle = '#14532d'; x.lineWidth = 6.5; x.lineCap = 'round';
+      [[180, 232, 118, 128], [180, 232, 184, 96], [180, 232, 248, 134]].forEach(([x0, y0, x1, y1]) => {
+        x.beginPath(); x.moveTo(x0, y0); x.quadraticCurveTo(180, 175, x1, y1); x.stroke();
+      });
+      drawLeaf(112, 124, -0.58, 0.96, '#15803d', '#14532d');
+      drawLeaf(248, 130, 0.56, 0.94, '#16a34a', '#166534');
+      drawLeaf(182, 92, 0.04, 1.06, '#22c55e', '#15803d');
+      // Terracotta pot
+      const potG = x.createLinearGradient(118, 224, 242, 344);
+      potG.addColorStop(0, '#ea580c'); potG.addColorStop(0.55, '#c2410c'); potG.addColorStop(1, '#7c2d12');
+      x.fillStyle = potG;
+      x.beginPath();
+      x.moveTo(122, 228); x.lineTo(238, 228); x.lineTo(222, 342); x.lineTo(138, 342); x.closePath();
+      x.fill();
+      x.fillStyle = '#c2410c';
+      x.beginPath(); x.roundRect(112, 214, 136, 22, 7); x.fill();
+      x.strokeStyle = 'rgba(255,237,213,0.45)'; x.lineWidth = 2; x.stroke();
+    } else if (id === 'coffee') {
+      // Steaming artisan espresso cup + saucer + curved golden croissant
+      // Steam wisps
+      x.strokeStyle = 'rgba(148,163,184,0.65)'; x.lineWidth = 5; x.lineCap = 'round';
+      [[118, 122, 108, 62], [146, 112, 152, 46], [174, 124, 166, 68]].forEach(([x0, y0, x1, y1]) => {
+        x.beginPath(); x.moveTo(x0, y0); x.bezierCurveTo(x0 - 16, y0 - 20, x1 + 16, y1 + 20, x1, y1); x.stroke();
+      });
+      // Saucer
+      const sau = x.createLinearGradient(36, 250, 260, 290);
+      sau.addColorStop(0, '#f8fafc'); sau.addColorStop(1, '#cbd5e1');
+      x.fillStyle = sau;
+      x.beginPath(); x.ellipse(146, 268, 114, 30, 0, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = '#94a3b8'; x.lineWidth = 2; x.stroke();
+      // Cup handle
+      x.strokeStyle = '#e2e8f0'; x.lineWidth = 14;
+      x.beginPath(); x.arc(216, 206, 26, -Math.PI * 0.45, Math.PI * 0.48); x.stroke();
+      x.strokeStyle = '#94a3b8'; x.lineWidth = 2;
+      x.beginPath(); x.arc(216, 206, 33, -Math.PI * 0.45, Math.PI * 0.48); x.stroke();
+      // Cup body
+      const cup = x.createLinearGradient(76, 150, 214, 265);
+      cup.addColorStop(0, '#ffffff'); cup.addColorStop(0.6, '#e2e8f0'); cup.addColorStop(1, '#94a3b8');
+      x.fillStyle = cup;
+      x.beginPath();
+      x.moveTo(76, 156); x.lineTo(216, 156); x.bezierCurveTo(212, 238, 190, 266, 146, 266); x.bezierCurveTo(102, 266, 80, 238, 76, 156); x.closePath();
+      x.fill(); x.strokeStyle = '#64748b'; x.lineWidth = 2; x.stroke();
+      // Espresso crema top
+      x.fillStyle = '#451a03';
+      x.beginPath(); x.ellipse(146, 156, 68, 18, 0, 0, Math.PI * 2); x.fill();
+      x.fillStyle = '#b45309';
+      x.beginPath(); x.ellipse(146, 156, 56, 13, 0, 0, Math.PI * 2); x.fill();
+      // Latte art heart
+      x.fillStyle = '#fef3c7';
+      x.beginPath(); x.arc(138, 154, 9, 0, Math.PI * 2); x.arc(154, 154, 9, 0, Math.PI * 2); x.lineTo(146, 165); x.closePath(); x.fill();
+      // Curved golden croissant on right-bottom
+      x.save(); x.translate(254, 286); x.rotate(-0.28);
+      const crG = x.createLinearGradient(-70, -35, 70, 35);
+      crG.addColorStop(0, '#f59e0b'); crG.addColorStop(0.5, '#d97706'); crG.addColorStop(1, '#92400e');
+      x.fillStyle = crG;
+      x.beginPath();
+      x.moveTo(-76, 14); x.quadraticCurveTo(0, -52, 76, 14); x.quadraticCurveTo(46, 36, 24, 18); x.quadraticCurveTo(0, 28, -24, 18); x.quadraticCurveTo(-46, 36, -76, 14);
+      x.closePath(); x.fill();
+      x.strokeStyle = '#78350f'; x.lineWidth = 2.2; x.stroke();
+      x.restore();
+    } else if (id === 'guitar') {
+      // Classic acoustic guitar — hourglass waist curves for dramatic both-sides contour wrapping
+      // Headstock & neck
+      x.fillStyle = '#451a03';
+      x.beginPath(); x.roundRect(160, 14, 40, 48, 6); x.fill();
+      x.fillStyle = '#d97706';
+      [24, 38, 52].forEach((py) => {
+        x.beginPath(); x.arc(155, py, 4.5, 0, Math.PI * 2); x.arc(205, py, 4.5, 0, Math.PI * 2); x.fill();
+      });
+      x.fillStyle = '#78350f';
+      x.fillRect(169, 60, 22, 118);
+      // Fret wires
+      x.strokeStyle = '#fde68a'; x.lineWidth = 1.4;
+      for (let fy = 72; fy <= 168; fy += 12) { x.beginPath(); x.moveTo(169, fy); x.lineTo(191, fy); x.stroke(); }
+      // Acoustic hourglass body
+      const wood = x.createRadialGradient(170, 248, 12, 180, 260, 112);
+      wood.addColorStop(0, '#fbbf24'); wood.addColorStop(0.55, '#d97706'); wood.addColorStop(0.88, '#92400e'); wood.addColorStop(1, '#451a03');
+      x.fillStyle = wood;
+      x.beginPath();
+      x.moveTo(180, 166);
+      x.bezierCurveTo(234, 166, 248, 206, 224, 232); // upper right bout -> waist
+      x.bezierCurveTo(268, 252, 272, 344, 180, 346); // lower right bout
+      x.bezierCurveTo(88, 344, 92, 252, 136, 232);   // lower left bout -> waist
+      x.bezierCurveTo(112, 206, 126, 166, 180, 166); // upper left bout
+      x.closePath(); x.fill();
+      x.strokeStyle = '#fef3c7'; x.lineWidth = 3; x.stroke();
+      // Soundhole & rosette
+      x.fillStyle = '#1c1917'; x.beginPath(); x.arc(180, 226, 26, 0, Math.PI * 2); x.fill();
+      x.strokeStyle = '#fde68a'; x.lineWidth = 3; x.beginPath(); x.arc(180, 226, 31, 0, Math.PI * 2); x.stroke();
+      // Bridge & 6 strings
+      x.fillStyle = '#292524'; x.beginPath(); x.roundRect(150, 286, 60, 14, 4); x.fill();
+      x.strokeStyle = 'rgba(255,255,255,0.75)'; x.lineWidth = 1;
+      for (let s = 0; s < 6; s++) { const sx = 172 + s * 3.2; x.beginPath(); x.moveTo(sx, 36); x.lineTo(sx, 290); x.stroke(); }
+    } else if (id === 'seal') {
+      // Embossed gold foil medallion with twin notched ribbon tails
+      const rib = x.createLinearGradient(110, 210, 250, 346);
+      rib.addColorStop(0, '#0f766e'); rib.addColorStop(1, '#115e59');
+      x.fillStyle = rib;
+      // Left ribbon tail
+      x.beginPath(); x.moveTo(154, 210); x.lineTo(102, 336); x.lineTo(136, 318); x.lineTo(162, 346); x.lineTo(186, 220); x.closePath(); x.fill();
+      // Right ribbon tail
+      x.beginPath(); x.moveTo(206, 210); x.lineTo(258, 336); x.lineTo(224, 318); x.lineTo(198, 346); x.lineTo(174, 220); x.closePath(); x.fill();
+      // Scalloped gold starburst seal
+      const g = x.createRadialGradient(156, 130, 12, 180, 152, 114);
+      g.addColorStop(0, '#fef08a'); g.addColorStop(0.45, '#eab308'); g.addColorStop(0.85, '#b45309'); g.addColorStop(1, '#78350f');
+      x.fillStyle = g;
+      x.beginPath();
+      const spikes = 36;
+      for (let i = 0; i < spikes * 2; i++) {
+        const a = (i / (spikes * 2)) * Math.PI * 2;
+        const r = i % 2 === 0 ? 108 : 96;
+        const px = 180 + Math.cos(a) * r, py = 152 + Math.sin(a) * r;
+        if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.closePath(); x.fill();
+      x.strokeStyle = '#fef9c3'; x.lineWidth = 3;
+      x.beginPath(); x.arc(180, 152, 82, 0, Math.PI * 2); x.stroke();
+      x.strokeStyle = '#78350f'; x.lineWidth = 2;
+      x.beginPath(); x.arc(180, 152, 74, 0, Math.PI * 2); x.stroke();
+      // Center 5-point embossed star
+      x.fillStyle = '#fef08a';
+      x.beginPath();
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2 - Math.PI / 2;
+        const r = i % 2 === 0 ? 44 : 18;
+        const px = 180 + Math.cos(a) * r, py = 152 + Math.sin(a) * r;
+        if (i === 0) x.moveTo(px, py); else x.lineTo(px, py);
+      }
+      x.closePath(); x.fill(); x.strokeStyle = '#92400e'; x.lineWidth = 2; x.stroke();
     }
 
     const url = c.toDataURL('image/png');
@@ -259,5 +416,114 @@
     else injectIntoPicturesTab();
   }
 
-  window.PressCraftCutouts = { SAMPLES, makeCutoutDataUrl, insertSample };
+  /* --- Full-Page Artistic Layered Backgrounds (100% Offline Procedural PNGs) --- */
+  const bgCache = new Map();
+  function makeLayeredBgDataUrl(style = 'editorial_teal', W = 850, H = 1100) {
+    const key = `${style}_${W}x${H}`;
+    if (bgCache.has(key)) return bgCache.get(key);
+    const c = document.createElement('canvas');
+    c.width = W; c.height = H;
+    const x = c.getContext('2d');
+
+    if (style === 'midnight_gold') {
+      const g = x.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#091521'); g.addColorStop(0.55, '#0f2933'); g.addColorStop(1, '#111827');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      // Soft atmospheric gold spotlight glow
+      const glow = x.createRadialGradient(W * 0.5, H * 0.34, 20, W * 0.5, H * 0.34, W * 0.62);
+      glow.addColorStop(0, 'rgba(245,158,11,0.28)'); glow.addColorStop(0.55, 'rgba(13,115,119,0.16)'); glow.addColorStop(1, 'rgba(0,0,0,0)');
+      x.fillStyle = glow; x.fillRect(0, 0, W, H);
+      // Subtle diagonal architectural lines
+      x.strokeStyle = 'rgba(245,158,11,0.12)'; x.lineWidth = 2;
+      for (let i = -H; i < W + H; i += 64) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i - H * 0.45, H); x.stroke(); }
+      // Top & bottom gold trim rules
+      x.strokeStyle = 'rgba(251,191,36,0.55)'; x.lineWidth = 3;
+      x.strokeRect(26, 26, W - 52, H - 52);
+    } else if (style === 'watercolor_botanical') {
+      const g = x.createLinearGradient(0, 0, 0, H);
+      g.addColorStop(0, '#fdfbf7'); g.addColorStop(1, '#f3f7f4');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      // Soft organic sage & blush watercolor washes in corners
+      [
+        [W * 0.12, H * 0.1, W * 0.45, 'rgba(16,185,129,0.14)'],
+        [W * 0.88, H * 0.14, W * 0.4, 'rgba(251,191,36,0.13)'],
+        [W * 0.85, H * 0.88, W * 0.48, 'rgba(13,115,119,0.15)'],
+        [W * 0.14, H * 0.86, W * 0.38, 'rgba(244,114,182,0.10)'],
+      ].forEach(([cx, cy, r, col]) => {
+        const rg = x.createRadialGradient(cx, cy, 10, cx, cy, r);
+        rg.addColorStop(0, col); rg.addColorStop(1, 'rgba(255,255,255,0)');
+        x.fillStyle = rg; x.fillRect(0, 0, W, H);
+      });
+      // Delicate double gold frame
+      x.strokeStyle = 'rgba(180,83,9,0.38)'; x.lineWidth = 2.5;
+      x.strokeRect(30, 30, W - 60, H - 60);
+      x.strokeStyle = 'rgba(13,115,119,0.28)'; x.lineWidth = 1.2;
+      x.strokeRect(42, 42, W - 84, H - 84);
+    } else if (style === 'warm_linen') {
+      const g = x.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, '#fefaf3'); g.addColorStop(1, '#f5ebe0');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      // Fine subtle linen weave texture
+      x.strokeStyle = 'rgba(120,53,15,0.045)'; x.lineWidth = 1;
+      for (let y = 0; y < H; y += 8) { x.beginPath(); x.moveTo(0, y); x.lineTo(W, y); x.stroke(); }
+      for (let i = 0; i < W; i += 10) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, H); x.stroke(); }
+      // Warm espresso top header band
+      x.fillStyle = '#3f2314'; x.fillRect(0, 0, W, H * 0.13);
+      x.fillStyle = '#d97706'; x.fillRect(0, H * 0.13, W, 6);
+    } else if (style === 'guilloche_cream') {
+      const g = x.createRadialGradient(W * 0.5, H * 0.5, 40, W * 0.5, H * 0.5, Math.max(W, H) * 0.72);
+      g.addColorStop(0, '#ffffff'); g.addColorStop(1, '#f3ede0');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      // Subtle center watermark rosette
+      x.save(); x.translate(W * 0.5, H * 0.5);
+      x.strokeStyle = 'rgba(180,83,9,0.08)'; x.lineWidth = 1.6;
+      for (let i = 0; i < 24; i++) {
+        x.rotate(Math.PI / 12);
+        x.beginPath(); x.ellipse(0, 0, W * 0.28, W * 0.08, 0, 0, Math.PI * 2); x.stroke();
+      }
+      x.restore();
+      x.strokeStyle = '#0d7377'; x.lineWidth = 6; x.strokeRect(24, 24, W - 48, H - 48);
+      x.strokeStyle = '#d97706'; x.lineWidth = 2; x.strokeRect(36, 36, W - 72, H - 72);
+    } else {
+      // editorial_teal: clean diagonal studio split
+      x.fillStyle = '#f8fafc'; x.fillRect(0, 0, W, H);
+      const g = x.createLinearGradient(0, 0, W, H * 0.42);
+      g.addColorStop(0, '#0f172a'); g.addColorStop(1, '#0d7377');
+      x.fillStyle = g;
+      x.beginPath(); x.moveTo(0, 0); x.lineTo(W, 0); x.lineTo(W, H * 0.34); x.lineTo(0, H * 0.44); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(94,234,212,0.45)'; x.lineWidth = 4;
+      x.beginPath(); x.moveTo(0, H * 0.445); x.lineTo(W, H * 0.345); x.stroke();
+    }
+
+    const url = c.toDataURL('image/png');
+    bgCache.set(key, url);
+    return url;
+  }
+
+  function placeLayeredBackground(style = 'editorial_teal') {
+    const PC = window.PC;
+    if (!PC || !PC.canvas || !PC.doc) return Promise.resolve(null);
+    const p = PC.doc.panels[PC.cur] || { w: 215.9, h: 279.4 };
+    const ratio = p.w / Math.max(1, p.h);
+    const H = 1000, W = Math.round(H * ratio);
+    const url = makeLayeredBgDataUrl(style, W, H);
+    return new Promise((resolve) => {
+      fabric.Image.fromURL(url, (img) => {
+        if (!img) return resolve(null);
+        const pw = PC.px(p.w), ph = PC.px(p.h);
+        img.set({
+          left: pw / 2, top: ph / 2, originX: 'center', originY: 'center',
+          scaleX: pw / img.width, scaleY: ph / img.height,
+          kind: 'bg', name: `Background Layer (${style})`,
+          wrap: false, selectable: true,
+        });
+        PC.canvas.add(img);
+        PC.canvas.sendToBack(img);
+        PC.canvas.requestRenderAll();
+        resolve(img);
+      }, { crossOrigin: 'anonymous' });
+    });
+  }
+
+  window.PressCraftCutouts = { SAMPLES, makeCutoutDataUrl, insertSample, makeLayeredBgDataUrl, placeLayeredBackground };
 })();

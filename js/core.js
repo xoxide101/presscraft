@@ -40,6 +40,7 @@
   // Project types, grouped like the start screen.
   const KINDS = {
     card: { name: 'Greeting card', icon: 'card', group: 'Cards and mail' },
+    emailcard: { name: 'Email Card (E-Card)', icon: 'card', group: 'Cards and mail' },
     postcard: { name: 'Postcard', icon: 'postcard', group: 'Cards and mail' },
     labels: { name: 'Mailing and shipping labels', icon: 'labels', group: 'Cards and mail' },
     cd: { name: 'CD / DVD label and case', icon: 'cd', group: 'Cards and mail' },
@@ -369,6 +370,8 @@
       case 'card':
         if (d.fold === 'half') return named(['Front', 'Inside left', 'Inside right', 'Back'], ph / 2, pw);
         return named(['Front', 'Inside left', 'Inside right', 'Back'], pw / 2, ph / 2);
+      case 'emailcard':
+        return [{ name: 'Email Card (600×800)', w: land ? 211.7 : 158.8, h: land ? 158.8 : 211.7 }];
       case 'postcard': { const c = POSTCARD[d.pcSize] || POSTCARD['4x6']; return named(['Front', 'Back'], c.w, c.h); }
       case 'businesscard': { const c = BCARD[d.paper] || BCARD.Letter; return named(['Front', 'Back'], c.w, c.h); }
       case 'labels': { const l = LABEL_STOCK[d.stock] || LABEL_STOCK['5160']; return [{ name: 'Label', w: l.w, h: l.h }]; }
