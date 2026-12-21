@@ -28,14 +28,51 @@
     pinStatic: '<svg viewBox="0 0 16 16"><rect x="3" y="3" width="10" height="10" rx="1.2"/><circle cx="8" cy="8" r="1.8"/><path d="M8 1v2M8 13v2M1 8h2M13 8h2"/></svg>',
   };
 
-  // Clean Plugin Slot for ABDCraft (Art Border Decorations Craft) — supports SVG & PNG postMessage insert
+  // Clean Plugin Slot for ABDCraft (Art Border Decorations Craft) — bidirectional handshake + Shared Craft Catalog
   const BORDER_PLUGIN_URL_KEY = 'presscraft-abdcraft-url';
+  const SHARED_ASSETS_KEY = 'craft-suite-shared-assets';
+  const USER_TEMPLATES_KEY = 'presscraft-user-templates';
   const DEFAULT_ABDCRAFT_URL = '../abdcraft/';
   let _borderPluginBound = false;
   function getBorderPluginUrl() {
     try {
       return (localStorage.getItem(BORDER_PLUGIN_URL_KEY) || localStorage.getItem('presscraft-border-plugin-url') || '').trim();
     } catch { return ''; }
+  }
+  function loadSharedAssets() {
+    try { const arr = JSON.parse(localStorage.getItem(SHARED_ASSETS_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch { return []; }
+  }
+  function saveSharedAssets(arr) {
+    try { localStorage.setItem(SHARED_ASSETS_KEY, JSON.stringify(arr.slice(0, 60))); } catch {}
+  }
+  function loadUserTemplates() {
+    try { const arr = JSON.parse(localStorage.getItem(USER_TEMPLATES_KEY) || '[]'); return Array.isArray(arr) ? arr : []; } catch { return []; }
+  }
+  function saveUserTemplates(arr) {
+    try { localStorage.setItem(USER_TEMPLATES_KEY, JSON.stringify(arr.slice(0, 30))); } catch {}
+  }
+  function getHostContext() {
+    const curP = window.PC && window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
+    const pw = (curP && curP.w) || 215.9, ph = (curP && curP.h) || 279.4;
+    const dpi = (window.PC && window.PC.getDocDpi && window.PC.getDocDpi()) || 300;
+    const unit = (window.PC && window.PC.unit) || 'in';
+    const act = window.PC && window.PC.canvas && window.PC.canvas.getActiveObject();
+    const sel = act && window.PC.mmOf ? {
+      wMm: +(window.PC.mmOf(act.getScaledWidth())).toFixed(2),
+      hMm: +(window.PC.mmOf(act.getScaledHeight())).toFixed(2),
+    } : null;
+    return {
+      type: 'presscraft-context',
+      host: 'PressCraft',
+      wMm: +pw.toFixed(2),
+      hMm: +ph.toFixed(2),
+      dpi,
+      unit,
+      docName: (window.PC && window.PC.doc && window.PC.doc.name) || 'Untitled',
+      pageIndex: (window.PC && window.PC.cur) || 0,
+      totalPages: (window.PC && window.PC.doc && window.PC.doc.panels && window.PC.doc.panels.length) || 1,
+      selectedBounds: sel,
+    };
   }
   function svgStringToPngUrl(svgStr, outW, outH) {
     return new Promise((resolve) => {
@@ -55,68 +92,220 @@
       img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(String(svgStr || ''));
     });
   }
+  async function insertAbdAsset(d, closeOverlay) {
+    if (!window.PC || !window.PC.canvas || !window.fabric) return;
+    const curP = window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
+    const pw = (curP && curP.w) || 215.9, ph = (curP && curP.h) || 279.4;
+    const dpi = (window.PC.getDocDpi && window.PC.getDocDpi()) || 300;
+    const isFrame = d.mode !== 'artwork';
+    const wMm = Number(d.wMm) || pw;
+    const hMm = Number(d.hMm) || ph;
+    let imgUrl = d.pngDataUrl || d.dataUrl || '';
+    if (!imgUrl && d.svg) {
+      const scale = Math.min(2400 / Math.max(wMm, hMm), dpi / 25.4);
+      imgUrl = await svgStringToPngUrl(d.svg, wMm * scale, hMm * scale);
+    }
+    if (!imgUrl) return;
+    const startEl = document.getElementById('start');
+    if (startEl && !startEl.hidden) startEl.hidden = true;
+    window.fabric.Image.fromURL(imgUrl, (img) => {
+      if (!img) return;
+      const canvas = window.PC.canvas;
+      const targetW = window.PC.px ? window.PC.px(isFrame ? wMm : Math.min(pw, ph) * 0.28) : 260;
+      const targetH = window.PC.px ? window.PC.px(isFrame ? hMm : Math.min(pw, ph) * 0.28) : 260;
+      img.set({
+        left: window.PC.px ? window.PC.px(pw / 2) : canvas.getWidth() / 2,
+        top: window.PC.px ? window.PC.px(ph / 2) : canvas.getHeight() / 2,
+        originX: 'center', originY: 'center',
+        scaleX: targetW / img.width, scaleY: targetH / img.height,
+        kind: isFrame ? 'parametric-border' : 'image',
+        name: d.name || 'ABDCraft Object',
+        borderRecipe: d.recipe || null,
+        abdMeta: d.anchors || d.connectors ? { anchors: d.anchors || null, connectors: d.connectors || null } : null,
+        wrap: !isFrame,
+        selectable: true,
+      });
+      canvas.add(img);
+      if (isFrame && Math.abs(wMm - pw) < 2) canvas.sendToBack(img);
+      else canvas.setActiveObject(img);
+      canvas.requestRenderAll();
+      if (window.PC.changed) window.PC.changed();
+      if (window.PC.saveState) window.PC.saveState();
+      if (window.PC.ui && window.PC.ui.refreshLayers) window.PC.ui.refreshLayers();
+      if (closeOverlay) {
+        const el = document.getElementById('pc-border-plugin-ov');
+        if (el) el.remove();
+      }
+    });
+  }
   function bindBorderPluginMessage() {
     if (_borderPluginBound) return;
     _borderPluginBound = true;
     window.addEventListener('message', async (ev) => {
       const d = ev.data;
       if (!d || typeof d !== 'object') return;
+      if (d.type === 'abdcraft-ready' || d.type === 'abdcraft-request-context') {
+        if (ev.source && typeof ev.source.postMessage === 'function') {
+          ev.source.postMessage(getHostContext(), '*');
+        }
+        return;
+      }
+      if (d.type === 'abdcraft-save-library') {
+        const list = loadSharedAssets();
+        list.unshift({
+          id: 'abd_' + Date.now(),
+          name: d.name || 'ABDCraft Decoration',
+          mode: d.mode || 'border',
+          wMm: Number(d.wMm) || 215.9,
+          hMm: Number(d.hMm) || 279.4,
+          svg: d.svg || '',
+          pngDataUrl: d.pngDataUrl || d.dataUrl || '',
+          savedAt: new Date().toISOString(),
+        });
+        saveSharedAssets(list);
+        if (window.PC && window.PC.ui && window.PC.ui.toast) window.PC.ui.toast(`Saved "${d.name || 'ABDCraft Decoration'}" to Shared Craft Catalog.`);
+        return;
+      }
       if (d.type === 'craft-border-close' || d.type === 'abdcraft-close') {
         const el = document.getElementById('pc-border-plugin-ov');
         if (el) el.remove();
         return;
       }
-      if ((d.type === 'craft-border-insert' || d.type === 'abdcraft-insert') && window.PC && window.PC.canvas && window.fabric) {
-        const curP = window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
-        const pw = (curP && curP.w) || 215.9, ph = (curP && curP.h) || 279.4;
-        const dpi = (window.PC.getDocDpi && window.PC.getDocDpi()) || 300;
-        const isFrame = d.mode !== 'artwork';
-        const wMm = Number(d.wMm) || pw;
-        const hMm = Number(d.hMm) || ph;
-        let imgUrl = d.pngDataUrl || d.dataUrl || '';
-        if (!imgUrl && d.svg) {
-          const scale = Math.min(2400 / Math.max(wMm, hMm), dpi / 25.4);
-          imgUrl = await svgStringToPngUrl(d.svg, wMm * scale, hMm * scale);
-        }
-        if (!imgUrl) return;
-        const startEl = document.getElementById('start');
-        if (startEl && !startEl.hidden) startEl.hidden = true;
-        window.fabric.Image.fromURL(imgUrl, (img) => {
-          if (!img) return;
-          const canvas = window.PC.canvas;
-          const targetW = window.PC.px ? window.PC.px(isFrame ? wMm : Math.min(pw, ph) * 0.28) : 260;
-          const targetH = window.PC.px ? window.PC.px(isFrame ? hMm : Math.min(pw, ph) * 0.28) : 260;
-          img.set({
-            left: window.PC.px ? window.PC.px(pw / 2) : canvas.getWidth() / 2,
-            top: window.PC.px ? window.PC.px(ph / 2) : canvas.getHeight() / 2,
-            originX: 'center', originY: 'center',
-            scaleX: targetW / img.width, scaleY: targetH / img.height,
-            kind: isFrame ? 'parametric-border' : 'image',
-            name: d.name || 'ABDCraft Object',
-            borderRecipe: d.recipe || null,
-            wrap: !isFrame,
-            selectable: true,
-          });
-          canvas.add(img);
-          if (isFrame && Math.abs(wMm - pw) < 2) canvas.sendToBack(img);
-          else canvas.setActiveObject(img);
-          canvas.requestRenderAll();
-          if (window.PC.saveState) window.PC.saveState();
-          if (window.PC.ui && window.PC.ui.refreshLayers) window.PC.ui.refreshLayers();
-          const el = document.getElementById('pc-border-plugin-ov');
-          if (el) el.remove();
-        });
+      if (d.type === 'craft-border-insert' || d.type === 'abdcraft-insert') {
+        await insertAbdAsset(d, true);
       }
     });
+  }
+  function saveCurrentPageAsTemplate() {
+    if (!window.PC || !window.PC.doc || !window.PC.canvas) return;
+    window.PC.saveLive();
+    const pan = window.PC.doc.panels[window.PC.cur];
+    if (!pan) return;
+    const defaultName = `${window.PC.doc.name || 'PressCraft'} — ${pan.name || 'Page'}`;
+    const name = window.prompt('Name this editable template for your Shared Catalog:', defaultName);
+    if (!name || !name.trim()) return;
+    const thumb = window.PC.canvas.toDataURL({ format: 'png', multiplier: 0.22 });
+    const list = loadUserTemplates();
+    list.unshift({
+      id: 'tpl_' + Date.now(),
+      name: name.trim(),
+      kind: window.PC.doc.kind || 'flyer',
+      w: pan.w,
+      h: pan.h,
+      bg: pan.bg || '#ffffff',
+      json: JSON.parse(JSON.stringify(pan.json || window.PC.canvas.toJSON(window.PC.PROPS))),
+      thumb,
+      savedAt: new Date().toISOString(),
+    });
+    saveUserTemplates(list);
+    if (window.PC.ui && window.PC.ui.toast) window.PC.ui.toast(`Saved "${name.trim()}" as an editable template.`);
+  }
+  function openSharedCatalog() {
+    const old = document.getElementById('pc-shared-cat-ov');
+    if (old) { old.remove(); return; }
+    const ov = document.createElement('div');
+    ov.id = 'pc-shared-cat-ov';
+    ov.style.cssText = 'position:fixed;inset:0;z-index:99986;background:rgba(15,23,42,.72);display:flex;align-items:center;justify-content:center;padding:12px;font-family:system-ui,-apple-system,Segoe UI,sans-serif;color:#e2e8f0';
+    const box = document.createElement('div');
+    box.style.cssText = 'width:min(780px,95vw);max-height:86vh;background:#1b2028;border:1px solid #334155;border-radius:10px;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 24px 64px rgba(0,0,0,.6)';
+    box.innerHTML = `
+      <div style="display:flex;align-items:center;gap:8px;padding:10px 14px;background:#13171c;border-bottom:1px solid #2d3640">
+        <strong style="font-size:13.5px;color:#f8fafc">Shared Craft Catalog — Editable Templates &amp; ABDCraft Assets</strong>
+        <div style="flex:1"></div>
+        <button type="button" id="pc-cat-savepg" style="height:28px;padding:0 10px;border-radius:5px;border:1px solid #14b8a6;background:#0d7377;color:#fff;font:600 11.5px/1 inherit;cursor:pointer">+ Save Current Page</button>
+        <button type="button" id="pc-cat-abd" style="height:28px;padding:0 10px;border-radius:5px;border:1px solid #364152;background:#262d36;color:#e2e8f0;font:600 11.5px/1 inherit;cursor:pointer">Open ABDCraft</button>
+        <button type="button" id="pc-cat-x" style="height:28px;padding:0 9px;border-radius:5px;border:1px solid #364152;background:#262d36;color:#e2e8f0;cursor:pointer">✕</button>
+      </div>
+      <div id="pc-cat-body" style="padding:14px;overflow:auto;display:grid;gap:14px"></div>`;
+    ov.appendChild(box);
+    document.body.appendChild(ov);
+
+    const renderBody = () => {
+      const body = box.querySelector('#pc-cat-body');
+      const tpls = loadUserTemplates();
+      const assets = loadSharedAssets();
+      body.innerHTML = '';
+
+      const mkSec = (title, emptyMsg, items, renderCard) => {
+        const sec = document.createElement('div');
+        sec.innerHTML = `<div style="font-size:11.5px;font-weight:700;color:#5eead4;text-transform:uppercase;letter-spacing:.05em;margin-bottom:8px">${title} (${items.length})</div>`;
+        if (!items.length) {
+          sec.innerHTML += `<div style="font-size:12px;color:#94a3b8;padding:10px;border:1px dashed #334155;border-radius:6px">${emptyMsg}</div>`;
+        } else {
+          const grid = document.createElement('div');
+          grid.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fill,minmax(175px,1fr));gap:10px';
+          items.forEach((it) => grid.appendChild(renderCard(it)));
+          sec.appendChild(grid);
+        }
+        return sec;
+      };
+
+      body.appendChild(mkSec(
+        'Saved Editable Page Templates',
+        'No saved templates yet. Click "+ Save Current Page" above to capture your current page with all individual editable objects.',
+        tpls,
+        (tpl) => {
+          const card = document.createElement('div');
+          card.style.cssText = 'background:#13171c;border:1px solid #2d3640;border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px';
+          card.innerHTML = `<img src="${tpl.thumb || ''}" alt="" style="width:100%;height:110px;object-fit:contain;background:#fff;border-radius:4px">
+            <div style="font-size:11.5px;font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${String(tpl.name).replace(/[<>&"]/g, '')}</div>
+            <div style="font-size:10px;color:#94a3b8">${Number(tpl.w || 215.9).toFixed(0)} × ${Number(tpl.h || 279.4).toFixed(0)} mm · Editable Objects</div>
+            <div style="display:flex;gap:4px">
+              <button type="button" class="pc-tpl-load" style="flex:1;height:24px;border-radius:4px;border:1px solid #14b8a6;background:#0d7377;color:#fff;font:600 10.5px/1 inherit;cursor:pointer">Load on Page</button>
+              <button type="button" class="pc-tpl-del" style="height:24px;padding:0 7px;border-radius:4px;border:1px solid #475569;background:#262d36;color:#fca5a5;font:600 10.5px/1 inherit;cursor:pointer">✕</button>
+            </div>`;
+          card.querySelector('.pc-tpl-load').onclick = async () => {
+            if (!window.PC || !window.PC.doc) return;
+            const pan = window.PC.doc.panels[window.PC.cur];
+            pan.bg = tpl.bg || '#ffffff';
+            pan.json = JSON.parse(JSON.stringify(tpl.json));
+            await window.PC.loadPanel(window.PC.cur);
+            window.PC.changed();
+            ov.remove();
+            if (window.PC.ui && window.PC.ui.toast) window.PC.ui.toast(`Loaded editable template "${tpl.name}".`);
+          };
+          card.querySelector('.pc-tpl-del').onclick = () => {
+            saveUserTemplates(loadUserTemplates().filter((x) => x.id !== tpl.id));
+            renderBody();
+          };
+          return card;
+        }
+      ));
+
+      body.appendChild(mkSec(
+        'Shared ABDCraft Borders & Decorations',
+        'Connect ABDCraft to save reusable vector frames & decorations here across the Craft Suite.',
+        assets,
+        (a) => {
+          const card = document.createElement('div');
+          card.style.cssText = 'background:#13171c;border:1px solid #2d3640;border-radius:7px;padding:8px;display:flex;flex-direction:column;gap:6px';
+          const src = a.pngDataUrl || (a.svg ? 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(a.svg) : '');
+          card.innerHTML = `<img src="${src}" alt="" style="width:100%;height:90px;object-fit:contain;background:#fff;border-radius:4px">
+            <div style="font-size:11.5px;font-weight:600;color:#f8fafc;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${String(a.name).replace(/[<>&"]/g, '')}</div>
+            <div style="display:flex;gap:4px">
+              <button type="button" class="pc-ast-ins" style="flex:1;height:24px;border-radius:4px;border:1px solid #14b8a6;background:#0d7377;color:#fff;font:600 10.5px/1 inherit;cursor:pointer">Insert</button>
+              <button type="button" class="pc-ast-del" style="height:24px;padding:0 7px;border-radius:4px;border:1px solid #475569;background:#262d36;color:#fca5a5;font:600 10.5px/1 inherit;cursor:pointer">✕</button>
+            </div>`;
+          card.querySelector('.pc-ast-ins').onclick = async () => { await insertAbdAsset(a, false); ov.remove(); };
+          card.querySelector('.pc-ast-del').onclick = () => { saveSharedAssets(loadSharedAssets().filter((x) => x.id !== a.id)); renderBody(); };
+          return card;
+        }
+      ));
+    };
+
+    box.querySelector('#pc-cat-savepg').onclick = () => { saveCurrentPageAsTemplate(); renderBody(); };
+    box.querySelector('#pc-cat-abd').onclick = () => { ov.remove(); openBorderStudioPlugin('border'); };
+    box.querySelector('#pc-cat-x').onclick = () => ov.remove();
+    ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+    renderBody();
   }
   function openBorderStudioPlugin(initialTab = 'border') {
     const old = document.getElementById('pc-border-plugin-ov');
     if (old) old.remove();
     bindBorderPluginMessage();
 
-    const p = window.PC && window.PC.doc && window.PC.doc.panels && window.PC.doc.panels[window.PC.cur];
-    const w = (p && p.w > 0) ? p.w.toFixed(1) : '215.9';
-    const h = (p && p.h > 0) ? p.h.toFixed(1) : '279.4';
+    const ctx = getHostContext();
+    const w = ctx.wMm.toFixed(1), h = ctx.hMm.toFixed(1);
     const pluginUrl = getBorderPluginUrl();
 
     const ov = document.createElement('div');
@@ -125,43 +314,49 @@
 
     if (pluginUrl) {
       const sep = pluginUrl.includes('?') ? '&' : '?';
-      const fullUrl = `${pluginUrl}${sep}host=PressCraft&tab=${encodeURIComponent(initialTab || 'border')}&w=${w}&h=${h}`;
+      const fullUrl = `${pluginUrl}${sep}host=PressCraft&tab=${encodeURIComponent(initialTab || 'border')}&w=${w}&h=${h}&dpi=${ctx.dpi}&unit=${encodeURIComponent(ctx.unit)}`;
       ov.innerHTML = `
         <div style="width:min(1400px,98vw);height:min(920px,96vh);background:#13171c;border:1px solid #334155;border-radius:10px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 24px 64px rgba(0,0,0,.6)">
           <div style="height:34px;background:#0f1317;border-bottom:1px solid #2d3640;display:flex;align-items:center;gap:8px;padding:0 12px;font-size:11.5px;color:#94a3b8">
             <span style="color:#5eead4;font-weight:700">ABDCraft — Art Border Decorations Craft</span>
-            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pluginUrl.replace(/[<>&"]/g, '')}</span>
+            <span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${pluginUrl.replace(/[<>&"]/g, '')} · ${w}×${h} mm @ ${ctx.dpi} DPI</span>
             <div style="flex:1"></div>
+            <button type="button" id="pc-bp-cat" style="background:#262d36;color:#5eead4;border:1px solid #364152;border-radius:4px;padding:3px 8px;cursor:pointer;font:600 11px/1 inherit">Shared Catalog</button>
             <button type="button" id="pc-bp-cfg" style="background:#262d36;color:#e2e8f0;border:1px solid #364152;border-radius:4px;padding:3px 8px;cursor:pointer;font:600 11px/1 inherit">Change URL</button>
             <a href="${fullUrl.replace(/"/g, '&quot;')}" target="_blank" rel="noopener" style="color:#5eead4;text-decoration:none;padding:3px 8px;border:1px solid #334155;border-radius:4px">↗ Open Solo Tab</a>
             <button type="button" id="pc-bp-close" style="background:#262d36;color:#e2e8f0;border:1px solid #364152;border-radius:4px;padding:3px 9px;cursor:pointer;font:600 11px/1 inherit">✕</button>
           </div>
-          <iframe src="${fullUrl.replace(/"/g, '&quot;')}" style="flex:1;width:100%;border:0;background:#13171c" title="ABDCraft Plugin"></iframe>
+          <iframe id="pc-bp-iframe" src="${fullUrl.replace(/"/g, '&quot;')}" style="flex:1;width:100%;border:0;background:#13171c" title="ABDCraft Plugin"></iframe>
         </div>`;
+      const ifr = ov.querySelector('#pc-bp-iframe');
+      if (ifr) ifr.onload = () => { try { ifr.contentWindow && ifr.contentWindow.postMessage(getHostContext(), '*'); } catch {} };
+      ov.querySelector('#pc-bp-cat').onclick = () => { ov.remove(); openSharedCatalog(); };
       ov.querySelector('#pc-bp-cfg').onclick = () => {
         try { localStorage.removeItem(BORDER_PLUGIN_URL_KEY); localStorage.removeItem('presscraft-border-plugin-url'); } catch {}
         openBorderStudioPlugin(initialTab);
       };
     } else {
       ov.innerHTML = `
-        <div style="width:min(510px,94vw);background:#1b2028;border:1px solid #334155;border-radius:10px;padding:18px;box-shadow:0 24px 64px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px">
+        <div style="width:min(530px,94vw);background:#1b2028;border:1px solid #334155;border-radius:10px;padding:18px;box-shadow:0 24px 64px rgba(0,0,0,.6);display:flex;flex-direction:column;gap:12px">
           <div style="display:flex;align-items:center;justify-content:space-between">
             <div>
               <strong style="font-size:14.5px;color:#f8fafc">ABDCraft — Art Border Decorations Craft</strong>
-              <div style="font-size:11px;color:#5eead4;margin-top:2px">Plugin Slot · Accepts pure SVG or PNG via postMessage</div>
+              <div style="font-size:11px;color:#5eead4;margin-top:2px">Bidirectional Plugin Slot · SVG/PNG + Live Page/DPI Handshake</div>
             </div>
             <button type="button" id="pc-bp-close" style="background:#262d36;color:#e2e8f0;border:1px solid #364152;border-radius:5px;padding:4px 9px;cursor:pointer">✕</button>
           </div>
-          <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.45">Point this slot at your standalone <b>ABDCraft</b> app when ready. It receives page size (<code style="color:#5eead4">?host=PressCraft&amp;w=${w}&amp;h=${h}</code>) and inserts frames or decorations via <code style="color:#5eead4">postMessage({ type: 'abdcraft-insert', svg | pngDataUrl, wMm, hMm, name, mode })</code>.</p>
+          <p style="margin:0;font-size:12px;color:#94a3b8;line-height:1.45">Point this slot at your standalone <b>ABDCraft</b> app. PressCraft sends live page context (<code style="color:#5eead4">w=${w}, h=${h}, dpi=${ctx.dpi}</code>) via URL and <code style="color:#5eead4">presscraft-context</code>, and accepts <code style="color:#5eead4">abdcraft-insert</code> &amp; <code style="color:#5eead4">abdcraft-save-library</code>.</p>
           <label style="display:flex;flex-direction:column;gap:5px;font-size:11.5px;color:#cbd5e1">
             <span>ABDCraft URL</span>
             <input id="pc-bp-url" type="text" value="${DEFAULT_ABDCRAFT_URL}" placeholder="e.g. ../abdcraft/ or http://192.168.43.8/craft/abdcraft/" style="height:32px;border-radius:6px;border:1px solid #364152;background:#11151a;color:#f8fafc;padding:0 9px;font:500 12px/1 inherit">
           </label>
-          <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:4px">
-            <button type="button" id="pc-bp-classic" style="height:30px;padding:0 11px;border-radius:6px;border:1px solid #364152;background:#262d36;color:#e2e8f0;font:600 11.5px/1 inherit;cursor:pointer">Open 386-Icon Border Lab</button>
+          <div style="display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:4px">
+            <button type="button" id="pc-bp-cat" style="height:30px;padding:0 11px;border-radius:6px;border:1px solid #364152;background:#262d36;color:#5eead4;font:600 11.5px/1 inherit;cursor:pointer">Shared Catalog</button>
+            <button type="button" id="pc-bp-classic" style="height:30px;padding:0 11px;border-radius:6px;border:1px solid #364152;background:#262d36;color:#e2e8f0;font:600 11.5px/1 inherit;cursor:pointer">386-Icon Border Lab</button>
             <button type="button" id="pc-bp-save" style="height:30px;padding:0 12px;border-radius:6px;border:1px solid #14b8a6;background:#0d7377;color:#fff;font:600 11.5px/1 inherit;cursor:pointer">Connect ABDCraft</button>
           </div>
         </div>`;
+      ov.querySelector('#pc-bp-cat').onclick = () => { ov.remove(); openSharedCatalog(); };
       ov.querySelector('#pc-bp-classic').onclick = () => {
         ov.remove();
         if (window.PC && window.PC.ui && window.PC.ui.openBorderDesigner) window.PC.ui.openBorderDesigner();
@@ -178,8 +373,11 @@
     document.body.appendChild(ov);
   }
   const abdBridge = {
-    v: 'abdcraft-slot-1',
+    v: 'abdcraft-slot-2',
     open: openBorderStudioPlugin,
+    openSharedCatalog,
+    saveCurrentPageAsTemplate,
+    getHostContext,
     setUrl: (u) => { try { localStorage.setItem(BORDER_PLUGIN_URL_KEY, String(u || '').trim()); } catch {} },
     getUrl: getBorderPluginUrl,
   };

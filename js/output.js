@@ -39,11 +39,69 @@
   }
   const hasContent = (i) => { const p = PC.doc && PC.doc.panels && PC.doc.panels[i]; return !!(p && p.json && p.json.objects && p.json.objects.length) || (p && p.bg && p.bg !== '#ffffff'); };
   PC.addressList = () => (!PC.doc ? [] : String(PC.doc.addresses || '').split(/\n\s*\n/).map((a) => a.trim()).filter(Boolean));
+  PC.IMPOSE_MODES = [
+    ['auto', 'Auto (match document format)'],
+    ['single', 'Single Pages (1-Up)'],
+    ['booklet', 'Saddle-Stitch Booklet (4-1 / 2-3 Duplex)'],
+    ['spreads', '2-Up Reader Spreads (1-2 / 3-4)'],
+    ['broadsheet', '4-Pane Folding Newspaper (4-1 / 2-3)'],
+  ];
+  PC.BLEED_MODES = [
+    [0, 'No Bleed (0 mm)'],
+    [3, 'Standard Print Bleed (3 mm / 1/8 in)'],
+    [5, 'Wide Commercial Bleed (5 mm)'],
+  ];
   PC.layout = function () {
     PC.saveLive();
     const d = PC.doc, [pw, ph] = PAPER[d.paper] || PAPER.Letter, S = [];
     const sheet = (w, h, items, note = '', marks = []) => S.push({ w, h, items, note, marks });
     const fold = (x1, y1, x2, y2) => [x1, y1, x2, y2, true];
+    const impose = (d.print && d.print.impose) || 'auto';
+
+    // Explicit imposition overrides (apply to any multi-page publication)
+    if (impose === 'single') {
+      d.panels.forEach((p, i) => sheet(p.w, p.h, [{ i, x: 0, y: 0, w: p.w, h: p.h }], `Page ${i + 1}: ${p.name}`));
+      return applyBleed(S, d);
+    }
+    if (impose === 'booklet') {
+      const n = d.panels.length, p0 = d.panels[0] || { w: pw, h: ph };
+      const bw = p0.w, bh = p0.h, total = Math.max(4, Math.ceil(n / 4) * 4), spreads = total / 4;
+      for (let s = 0; s < spreads; s++) {
+        const outL = total - 1 - 2 * s, outR = 2 * s;
+        const inL = 2 * s + 1, inR = total - 2 - 2 * s;
+        const itemsOut = [];
+        if (outL < n) itemsOut.push({ i: outL, x: 0, y: 0, w: bw, h: bh });
+        if (outR < n) itemsOut.push({ i: outR, x: bw, y: 0, w: bw, h: bh });
+        sheet(bw * 2, bh, itemsOut, `Booklet Sig ${s + 1} Outside: p.${outL + 1} left + p.${outR + 1} right (duplex saddle-stitch).`, [fold(bw, 0, bw, 8), fold(bw, bh - 8, bw, bh)]);
+        const itemsIn = [];
+        if (inL < n) itemsIn.push({ i: inL, x: 0, y: 0, w: bw, h: bh });
+        if (inR < n) itemsIn.push({ i: inR, x: bw, y: 0, w: bw, h: bh });
+        sheet(bw * 2, bh, itemsIn, `Booklet Sig ${s + 1} Inside: p.${inL + 1} left + p.${inR + 1} right.`, [fold(bw, 0, bw, 8), fold(bw, bh - 8, bw, bh)]);
+      }
+      return applyBleed(S, d);
+    }
+    if (impose === 'spreads') {
+      const p0 = d.panels[0] || { w: pw, h: ph };
+      for (let i = 0; i < d.panels.length; i += 2) {
+        const items = [{ i, x: 0, y: 0, w: p0.w, h: p0.h }];
+        if (i + 1 < d.panels.length) items.push({ i: i + 1, x: p0.w, y: 0, w: p0.w, h: p0.h });
+        sheet(p0.w * 2, p0.h, items, `Spread: p.${i + 1}${i + 1 < d.panels.length ? ` + p.${i + 2}` : ''}.`, [fold(p0.w, 0, p0.w, 8), fold(p0.w, p0.h - 8, p0.w, p0.h)]);
+      }
+      return applyBleed(S, d);
+    }
+    if (impose === 'broadsheet') {
+      const p0 = d.panels[0] || { w: pw, h: ph };
+      const itemsOut = [];
+      if (d.panels[3]) itemsOut.push({ i: 3, x: 0, y: 0, w: p0.w, h: p0.h });
+      if (d.panels[0]) itemsOut.push({ i: 0, x: p0.w, y: 0, w: p0.w, h: p0.h });
+      sheet(p0.w * 2, p0.h, itemsOut, '4-Pane Outside Spread: Pane 4 (Back) left + Pane 1 (Front) right.', [fold(p0.w, 0, p0.w, 8), fold(p0.w, p0.h - 8, p0.w, p0.h)]);
+      const itemsIn = [];
+      if (d.panels[1]) itemsIn.push({ i: 1, x: 0, y: 0, w: p0.w, h: p0.h });
+      if (d.panels[2]) itemsIn.push({ i: 2, x: p0.w, y: 0, w: p0.w, h: p0.h });
+      sheet(p0.w * 2, p0.h, itemsIn, '4-Pane Inside Spread: Pane 2 (Inside Left) + Pane 3 (Inside Right).', [fold(p0.w, 0, p0.w, 8), fold(p0.w, p0.h - 8, p0.w, p0.h)]);
+      return applyBleed(S, d);
+    }
+
     switch (d.kind) {
       case 'card':
         if (d.fold === 'half') {
@@ -67,10 +125,18 @@
           sheet(ph, pw, [{ i: 3, x: 0, y: 0, w, h: pw }, { i: 4, x: w, y: 0, w, h: pw }, { i: 5, x: 2 * w, y: 0, w, h: pw }], 'Sheet 2 is the inside: print it on the back of sheet 1. Fold the right panel in first, then the left one over it.', f);
         }
         break;
-      case 'broadsheet': {
-        const w = ph / 2;
-        sheet(ph, pw, [{ i: 3, x: 0, y: 0, w, h: pw }, { i: 0, x: w, y: 0, w, h: pw }], 'Outside spread: Pane 4 (Back Page) left + Pane 1 (Front Page) right. Fold in half down the center spine.', [fold(w, 0, w, 8), fold(w, pw - 8, w, pw)]);
-        sheet(ph, pw, [{ i: 1, x: 0, y: 0, w, h: pw }, { i: 2, x: w, y: 0, w, h: pw }], 'Inside spread: Pane 2 (Inside Left) + Pane 3 (Inside Right). Print duplex on the back of Sheet 1 and fold.', [fold(w, 0, w, 8), fold(w, pw - 8, w, pw)]);
+      case 'broadsheet':
+      case 'folding_news': {
+        const p0 = d.panels[0] || { w: ph / 2, h: pw };
+        const w = p0.w, h = p0.h;
+        const outItems = [];
+        if (d.panels[3]) outItems.push({ i: 3, x: 0, y: 0, w, h });
+        if (d.panels[0]) outItems.push({ i: 0, x: w, y: 0, w, h });
+        sheet(w * 2, h, outItems, 'Outside spread: Pane 4 (Back Page) left + Pane 1 (Front Page) right. Fold in half down the center spine.', [fold(w, 0, w, 8), fold(w, h - 8, w, h)]);
+        const inItems = [];
+        if (d.panels[1]) inItems.push({ i: 1, x: 0, y: 0, w, h });
+        if (d.panels[2]) inItems.push({ i: 2, x: w, y: 0, w, h });
+        sheet(w * 2, h, inItems, 'Inside spread: Pane 2 (Inside Left) + Pane 3 (Inside Right). Print duplex on the back of Sheet 1 and fold.', [fold(w, 0, w, 8), fold(w, h - 8, w, h)]);
         break;
       }
       case 'magazine': {
@@ -146,8 +212,24 @@
       default:
         d.panels.forEach((p, i) => sheet(p.w, p.h, [{ i, x: 0, y: 0, w: p.w, h: p.h }]));
     }
-    return S;
+    return applyBleed(S, d);
   };
+  function applyBleed(sheets, d) {
+    const bleed = Number(d.print && d.print.bleed) || 0;
+    if (bleed <= 0) return sheets;
+    return sheets.map((sh) => {
+      const nw = sh.w + bleed * 2, nh = sh.h + bleed * 2;
+      const items = sh.items.map((it) => ({ ...it, x: it.x + bleed, y: it.y + bleed }));
+      const marks = (sh.marks || []).map(([x1, y1, x2, y2, dash]) => [x1 + bleed, y1 + bleed, x2 + bleed, y2 + bleed, dash]);
+      // Add trim corner crop ticks showing exact trim edge inside the bleed zone
+      const g = Math.min(1.5, bleed * 0.45), len = Math.max(2, bleed - g);
+      [[bleed, bleed, -1, -1], [bleed + sh.w, bleed, 1, -1], [bleed, bleed + sh.h, -1, 1], [bleed + sh.w, bleed + sh.h, 1, 1]].forEach(([cx, cy, sx, sy]) => {
+        marks.push([cx + sx * g, cy, cx + sx * (g + len), cy, false]);
+        marks.push([cx, cy + sy * g, cx, cy + sy * (g + len), false]);
+      });
+      return { ...sh, w: nw, h: nh, items, marks, note: (sh.note ? sh.note + ' ' : '') + `(+${bleed} mm bleed)` };
+    });
+  }
 
   // ------------------------------------------------------------------ drawing sheets as pixels
   async function rasterSheets(sheets, dpi, onStep) {
@@ -291,6 +373,14 @@
       $('p-color').innerHTML = window.PressCraftPrepress.COLOR_MODES.map(([v, n]) => `<option value="${v}" ${v === (o.colorMode || 'color') ? 'selected' : ''}>${n}</option>`).join('');
       $('p-color').onchange = () => { opts().colorMode = $('p-color').value; PC.changed(); preview(); };
     }
+    if ($('p-impose')) {
+      $('p-impose').innerHTML = PC.IMPOSE_MODES.map(([v, n]) => `<option value="${v}" ${v === (o.impose || 'auto') ? 'selected' : ''}>${n}</option>`).join('');
+      $('p-impose').onchange = () => { opts().impose = $('p-impose').value; PC.changed(); preview(); };
+    }
+    if ($('p-bleed')) {
+      $('p-bleed').innerHTML = PC.BLEED_MODES.map(([v, n]) => `<option value="${v}" ${Number(o.bleed || 0) === v ? 'selected' : ''}>${n}</option>`).join('');
+      $('p-bleed').onchange = () => { opts().bleed = Number($('p-bleed').value) || 0; PC.changed(); preview(); };
+    }
     if ($('px-marks')) {
       $('px-marks').checked = !!o.pressMarks;
       $('px-marks').onchange = () => { opts().pressMarks = $('px-marks').checked; PC.changed(); preview(); };
@@ -346,7 +436,10 @@
       if (fmt === 'pdf') {
         const pages = [];
         for (const s of out) pages.push({ jpeg: await blobBytes(await canvasBlob(s.canvas, 'image/jpeg', 0.92)), pw: s.canvas.width, ph: s.canvas.height, w: s.w, h: s.h });
-        download(makePDF(pages), `${name}.pdf`);
+        const cm = (opts().colorMode || 'color');
+        const imp = (opts().impose || 'auto');
+        const suf = cm.startsWith('cmyk') ? '-cmyk-plates' : imp === 'booklet' ? '-booklet' : '';
+        download(makePDF(pages), `${name}${suf}.pdf`);
       } else if (out.length === 1) download(await canvasBlob(out[0].canvas, type, 0.92), `${name}.${fmt}`);
       else {
         const files = [];
@@ -367,6 +460,15 @@
     PC.ui.toast('Saved. The SVG uses the font names, so open it on a computer that has the same fonts.');
   }
   $('px-pdf').onclick = () => saveRaster('pdf');
+  if ($('px-cmyk-pdf')) {
+    $('px-cmyk-pdf').onclick = async () => {
+      const o = opts();
+      const prevMode = o.colorMode, prevMarks = o.pressMarks;
+      o.colorMode = 'cmyk-tinted';
+      o.pressMarks = true;
+      try { await saveRaster('pdf'); } finally { o.colorMode = prevMode; o.pressMarks = prevMarks; }
+    };
+  }
   $('px-png').onclick = () => saveRaster('png');
   $('px-jpg').onclick = () => saveRaster('jpg');
   $('px-svg').onclick = saveSVG;

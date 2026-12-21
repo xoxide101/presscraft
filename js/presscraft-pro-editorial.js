@@ -150,9 +150,11 @@
       <label style="display:grid;gap:4px;color:#94a3b8;font-size:11px">Replace with<input id="pc-fr-rep" type="text" placeholder="Replacement text…" style="background:#0f172a;color:#fff;border:1px solid #334155;border-radius:5px;padding:6px 9px;font:12.5px inherit"></label>
       <label style="display:flex;align-items:center;gap:6px;font-size:11.5px;color:#cbd5e1;cursor:pointer"><input type="checkbox" id="pc-fr-case"> Match case</label>
       <div id="pc-fr-stat" style="font-size:11.5px;color:#5eead4;min-height:16px"></div>
-      <div style="display:flex;justify-content:flex-end;gap:8px">
-        <button type="button" id="pc-fr-cnt" style="border:1px solid #475569;background:#1e293b;color:#fff;border-radius:5px;padding:6px 12px;font-weight:600;cursor:pointer">Count Matches</button>
-        <button type="button" id="pc-fr-all" style="border:1px solid #14b8a6;background:#0d7377;color:#fff;border-radius:5px;padding:6px 14px;font-weight:600;cursor:pointer">Replace All</button>
+      <div style="display:flex;flex-wrap:wrap;justify-content:flex-end;gap:6px">
+        <button type="button" id="pc-fr-typo" title="Convert straight quotes to curly quotes, -- to em-dash, ... to ellipsis, and collapse double spaces across all stories &amp; text" style="border:1px solid #334155;background:#1e293b;color:#5eead4;border-radius:5px;padding:6px 10px;font-weight:600;cursor:pointer;margin-right:auto">Smart Quotes &amp; Dashes</button>
+        <button type="button" id="pc-fr-next" style="border:1px solid #475569;background:#1e293b;color:#fff;border-radius:5px;padding:6px 11px;font-weight:600;cursor:pointer">Find Next</button>
+        <button type="button" id="pc-fr-cnt" style="border:1px solid #475569;background:#1e293b;color:#fff;border-radius:5px;padding:6px 11px;font-weight:600;cursor:pointer">Count</button>
+        <button type="button" id="pc-fr-all" style="border:1px solid #14b8a6;background:#0d7377;color:#fff;border-radius:5px;padding:6px 13px;font-weight:600;cursor:pointer">Replace All</button>
       </div>
     </div>`;
     ov.appendChild(card);
@@ -166,44 +168,114 @@
       if (!q) return null;
       return new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), csIn.checked ? 'g' : 'gi');
     };
+    const smartTypo = (s) => String(s || '')
+      .replace(/--/g, '—')
+      .replace(/\.\.\./g, '…')
+      .replace(/(^|[\s(\[{—–])"/g, '$1“')
+      .replace(/"/g, '”')
+      .replace(/(^|[\s(\[{—–])'/g, '$1‘')
+      .replace(/'/g, '’')
+      .replace(/[ \t]{2,}/g, ' ');
 
-    const run = (doReplace) => {
+    let findCursor = -1;
+    const findNext = async () => {
+      const re = mkRe();
+      if (!re) { stEl.textContent = 'Enter text to search for.'; return; }
+      PC.saveLive();
+      const matches = [];
+      for (let pi = 0; pi < PC.doc.panels.length; pi++) {
+        const objs = pi === PC.cur ? PC.canvas.getObjects() : ((PC.doc.panels[pi].json && PC.doc.panels[pi].json.objects) || []);
+        objs.forEach((o, oi) => {
+          let txt = '';
+          if (o.kind === 'art' && o.art && PC.doc.stories[o.art.story]) txt = PC.doc.stories[o.art.story].text || '';
+          else if (typeof o.text === 'string') txt = o.text;
+          else if (o.kind === 'title' && o.title) txt = o.title.text || '';
+          else if (o.kind === 'shape' && o.shape) txt = o.shape.text || '';
+          if (txt && re.test(txt)) { re.lastIndex = 0; matches.push({ pi, oi }); }
+        });
+      }
+      if (!matches.length) { stEl.textContent = 'No matches found across any page.'; return; }
+      findCursor = (findCursor + 1) % matches.length;
+      const m = matches[findCursor];
+      if (m.pi !== PC.cur) await PC.loadPanel(m.pi);
+      const target = PC.canvas.getObjects()[m.oi];
+      if (target) { PC.canvas.setActiveObject(target); PC.canvas.requestRenderAll(); if (PC.ui && PC.ui.showProps) PC.ui.showProps(); }
+      stEl.textContent = `Match ${findCursor + 1} of ${matches.length} — Page ${m.pi + 1} (${PC.doc.panels[m.pi].name}).`;
+    };
+
+    const runSmartTypo = async () => {
+      let changes = 0;
+      Object.values(PC.doc.stories || {}).forEach((st) => {
+        const after = smartTypo(st.text);
+        if (after !== st.text) { st.text = after; changes++; }
+      });
+      PC.saveLive();
+      const orig = PC.cur;
+      for (let pi = 0; pi < PC.doc.panels.length; pi++) {
+        await PC.loadPanel(pi);
+        let touched = false;
+        PC.canvas.getObjects().forEach((o) => {
+          if (typeof o.text === 'string') {
+            const after = smartTypo(o.text);
+            if (after !== o.text) { o.set('text', after); if (o.initDimensions) o.initDimensions(); o.setCoords(); changes++; touched = true; }
+          }
+        });
+        if (touched) PC.saveLive();
+      }
+      await PC.loadPanel(orig);
+      if (PC.flow) PC.flow(PC.canvas, orig);
+      PC.canvas.requestRenderAll();
+      PC.changed();
+      stEl.textContent = changes ? `Cleaned smart quotes, em-dashes & ellipses in ${changes} text block(s).` : 'All stories and text blocks already use clean typography.';
+    };
+
+    const run = async (doReplace) => {
       const re = mkRe();
       if (!re) { stEl.textContent = 'Enter text to search for.'; return; }
       const rep = rIn.value;
       let hits = 0;
-      // 1. All stories across document
       Object.values(PC.doc.stories || {}).forEach((st) => {
         const m = String(st.text || '').match(re);
         if (m) { hits += m.length; if (doReplace) st.text = String(st.text).replace(re, rep); }
       });
-      // 2. Live canvas objects
-      PC.canvas.getObjects().forEach((o) => {
-        if (typeof o.text === 'string') {
-          const m = o.text.match(re);
-          if (m) {
-            hits += m.length;
-            if (doReplace) {
-              o.set('text', o.text.replace(re, rep));
-              if (o.initDimensions) o.initDimensions();
-              o.setCoords();
-              if (window.PressCraftRevisions) window.PressCraftRevisions.recordObjChange(o, 'Find & Replace');
+      PC.saveLive();
+      const orig = PC.cur;
+      for (let pi = 0; pi < PC.doc.panels.length; pi++) {
+        if (doReplace || pi === orig) {
+          if (pi !== PC.cur) await PC.loadPanel(pi);
+          let touched = false;
+          PC.canvas.getObjects().forEach((o) => {
+            if (typeof o.text === 'string') {
+              const m = o.text.match(re);
+              if (m) {
+                hits += m.length;
+                if (doReplace) {
+                  o.set('text', o.text.replace(re, rep));
+                  if (o.initDimensions) o.initDimensions();
+                  o.setCoords();
+                  if (window.PressCraftRevisions) window.PressCraftRevisions.recordObjChange(o, 'Find & Replace');
+                  touched = true;
+                }
+              }
+            } else if (o.kind === 'title' && o.title && typeof o.title.text === 'string') {
+              const m = o.title.text.match(re);
+              if (m) { hits += m.length; if (doReplace) { PC.swap(o, PC.buildTitle({ ...o.title, text: o.title.text.replace(re, rep) }), { select: false }); touched = true; } }
+            } else if (o.kind === 'shape' && o.shape && typeof o.shape.text === 'string') {
+              const m = o.shape.text.match(re);
+              if (m) { hits += m.length; if (doReplace) { PC.swap(o, PC.buildShape({ ...o.shape, text: o.shape.text.replace(re, rep) }), { select: false }); touched = true; } }
             }
-          }
-        } else if (o.kind === 'title' && o.title && typeof o.title.text === 'string') {
-          const m = o.title.text.match(re);
-          if (m) {
-            hits += m.length;
-            if (doReplace) PC.swap(o, PC.buildTitle({ ...o.title, text: o.title.text.replace(re, rep) }), { select: false });
-          }
-        } else if (o.kind === 'shape' && o.shape && typeof o.shape.text === 'string') {
-          const m = o.shape.text.match(re);
-          if (m) {
-            hits += m.length;
-            if (doReplace) PC.swap(o, PC.buildShape({ ...o.shape, text: o.shape.text.replace(re, rep) }), { select: false });
-          }
+          });
+          if (touched) PC.saveLive();
+        } else {
+          const objs = (PC.doc.panels[pi].json && PC.doc.panels[pi].json.objects) || [];
+          objs.forEach((o) => {
+            const txt = typeof o.text === 'string' ? o.text : (o.title && o.title.text) || (o.shape && o.shape.text) || '';
+            const m = txt ? txt.match(re) : null;
+            if (m) hits += m.length;
+          });
         }
-      });
+      }
+      if (PC.cur !== orig) await PC.loadPanel(orig);
       if (doReplace && hits > 0) {
         if (PC.flow) PC.flow(PC.canvas, PC.cur);
         PC.canvas.requestRenderAll();
@@ -211,10 +283,12 @@
         if (PC.ui && PC.ui.showProps) PC.ui.showProps();
       }
       stEl.textContent = doReplace
-        ? (hits ? `Replaced ${hits} occurrence${hits === 1 ? '' : 's'} across the document.` : 'No matches found.')
-        : `Found ${hits} match${hits === 1 ? '' : 'es'} across stories & page objects.`;
+        ? (hits ? `Replaced ${hits} occurrence${hits === 1 ? '' : 's'} across all ${PC.doc.panels.length} page(s).` : 'No matches found.')
+        : `Found ${hits} match${hits === 1 ? '' : 'es'} across all ${PC.doc.panels.length} page(s) & stories.`;
     };
 
+    card.querySelector('#pc-fr-typo').onclick = runSmartTypo;
+    card.querySelector('#pc-fr-next').onclick = findNext;
     card.querySelector('#pc-fr-cnt').onclick = () => run(false);
     card.querySelector('#pc-fr-all').onclick = () => run(true);
     qIn.focus();

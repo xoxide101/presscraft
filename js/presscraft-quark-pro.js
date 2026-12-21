@@ -84,20 +84,129 @@
       notify(`Applied Style Sheet "${st.name}".`);
     }
 
+    async function updateAllLinked(st) {
+      if (!window.PC || !window.PC.doc) return 0;
+      const d = window.PC.doc;
+      window.PC.saveLive();
+      const orig = window.PC.cur;
+      let count = 0;
+      await window.PC.loadFonts([st.font]);
+      // Update any stories linked via frames
+      const updatedStories = new Set();
+      for (let i = 0; i < d.panels.length; i++) {
+        await window.PC.loadPanel(i);
+        const cv = window.PC.canvas;
+        let touched = false;
+        cv.getObjects().forEach((o) => {
+          if (o.styleSheet !== st.id) return;
+          if (o.kind === 'art' && o.art && d.stories[o.art.story]) {
+            if (!updatedStories.has(o.art.story)) {
+              Object.assign(d.stories[o.art.story], { font: st.font, size: st.size, lead: st.lead, kerning: st.kern, kern: st.kern, color: st.color, bold: st.bold, italic: st.italic, align: st.align });
+              updatedStories.add(o.art.story);
+            }
+            count++; touched = true;
+          } else if (typeof o.text === 'string') {
+            o.set({
+              fontFamily: window.PC.fam(st.font),
+              fontSize: window.PC.ptPx(st.size),
+              lineHeight: st.lead,
+              charSpacing: st.kern,
+              fill: st.color,
+              fontWeight: st.bold ? 'bold' : 'normal',
+              fontStyle: st.italic ? 'italic' : 'normal',
+              textAlign: st.align === 'justify' ? 'left' : st.align,
+            });
+            if (typeof o.initDimensions === 'function') o.initDimensions();
+            o.setCoords();
+            count++; touched = true;
+          }
+        });
+        if (touched) {
+          if (updatedStories.size && window.PC.flow) window.PC.flow(cv, i);
+          window.PC.saveLive();
+        }
+      }
+      await window.PC.loadPanel(orig);
+      if (updatedStories.size && window.PC.flow) window.PC.flow(window.PC.canvas, orig);
+      window.PC.canvas.requestRenderAll();
+      window.PC.changed();
+      return count;
+    }
+
+    let editingId = null;
     function render() {
       list.innerHTML = '';
       styles.forEach((st) => {
+        const card = document.createElement('div');
+        card.style.cssText = 'display:grid;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg)';
         const row = document.createElement('div');
-        row.style.cssText = 'display:flex;align-items:center;gap:6px;padding:6px 8px;border:1px solid var(--line);border-radius:4px;background:var(--bg)';
+        row.style.cssText = 'display:flex;align-items:center;gap:5px';
         const info = document.createElement('div');
         info.style.cssText = 'flex:1;min-width:0';
         info.innerHTML = `<div style="font-weight:600;color:${st.color};white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${st.name}</div>`
           + `<div style="font-size:10.5px;color:var(--muted)">${st.font} · ${st.size}pt / ${st.lead} · Kern ${st.kern}</div>`;
+        const bEdit = document.createElement('button');
+        bEdit.type = 'button'; bEdit.className = 'pc-pro-btn'; bEdit.textContent = editingId === st.id ? 'Close' : 'Edit';
+        bEdit.onclick = () => { editingId = editingId === st.id ? null : st.id; render(); };
         const bApp = document.createElement('button');
         bApp.type = 'button'; bApp.className = 'pc-pro-btn pri'; bApp.textContent = 'Apply';
         bApp.onclick = () => applyStyle(st);
-        row.append(info, bApp);
-        list.appendChild(row);
+        row.append(info, bEdit, bApp);
+        card.appendChild(row);
+
+        if (editingId === st.id) {
+          const ed = document.createElement('div');
+          ed.style.cssText = 'display:grid;gap:5px;padding-top:6px;border-top:1px solid var(--line);font-size:11px';
+          const fSel = document.createElement('select'); fSel.className = 'input';
+          (window.PC.FONTS || [['Libre Baskerville'], ['Playfair Display'], ['Oswald'], ['Inter']]).forEach((f) => {
+            const name = Array.isArray(f) ? f[0] : (f.name || f);
+            const opt = document.createElement('option'); opt.value = name; opt.textContent = name;
+            if (name === st.font) opt.selected = true;
+            fSel.appendChild(opt);
+          });
+          const g1 = document.createElement('div'); g1.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 1fr 48px;gap:4px';
+          const szIn = Object.assign(document.createElement('input'), { type: 'number', className: 'input', value: st.size, step: 0.5, min: 5, title: 'Size (pt)' });
+          const ldIn = Object.assign(document.createElement('input'), { type: 'number', className: 'input', value: st.lead, step: 0.05, min: 0.8, title: 'Leading' });
+          const knIn = Object.assign(document.createElement('input'), { type: 'number', className: 'input', value: st.kern || 0, step: 5, title: 'Kerning' });
+          const clIn = Object.assign(document.createElement('input'), { type: 'color', className: 'input', value: st.color || '#1e293b', style: 'padding:2px;height:28px' });
+          g1.append(szIn, ldIn, knIn, clIn);
+
+          const g2 = document.createElement('div'); g2.style.cssText = 'display:flex;align-items:center;gap:6px';
+          const mkC = (l, v) => { const lb = document.createElement('label'); lb.style.cssText = 'display:flex;align-items:center;gap:3px;cursor:pointer'; const ck = Object.assign(document.createElement('input'), { type: 'checkbox', checked: !!v }); lb.append(ck, document.createTextNode(l)); return { lb, ck }; };
+          const bChk = mkC('Bold', st.bold), iChk = mkC('Italic', st.italic);
+          const alSel = document.createElement('select'); alSel.className = 'input'; alSel.style.flex = '1';
+          [['left', 'Left'], ['center', 'Center'], ['right', 'Right'], ['justify', 'Justify']].forEach(([v, l]) => {
+            const o = document.createElement('option'); o.value = v; o.textContent = l; if (st.align === v) o.selected = true; alSel.appendChild(o);
+          });
+          g2.append(bChk.lb, iChk.lb, alSel);
+
+          const act = document.createElement('div'); act.style.cssText = 'display:flex;gap:5px';
+          const bSave = document.createElement('button'); bSave.type = 'button'; bSave.className = 'pc-pro-btn pri'; bSave.style.cssText = 'flex:1;justify-content:center';
+          bSave.textContent = 'Save & Update All Linked';
+          bSave.onclick = async () => {
+            st.font = fSel.value;
+            st.size = Math.max(5, Number(szIn.value) || st.size);
+            st.lead = Math.max(0.8, Number(ldIn.value) || st.lead);
+            st.kern = Number(knIn.value) || 0;
+            st.color = clIn.value || st.color;
+            st.bold = bChk.ck.checked;
+            st.italic = iChk.ck.checked;
+            st.align = alSel.value;
+            saveStyles(styles);
+            const n = await updateAllLinked(st);
+            editingId = null; render();
+            notify(`Updated "${st.name}" across ${n} linked object(s) in the publication.`);
+          };
+          act.appendChild(bSave);
+          if (String(st.id).startsWith('custom_')) {
+            const bDel = document.createElement('button'); bDel.type = 'button'; bDel.className = 'pc-pro-btn'; bDel.textContent = 'Delete';
+            bDel.onclick = () => { styles = styles.filter((x) => x.id !== st.id); saveStyles(styles); editingId = null; render(); notify(`Deleted "${st.name}".`); };
+            act.appendChild(bDel);
+          }
+          ed.append(fSel, g1, g2, act);
+          card.appendChild(ed);
+        }
+        list.appendChild(card);
       });
     }
 

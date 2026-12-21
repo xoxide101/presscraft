@@ -252,80 +252,257 @@
     });
   }
 
-  /* --- 4. Microsoft Publisher Master Pages (Shared Header / Footer / Auto Page Numbers) --- */
+  /* --- 4. True Multi-Master Pages (A-Master, B-Master, None + Facing Mirror + Auto-Sync) --- */
+  function ensureMasters(d) {
+    if (!d) return null;
+    if (!d.masters) {
+      const legacy = d.master || {};
+      d.masters = {
+        A: {
+          name: 'A-Master (Editorial)',
+          header: legacy.header ?? (d.name || 'PressCraft Publication'),
+          footer: legacy.footer ?? 'Northstar Publishing Co.',
+          pageNums: legacy.pageNums !== false,
+          folioFormat: 'Page # of N',
+          folioAlign: 'right',
+          rule: legacy.rule !== false,
+          accent: '#077568',
+          marginMm: 12,
+          cols: 0,
+          facingMirror: false,
+        },
+        B: {
+          name: 'B-Master (Cover / Clean)',
+          header: '',
+          footer: '',
+          pageNums: false,
+          folioFormat: 'Page #',
+          folioAlign: 'center',
+          rule: false,
+          accent: '#077568',
+          marginMm: 12,
+          cols: 0,
+          facingMirror: false,
+        },
+      };
+    }
+    return d.masters;
+  }
+
+  async function syncMasters(silent) {
+    if (!window.PC || !window.PC.doc || !window.PC.canvas) return;
+    const d = window.PC.doc;
+    const masters = ensureMasters(d);
+    const hasAny = d.panels.some((pan) => pan.masterId && pan.masterId !== 'none');
+    if (!hasAny && silent) return;
+
+    window.PC.saveLive();
+    const origCur = window.PC.cur;
+    const total = d.panels.length;
+    const px = window.PC.px, ptPx = window.PC.ptPx, fam = window.PC.fam;
+
+    for (let i = 0; i < total; i++) {
+      const pan = d.panels[i];
+      const mid = pan.masterId || 'none';
+      const cfg = mid !== 'none' ? masters[mid] : null;
+      await window.PC.loadPanel(i);
+      const c = window.PC.canvas;
+      // Remove previous master items cleanly
+      c.getObjects().filter((o) => o.masterRole).forEach((o) => c.remove(o));
+
+      if (cfg) {
+        const m = Math.max(4, Number(cfg.marginMm) || 12);
+        const accent = cfg.accent || '#077568';
+        const isEvenLeft = !!cfg.facingMirror && ((i + 1) % 2 === 0);
+
+        if (cfg.header) {
+          const ht = new fabric.IText(cfg.header, {
+            fontFamily: fam('Oswald'), fontSize: ptPx(8.5), fill: '#475569',
+            left: px(isEvenLeft ? pan.w - m - 62 : m), top: px(5.2),
+            kind: 'text', wrap: false, masterRole: 'header', lockMovementX: true, lockMovementY: true,
+          });
+          c.add(ht);
+        }
+        if (cfg.rule) {
+          const tr = window.PC.buildShape({ type: 'line', w: pan.w - m * 2, h: 0, stroke: '#94a3b8', sw: 0.3 })
+            .set({ left: px(m), top: px(10.4), masterRole: 'top-rule', selectable: false, evented: false });
+          const br = window.PC.buildShape({ type: 'line', w: pan.w - m * 2, h: 0, stroke: '#94a3b8', sw: 0.3 })
+            .set({ left: px(m), top: px(pan.h - 10.4), masterRole: 'bot-rule', selectable: false, evented: false });
+          c.add(tr, br);
+        }
+        if (cfg.footer) {
+          const ft = new fabric.IText(cfg.footer, {
+            fontFamily: fam('Libre Baskerville'), fontSize: ptPx(8), fill: '#64748b',
+            left: px(isEvenLeft ? pan.w - m - 52 : m), top: px(pan.h - 8.4),
+            kind: 'text', wrap: false, masterRole: 'footer', lockMovementX: true, lockMovementY: true,
+          });
+          c.add(ft);
+        }
+        if (cfg.pageNums) {
+          const fmt = cfg.folioFormat || 'Page # of N';
+          const numText = fmt === '#' ? String(i + 1) : fmt === 'Page #' ? `Page ${i + 1}` : `Page ${i + 1} of ${total}`;
+          let fx = pan.w - m - 24;
+          if (cfg.folioAlign === 'center') fx = pan.w / 2 - 12;
+          else if (cfg.folioAlign === 'left' || (cfg.folioAlign === 'outside' && isEvenLeft)) fx = m;
+          else fx = pan.w - m - 24;
+          const pnt = new fabric.IText(numText, {
+            fontFamily: fam('Oswald'), fontSize: ptPx(8.5), fill: accent,
+            left: px(fx), top: px(pan.h - 8.4),
+            kind: 'text', wrap: false, masterRole: 'folio', lockMovementX: true, lockMovementY: true,
+          });
+          c.add(pnt);
+        }
+        if (cfg.cols && cfg.cols >= 2) {
+          const cols = Math.min(6, Number(cfg.cols));
+          const innerW = pan.w - m * 2;
+          const gut = 4;
+          const cw = (innerW - gut * (cols - 1)) / cols;
+          for (let col = 1; col < cols; col++) {
+            const gx = m + col * cw + (col - 0.5) * gut;
+            const gl = window.PC.buildShape({ type: 'line', w: 0, h: pan.h - 24, stroke: '#cbd5e1', sw: 0.25, dash: true })
+              .set({ left: px(gx), top: px(12), masterRole: 'col-guide', selectable: false, evented: false, opacity: 0.65 });
+            c.add(gl);
+          }
+        }
+      }
+      c.discardActiveObject();
+      window.PC.saveLive();
+    }
+    await window.PC.loadPanel(Math.min(origCur, d.panels.length - 1));
+    if (window.PC.renderPages) window.PC.renderPages();
+    window.PC.changed();
+    if (!silent) notify(`Synced Master Pages across ${total} page(s).`);
+  }
+
   function openMasterPages() {
     if (!window.PC || !window.PC.doc) return;
     const d = window.PC.doc;
-    d.master = d.master || { header: d.name || 'PressCraft Publication', footer: 'Northstar Publishing Co.', pageNums: true, rule: true };
-    const p = makePop('Master Pages (Microsoft Publisher)', 320);
+    const masters = ensureMasters(d);
+    let activeKey = 'A';
+    const p = makePop('Master Pages (A-Master / B-Master)', 360);
 
-    const mkIn = (lbl, val) => {
+    const tabRow = document.createElement('div');
+    tabRow.style.cssText = 'display:flex;gap:4px;margin-bottom:4px';
+    const body = document.createElement('div');
+    body.style.cssText = 'display:grid;gap:7px';
+    p.append(tabRow, body);
+
+    const mkIn = (lbl, val, type = 'text') => {
       const r = document.createElement('label');
-      r.style.cssText = 'display:grid;gap:3px;font-size:11.5px;color:var(--muted)';
+      r.style.cssText = 'display:grid;gap:2px;font-size:11px;color:var(--muted)';
       r.textContent = lbl;
-      const i = document.createElement('input'); i.type = 'text'; i.className = 'input'; i.value = val || '';
+      const i = document.createElement('input'); i.type = type; i.className = 'input'; i.value = val ?? '';
       r.appendChild(i); return { r, i };
     };
-    const hIn = mkIn('Running Header (top of every page)', d.master.header);
-    const fIn = mkIn('Running Footer (bottom left)', d.master.footer);
-
+    const mkSel = (lbl, opts, val) => {
+      const r = document.createElement('label');
+      r.style.cssText = 'display:grid;gap:2px;font-size:11px;color:var(--muted)';
+      r.textContent = lbl;
+      const s = document.createElement('select'); s.className = 'input';
+      opts.forEach(([v, t]) => { const o = document.createElement('option'); o.value = v; o.textContent = t; if (String(v) === String(val)) o.selected = true; s.appendChild(o); });
+      r.appendChild(s); return { r, s };
+    };
     const mkChk = (lbl, val) => {
-      const l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;font-size:12px';
+      const l = document.createElement('label'); l.style.cssText = 'display:flex;align-items:center;gap:6px;cursor:pointer;font-size:11.5px';
       const c = document.createElement('input'); c.type = 'checkbox'; c.checked = !!val;
       l.append(c, document.createTextNode(lbl)); return { l, c };
     };
-    const pn = mkChk('Auto Page Numbers (Page 1 of N)', d.master.pageNums);
-    const rl = mkChk('Thin Master Header/Footer Rules', d.master.rule);
 
-    const applyAll = async (clearOnly) => {
-      d.master = { header: hIn.i.value.trim(), footer: fIn.i.value.trim(), pageNums: pn.c.checked, rule: rl.c.checked };
-      window.PC.saveLive();
-      const origCur = window.PC.cur;
-      const total = d.panels.length;
-      const px = window.PC.px, ptPx = window.PC.ptPx, fam = window.PC.fam;
+    function renderEditor() {
+      tabRow.innerHTML = '';
+      ['A', 'B'].forEach((k) => {
+        const b = document.createElement('button');
+        b.type = 'button';
+        b.className = 'pc-pro-btn' + (activeKey === k ? ' pri' : '');
+        b.style.cssText = 'flex:1;justify-content:center';
+        b.textContent = masters[k].name;
+        b.onclick = () => { activeKey = k; renderEditor(); };
+        tabRow.appendChild(b);
+      });
 
-      for (let i = 0; i < total; i++) {
-        await window.PC.loadPanel(i);
-        const c = window.PC.canvas, pan = d.panels[i];
-        // Remove previous master items cleanly
-        c.getObjects().filter((o) => o.masterRole).forEach((o) => c.remove(o));
-        if (!clearOnly) {
-          const m = 12;
-          if (d.master.header) {
-            const ht = new fabric.IText(d.master.header, { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), fill: '#475569', left: px(m), top: px(5.5), kind: 'text', wrap: false, masterRole: 'header' });
-            c.add(ht);
-          }
-          if (d.master.rule) {
-            const tr = window.PC.buildShape({ type: 'line', w: pan.w - m * 2, h: 0, stroke: '#94a3b8', sw: 0.3 }).set({ left: px(m), top: px(10.5), masterRole: 'top-rule' });
-            const br = window.PC.buildShape({ type: 'line', w: pan.w - m * 2, h: 0, stroke: '#94a3b8', sw: 0.3 }).set({ left: px(m), top: px(pan.h - 10.5), masterRole: 'bot-rule' });
-            c.add(tr, br);
-          }
-          if (d.master.footer) {
-            const ft = new fabric.IText(d.master.footer, { fontFamily: fam('Libre Baskerville'), fontSize: ptPx(8), fill: '#64748b', left: px(m), top: px(pan.h - 8.5), kind: 'text', wrap: false, masterRole: 'footer' });
-            c.add(ft);
-          }
-          if (d.master.pageNums) {
-            const pnt = new fabric.IText(`Page ${i + 1} of ${total}`, { fontFamily: fam('Oswald'), fontSize: ptPx(8.5), fill: '#077568', left: px(pan.w - m - 24), top: px(pan.h - 8.5), kind: 'text', wrap: false, masterRole: 'folio' });
-            c.add(pnt);
-          }
+      const cfg = masters[activeKey];
+      body.innerHTML = '';
+      const hIn = mkIn('Running Header (top)', cfg.header);
+      const fIn = mkIn('Running Footer (bottom)', cfg.footer);
+      const row1 = document.createElement('div'); row1.style.cssText = 'display:grid;grid-template-columns:1fr 1fr;gap:6px';
+      const fmtSel = mkSel('Page Number Format', [['Page # of N', 'Page 1 of N'], ['Page #', 'Page 1'], ['#', '1']], cfg.folioFormat || 'Page # of N');
+      const alignSel = mkSel('Folio Position', [['right', 'Right'], ['center', 'Center'], ['left', 'Left'], ['outside', 'Outside (Facing)']], cfg.folioAlign || 'right');
+      row1.append(fmtSel.r, alignSel.r);
+
+      const row2 = document.createElement('div'); row2.style.cssText = 'display:grid;grid-template-columns:1fr 1fr 70px;gap:6px';
+      const colSel = mkSel('Column Guides', [[0, 'None'], [2, '2 Cols'], [3, '3 Cols'], [4, '4 Cols']], cfg.cols || 0);
+      const mIn = mkIn('Margin (mm)', cfg.marginMm ?? 12, 'number');
+      const accIn = mkIn('Accent', cfg.accent || '#077568', 'color');
+      row2.append(colSel.r, mIn.r, accIn.r);
+
+      const pn = mkChk('Auto Page Numbers (updates when pages change)', cfg.pageNums);
+      const rl = mkChk('Header & Footer Hairline Rules', cfg.rule);
+      const mir = mkChk('Facing-Page Mirror (flip even/left pages)', cfg.facingMirror);
+
+      const saveFields = () => {
+        cfg.header = hIn.i.value.trim();
+        cfg.footer = fIn.i.value.trim();
+        cfg.folioFormat = fmtSel.s.value;
+        cfg.folioAlign = alignSel.s.value;
+        cfg.cols = Number(colSel.s.value) || 0;
+        cfg.marginMm = Math.max(4, Number(mIn.i.value) || 12);
+        cfg.accent = accIn.i.value || '#077568';
+        cfg.pageNums = pn.c.checked;
+        cfg.rule = rl.c.checked;
+        cfg.facingMirror = mir.c.checked;
+      };
+
+      // Per-page master assignment list
+      const assignHdr = document.createElement('div');
+      assignHdr.style.cssText = 'font-size:11px;font-weight:700;color:var(--ink);margin-top:4px;display:flex;justify-content:space-between;align-items:center';
+      assignHdr.innerHTML = '<span>Assign Master Per Page</span>';
+      const quickRow = document.createElement('div'); quickRow.style.cssText = 'display:flex;gap:4px';
+      const bAll = document.createElement('button'); bAll.type = 'button'; bAll.className = 'pc-pro-btn'; bAll.style.cssText = 'font-size:10px;padding:2px 6px'; bAll.textContent = `All → ${activeKey}`;
+      bAll.onclick = () => { d.panels.forEach((pan) => { pan.masterId = activeKey; }); renderEditor(); };
+      const bCov = document.createElement('button'); bCov.type = 'button'; bCov.className = 'pc-pro-btn'; bCov.style.cssText = 'font-size:10px;padding:2px 6px'; bCov.textContent = 'Cover Clean (Pg 1 = B)';
+      bCov.onclick = () => { d.panels.forEach((pan, idx) => { pan.masterId = idx === 0 ? 'B' : 'A'; }); renderEditor(); };
+      quickRow.append(bAll, bCov);
+      assignHdr.appendChild(quickRow);
+
+      const pageGrid = document.createElement('div');
+      pageGrid.style.cssText = 'display:grid;gap:4px;max-height:110px;overflow:auto;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:6px';
+      d.panels.forEach((pan, idx) => {
+        const prow = document.createElement('div');
+        prow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:11px';
+        const lbl = document.createElement('span'); lbl.textContent = `${idx + 1}. ${pan.name}`;
+        const psel = document.createElement('select'); psel.className = 'input'; psel.style.cssText = 'width:120px;padding:2px 6px;font-size:11px';
+        [['A', 'A-Master'], ['B', 'B-Master'], ['none', 'None']].forEach(([v, t]) => {
+          const o = document.createElement('option'); o.value = v; o.textContent = t;
+          if ((pan.masterId || 'none') === v) o.selected = true;
+          psel.appendChild(o);
+        });
+        psel.onchange = () => { pan.masterId = psel.value; };
+        prow.append(lbl, psel);
+        pageGrid.appendChild(prow);
+      });
+
+      const actRow = document.createElement('div'); actRow.style.cssText = 'display:flex;gap:6px;margin-top:2px';
+      const bGo = document.createElement('button'); bGo.type = 'button'; bGo.className = 'pc-pro-btn pri'; bGo.style.cssText = 'flex:1;justify-content:center'; bGo.textContent = 'Apply & Sync Masters';
+      bGo.onclick = async () => {
+        saveFields();
+        if (d.panels.every((pan) => !pan.masterId || pan.masterId === 'none')) {
+          d.panels.forEach((pan) => { pan.masterId = activeKey; });
         }
-        c.discardActiveObject();
-        window.PC.saveLive();
-      }
-      await window.PC.loadPanel(origCur);
-      window.PC.changed();
-      notify(clearOnly ? 'Cleared Master Page elements from all pages.' : `Applied Master Page to all ${total} page(s).`);
-      closePop();
-    };
+        await syncMasters(false);
+        closePop();
+      };
+      const bClr = document.createElement('button'); bClr.type = 'button'; bClr.className = 'pc-pro-btn'; bClr.textContent = 'Clear All';
+      bClr.onclick = async () => {
+        d.panels.forEach((pan) => { pan.masterId = 'none'; });
+        await syncMasters(false);
+        closePop();
+      };
+      actRow.append(bGo, bClr);
 
-    const row = document.createElement('div'); row.style.cssText = 'display:flex;gap:6px';
-    const bGo = document.createElement('button'); bGo.type = 'button'; bGo.className = 'pc-pro-btn pri'; bGo.style.cssText = 'flex:1;justify-content:center'; bGo.textContent = 'Apply to All Pages';
-    bGo.onclick = () => applyAll(false);
-    const bClr = document.createElement('button'); bClr.type = 'button'; bClr.className = 'pc-pro-btn'; bClr.textContent = 'Clear Master';
-    bClr.onclick = () => applyAll(true);
-    row.append(bGo, bClr);
+      body.append(hIn.r, fIn.r, row1, row2, pn.l, rl.l, mir.l, assignHdr, pageGrid, actRow);
+    }
 
-    p.append(hIn.r, fIn.r, pn.l, rl.l, row);
+    renderEditor();
   }
 
   /* --- 5. Microsoft Publisher Live Color & Font Scheme Re-Theming --- */
@@ -396,6 +573,7 @@
   window.PressCraftDesignPub = {
     openLayersPanel,
     openMasterPages,
+    syncMasters,
     openSchemeStudio,
     toggleSmartSnap() { smartSnapEnabled = !smartSnapEnabled; notify(smartSnapEnabled ? 'Smart Alignment Guides ON.' : 'Smart Alignment Guides OFF.'); },
   };

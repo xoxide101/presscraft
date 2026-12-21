@@ -991,7 +991,12 @@
           }
           if (words.length) {
             placedAny = true;
-            lines.push({ x: x0, y, avail, used, words, last: ended || i >= workToks.length, wrapped: rowCarved, wrapJustify: rowWrapJustify });
+            let lineX = x0, lineAvail = avail;
+            if (st.opticalMargin) {
+              if (/^[“"‘'(«]/.test(words[0].t)) { const hang = size * 0.34; lineX -= hang; lineAvail += hang; }
+              if (/[-–—,.;:!?…”"’')»]$/.test(words[words.length - 1].t)) { lineAvail += size * 0.24; }
+            }
+            lines.push({ x: lineX, y, avail: lineAvail, used, words, last: ended || i >= workToks.length, wrapped: rowCarved, wrapJustify: rowWrapJustify });
           }
           paraStart = ended;
           if (ended) { paraEndedOnRow = true; break; }
@@ -1082,6 +1087,19 @@
     const out = [];
     PC.doc.panels.forEach((p, i) => panelObjects(i, i === PC.cur && PC.canvas ? PC.canvas : null).forEach((o) => { if (o.kind === 'art' && o.art.story === story) out.push(o); }));
     return out;
+  };
+  PC.storyChain = function (story) {
+    if (!PC.doc || !story) return [];
+    const chain = [];
+    PC.doc.panels.forEach((p, i) => {
+      panelObjects(i, i === PC.cur && PC.canvas ? PC.canvas : null).forEach((o) => {
+        if (o.kind === 'art' && o.art && o.art.story === story) {
+          chain.push({ obj: o, panelIndex: i, order: o.art.order || 0 });
+        }
+      });
+    });
+    chain.sort((a, b) => a.order - b.order || a.panelIndex - b.panelIndex);
+    return chain;
   };
 
   // ------------------------------------------------------------------ the retro look

@@ -114,22 +114,79 @@
     retroEl.width = out.width; retroEl.height = out.height;
     retroEl.getContext('2d').drawImage(out, 0, 0);
   }
-  // On-screen guides: newspaper frames and their columns (never printed).
+  // On-screen guides: newspaper frames, column guides, clickable story threading ports & chain links (never printed).
   function drawGuides() {
     if (!PC.doc) return;
     let html = '';
+    const svgLines = [];
     (panel().folds || []).forEach((f) => { html += `<div title="Fold (spine)" style="position:absolute;left:${px(f) * PC.zoom}px;top:0;bottom:0;border-left:1px dashed rgba(63,139,232,.8)"></div>`; });
-    canvas.getObjects().forEach((o) => {
-      if (o.kind !== 'art') return;
+    const pageArts = canvas.getObjects().filter((o) => o.kind === 'art');
+    const rectByStoryOrder = new Map();
+    pageArts.forEach((o) => {
+      const r = o.getBoundingRect();
+      rectByStoryOrder.set(`${o.art.story}:${o.art.order || 0}`, { o, r });
+    });
+    pageArts.forEach((o) => {
       const r = o.getBoundingRect(), cols = o.art.cols || 1, gut = px(o.art.gutter ?? 4) * PC.zoom, cw = (r.width - gut * (cols - 1)) / cols;
       html += `<div style="position:absolute;left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;outline:1px dashed rgba(63,139,232,.7)"></div>`;
       for (let c = 1; c < cols; c++) html += `<div style="position:absolute;left:${r.left + c * cw + (c - 0.5) * gut}px;top:${r.top}px;height:${r.height}px;border-left:1px dotted rgba(63,139,232,.45)"></div>`;
-      const frames = PC.allFrames(o.art.story), last = frames.reduce((m, f) => Math.max(m, f.art.order || 0), 0);
-      if ((o.art.order || 0) === last && (PC.doc.overflow || {})[o.art.story] > 0)
-        html += `<div style="position:absolute;left:${r.left + r.width - 92}px;top:${r.top + r.height - 4}px;background:#c62828;color:#fff;font:600 11px/18px var(--font-ui);padding:0 7px;border-radius:9px">▼ more text</div>`;
+      const chain = PC.storyChain ? PC.storyChain(o.art.story) : [];
+      const myOrder = o.art.order || 0;
+      const idx = chain.findIndex((it) => it.panelIndex === PC.cur && it.order === myOrder);
+      const prev = idx > 0 ? chain[idx - 1] : null;
+      const next = idx >= 0 && idx < chain.length - 1 ? chain[idx + 1] : null;
+      const over = (PC.doc.overflow || {})[o.art.story] || 0;
+
+      // In-port badge (top-left) if linked from an earlier frame
+      if (prev) {
+        const lbl = prev.panelIndex === PC.cur ? `← F${idx}` : `← Pg ${prev.panelIndex + 1}`;
+        html += `<button type="button" data-thread-jump="${esc(o.art.story)}" data-panel="${prev.panelIndex}" data-order="${prev.order}" title="Jump to previous linked frame (${lbl})" style="position:absolute;left:${Math.max(2, r.left - 2)}px;top:${Math.max(2, r.top - 11)}px;pointer-events:auto;cursor:pointer;border:0;background:#077568;color:#fff;font:700 10px/16px var(--font-ui);padding:0 6px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.22)">${lbl}</button>`;
+      }
+      // Out-port badge (bottom-right) if linked to a next frame
+      if (next) {
+        const lbl = next.panelIndex === PC.cur ? `F${idx + 2} →` : `Pg ${next.panelIndex + 1} →`;
+        html += `<button type="button" data-thread-jump="${esc(o.art.story)}" data-panel="${next.panelIndex}" data-order="${next.order}" title="Jump to next linked frame (${lbl})" style="position:absolute;left:${Math.max(2, r.left + r.width - 54)}px;top:${r.top + r.height - 6}px;pointer-events:auto;cursor:pointer;border:0;background:#077568;color:#fff;font:700 10px/16px var(--font-ui);padding:0 6px;border-radius:8px;box-shadow:0 1px 4px rgba(0,0,0,.22)">${lbl}</button>`;
+        // Same-page visual thread chain connector
+        if (next.panelIndex === PC.cur) {
+          const target = rectByStoryOrder.get(`${o.art.story}:${next.order}`);
+          if (target) {
+            const x1 = r.left + r.width - 10, y1 = r.top + r.height;
+            const x2 = target.r.left + 10, y2 = target.r.top;
+            const mx = (x1 + x2) / 2, my = (y1 + y2) / 2;
+            svgLines.push(`<path d="M${x1.toFixed(1)},${y1.toFixed(1)} Q${mx.toFixed(1)},${(my - 18).toFixed(1)} ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="#077568" stroke-width="1.6" stroke-dasharray="4 3" marker-end="url(#pc-thread-arrow)"/>`);
+          }
+        }
+      } else if (over > 0) {
+        // Clickable overset thread button on the last frame
+        html += `<button type="button" data-thread-add="${esc(o.art.story)}" data-order="${myOrder}" title="Click to thread ${over} overset word(s) onto the next page" style="position:absolute;left:${Math.max(2, r.left + r.width - 118)}px;top:${r.top + r.height - 6}px;pointer-events:auto;cursor:pointer;border:0;background:#c62828;color:#fff;font:700 10.5px/18px var(--font-ui);padding:0 8px;border-radius:9px;box-shadow:0 2px 6px rgba(198,40,40,.35)">+ Thread (${over}w) ▼</button>`;
+      }
     });
+    if (svgLines.length) {
+      html = `<svg style="position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible"><defs><marker id="pc-thread-arrow" viewBox="0 0 8 8" refX="7" refY="4" markerWidth="6" markerHeight="6" orient="auto"><path d="M0,0 L8,4 L0,8 Z" fill="#077568"/></marker></defs>${svgLines.join('')}</svg>` + html;
+    }
     guides.innerHTML = html;
   }
+  guides.addEventListener('click', async (e) => {
+    const jBtn = e.target.closest('[data-thread-jump]');
+    if (jBtn) {
+      e.stopPropagation();
+      const sid = jBtn.dataset.threadJump, targetPanel = +jBtn.dataset.panel, targetOrder = +jBtn.dataset.order;
+      await goPanel(targetPanel);
+      const found = canvas.getObjects().find((x) => x.kind === 'art' && x.art && x.art.story === sid && (x.art.order || 0) === targetOrder);
+      if (found) { canvas.setActiveObject(found); canvas.requestRenderAll(); showProps(); }
+      return;
+    }
+    const aBtn = e.target.closest('[data-thread-add]');
+    if (aBtn) {
+      e.stopPropagation();
+      const sid = aBtn.dataset.threadAdd, ord = +aBtn.dataset.order;
+      const found = canvas.getObjects().find((x) => x.kind === 'art' && x.art && x.art.story === sid && (x.art.order || 0) === ord);
+      if (found) {
+        canvas.setActiveObject(found);
+        await continueStory('next');
+      }
+    }
+  });
   canvas.on('after:render', () => { if (PC.exporting) return; drawGuides(); if (PC.doc && PC.doc.retro && !retroT) retroT = setTimeout(drawRetro, 60); });
 
   // ------------------------------------------------------------------ change tracking
@@ -232,6 +289,7 @@
     }
     if (k === 'title') focusLater('p-title-text');
     if (k === 'art') { openWysiwygStoryEditor(t); return; }
+    if (k === 'tb') { openInlineTableEditor(t); return; }
     if (k === 'cal') focusLater('p-cal-day');
     if (k === 'shape') focusLater('p-shape-text');
     if (k === 'arc') editArcWords(t);
@@ -266,6 +324,137 @@
     }, 60);
   };
   function reflow() { if (canvas.getObjects().some((o) => o.kind === 'art')) { PC.flow(canvas, PC.cur); canvas.requestRenderAll(); } }
+
+  // Live On-Canvas Inline Table Cell Editor (double-click any Table to type directly in cells, Tab/Enter to navigate)
+  function openInlineTableEditor(tblObj) {
+    const old = document.getElementById('pc-table-editor');
+    if (old) old.remove();
+    if (!tblObj || !tblObj.tb || !PC.doc) return;
+    let curObj = tblObj;
+    const t = { ...tblObj.tb, cellFill: { ...(tblObj.tb.cellFill || {}) } };
+    let rows = String(t.text || '').split('\n').map((r) => r.split('|').map((c) => c.trim()));
+    if (!rows.length) rows = [['Column 1', 'Column 2'], ['', '']];
+    let colCount = Math.max(1, ...rows.map((r) => r.length));
+    const normRows = () => { rows = rows.map((r) => { const a = r.slice(0, colCount); while (a.length < colCount) a.push(''); return a; }); };
+    normRows();
+
+    canvas.calcOffset();
+    const cr = canvas.upperCanvasEl.getBoundingClientRect();
+    const z = PC.zoom || 1;
+    const br = tblObj.getBoundingRect(true, true);
+    const boxW = Math.max(360, Math.min(window.innerWidth - 40, br.width * z + 24));
+    const boxL = Math.max(12, Math.min(window.innerWidth - boxW - 12, cr.left + br.left * z - 6));
+    const boxT = Math.max(54, Math.min(window.innerHeight - 280, cr.top + br.top * z - 38));
+
+    const wrap = document.createElement('div');
+    wrap.id = 'pc-table-editor';
+    wrap.style.cssText = `position:fixed;left:${boxL}px;top:${boxT}px;width:${boxW}px;max-height:70vh;z-index:12000;display:flex;flex-direction:column;background:#ffffff;border:2px solid #077568;border-radius:8px;box-shadow:0 14px 36px rgba(15,23,42,.34);overflow:hidden;font-family:var(--font-ui)`;
+
+    const tb = document.createElement('div');
+    tb.style.cssText = 'display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 8px;background:#1e293b;color:#f8fafc;font-size:11.5px';
+    const mkBtn = (txt, title, fn, pri) => {
+      const b = document.createElement('button'); b.type = 'button'; b.textContent = txt; b.title = title;
+      b.style.cssText = `border:1px solid ${pri ? '#0d9488' : '#475569'};background:${pri ? '#077568' : '#334155'};color:#fff;border-radius:4px;padding:2px 7px;cursor:pointer;font-size:11px;font-weight:600`;
+      b.onclick = fn; return b;
+    };
+    const gridWrap = document.createElement('div');
+    gridWrap.style.cssText = 'overflow:auto;padding:8px;background:#f8fafc;flex:1';
+
+    let activeCell = [0, 0];
+    const commitTable = (closeAfter) => {
+      normRows();
+      t.text = rows.map((r) => r.join(' | ')).join('\n');
+      const rebuilt = PC.buildTable({ ...t });
+      PC.swap(curObj, rebuilt, { keepCentre: false });
+      curObj = rebuilt;
+      reflow(); PC.changed();
+      if (closeAfter) { wrap.remove(); showProps(); toast('Table updated.'); }
+    };
+
+    const colorIn = document.createElement('input');
+    colorIn.type = 'color'; colorIn.value = '#e6f4f1'; colorIn.title = 'Fill color for active cell';
+    colorIn.style.cssText = 'width:24px;height:22px;border:0;background:transparent;cursor:pointer;padding:0';
+    colorIn.onchange = () => {
+      const key = activeCell[0] + ',' + activeCell[1];
+      t.cellFill[key] = colorIn.value;
+      renderGrid();
+      commitTable(false);
+    };
+
+    tb.append(
+      Object.assign(document.createElement('span'), { textContent: 'Table Editor', style: 'font-weight:700;color:#5eead4;margin-right:4px' }),
+      mkBtn('+ Row', 'Add a row at the bottom', () => { rows.push(Array(colCount).fill('')); renderGrid(); commitTable(false); }),
+      mkBtn('− Row', 'Remove the last row', () => { if (rows.length > 1) { rows.pop(); renderGrid(); commitTable(false); } }),
+      mkBtn('+ Col', 'Add a column on the right', () => { colCount++; normRows(); renderGrid(); commitTable(false); }),
+      mkBtn('− Col', 'Remove the last column', () => { if (colCount > 1) { colCount--; normRows(); renderGrid(); commitTable(false); } }),
+      mkBtn('Header', 'Toggle shaded header row', () => { t.header = !t.header; renderGrid(); commitTable(false); }),
+      mkBtn('Stripes', 'Toggle alternating row shading', () => { t.stripe = t.stripe ? null : '#f3efe6'; renderGrid(); commitTable(false); }),
+      colorIn,
+      mkBtn('Clear Cell Fill', 'Clear fill on active cell', () => { delete t.cellFill[activeCell[0] + ',' + activeCell[1]]; renderGrid(); commitTable(false); }),
+      Object.assign(document.createElement('span'), { style: 'flex:1' }),
+      mkBtn('✓ Done', 'Apply changes and close (Esc)', () => commitTable(true), true),
+    );
+
+    function renderGrid() {
+      gridWrap.innerHTML = '';
+      const table = document.createElement('table');
+      table.style.cssText = 'width:100%;border-collapse:collapse;background:#fff;font-size:12px';
+      rows.forEach((row, r) => {
+        const tr = document.createElement('tr');
+        row.forEach((val, c) => {
+          const td = document.createElement('td');
+          const key = r + ',' + c;
+          const isHead = t.header && r === 0;
+          const bg = t.cellFill[key] || (isHead ? (t.headFill || '#077568') : (t.stripe && r % 2 === 1 ? t.stripe : '#ffffff'));
+          const fg = isHead && !t.cellFill[key] ? (t.headInk || '#ffffff') : (t.color || '#1e293b');
+          td.style.cssText = `border:1px solid #cbd5e1;padding:0;background:${bg}`;
+          const inp = document.createElement('input');
+          inp.type = 'text';
+          inp.value = val;
+          inp.dataset.r = r; inp.dataset.c = c;
+          inp.style.cssText = `width:100%;box-sizing:border-box;border:0;outline:none;padding:5px 7px;background:transparent;color:${fg};font-weight:${isHead ? '700' : '400'};font-size:12px;font-family:inherit`;
+          inp.onfocus = () => { activeCell = [r, c]; td.style.outline = '2px solid #077568'; td.style.outlineOffset = '-2px'; };
+          inp.onblur = () => { td.style.outline = ''; rows[r][c] = inp.value; commitTable(false); };
+          inp.oninput = () => { rows[r][c] = inp.value; };
+          inp.onkeydown = (ev) => {
+            ev.stopPropagation();
+            if (ev.key === 'Escape') { commitTable(true); return; }
+            if (ev.key === 'Tab') {
+              ev.preventDefault();
+              let nr = r, nc = c + (ev.shiftKey ? -1 : 1);
+              if (nc >= colCount) { nc = 0; nr++; }
+              if (nc < 0) { nc = colCount - 1; nr--; }
+              if (nr >= rows.length) { rows.push(Array(colCount).fill('')); renderGrid(); }
+              const nxt = gridWrap.querySelector(`input[data-r="${Math.max(0, nr)}"][data-c="${nc}"]`);
+              if (nxt) { nxt.focus(); nxt.select(); }
+            } else if (ev.key === 'Enter' || ev.key === 'ArrowDown') {
+              ev.preventDefault();
+              const nxt = gridWrap.querySelector(`input[data-r="${Math.min(rows.length - 1, r + 1)}"][data-c="${c}"]`);
+              if (nxt) { nxt.focus(); nxt.select(); }
+            } else if (ev.key === 'ArrowUp') {
+              ev.preventDefault();
+              const nxt = gridWrap.querySelector(`input[data-r="${Math.max(0, r - 1)}"][data-c="${c}"]`);
+              if (nxt) { nxt.focus(); nxt.select(); }
+            }
+          };
+          td.appendChild(inp);
+          tr.appendChild(td);
+        });
+        table.appendChild(tr);
+      });
+      gridWrap.appendChild(table);
+    }
+
+    const hint = document.createElement('div');
+    hint.style.cssText = 'padding:4px 8px;font-size:10.5px;color:#475569;background:#f1f5f9;border-top:1px solid #e2e8f0';
+    hint.textContent = 'Tip: Type directly in any cell · Tab / Shift+Tab moves across cells (adds a row at the end) · Enter / ↑↓ moves between rows · Esc finishes.';
+
+    wrap.append(tb, gridWrap, hint);
+    document.body.appendChild(wrap);
+    renderGrid();
+    const first = gridWrap.querySelector('input[data-r="0"][data-c="0"]');
+    if (first) { first.focus(); first.select(); }
+  }
 
   // Live On-Canvas WYSIWYG Story Editor (double-click any Newspaper Story frame to type directly in the body!)
   function openWysiwygStoryEditor(frameObj) {
@@ -663,18 +852,78 @@
   }
   $('image-input').onchange = (e) => { const files = [...e.target.files]; e.target.value = ''; files.forEach((f, k) => setTimeout(() => ins.image(f), k * 120)); };
 
-  // Continue a newspaper story in a new frame (this page or the next).
-  async function continueStory(where) {
+  // Continue a newspaper/magazine story in a new frame (this page, next page, or a chosen page).
+  async function continueStory(where, targetIdx) {
     const o = active(); if (!o || o.kind !== 'art') return;
-    const sid = o.art.story, w = mmOf(o.width * o.scaleX), h = Math.min(mmOf(o.height * o.scaleY), 90), cols = o.art.cols;
-    if (where === 'next') {
-      if (PC.cur >= PC.doc.panels.length - 1) { if (PC.doc.kind !== 'newsletter') return toast('There is no next page.'); addPage(false); }
-      await goPanel(PC.cur + 1);
-      const f = PC.newFrame(sid, w, h, cols); f.set({ left: px(12.7), top: px(20) }); canvas.add(f); canvas.setActiveObject(f); reflow(); PC.changed();
-      toast(`The story continues on ${panel().name}.`);
+    const sid = o.art.story, w = mmOf(o.width * o.scaleX), h = Math.min(mmOf(o.height * o.scaleY), 110), cols = o.art.cols;
+    const multiPageKinds = new Set(['newsletter', 'magazine', 'folding_news', 'legal', 'tabloid', 'brochure', 'flyer', 'letterhead']);
+    if (where === 'next' || typeof targetIdx === 'number') {
+      let dest = typeof targetIdx === 'number' ? targetIdx : PC.cur + 1;
+      if (dest >= PC.doc.panels.length) {
+        if (!multiPageKinds.has(PC.doc.kind)) return toast('This single-sheet format has no next page.');
+        addPage(false);
+        dest = PC.doc.panels.length - 1;
+      }
+      await goPanel(dest);
+      const p = panel();
+      const fw = Math.min(w, p.w - 25.4);
+      const fh = Math.min(h, p.h - 40);
+      const f = PC.newFrame(sid, fw, fh, cols);
+      f.set({ left: px(12.7), top: px(22) });
+      canvas.add(f); canvas.setActiveObject(f); reflow(); PC.changed(); showProps();
+      toast(`Story threaded onto ${p.name}.`);
     } else {
-      const f = PC.newFrame(sid, w, h, cols); place(f); PC.changed();
+      const f = PC.newFrame(sid, w, h, cols); place(f); reflow(); PC.changed(); showProps();
     }
+  }
+  async function jumpStoryFrame(o, dir) {
+    if (!o || o.kind !== 'art' || !PC.storyChain) return;
+    const chain = PC.storyChain(o.art.story);
+    const idx = chain.findIndex((it) => it.panelIndex === PC.cur && it.order === (o.art.order || 0));
+    const target = chain[idx + dir];
+    if (!target) return;
+    await goPanel(target.panelIndex);
+    const found = canvas.getObjects().find((x) => x.kind === 'art' && x.art && x.art.story === o.art.story && (x.art.order || 0) === target.order);
+    if (found) { canvas.setActiveObject(found); canvas.requestRenderAll(); showProps(); }
+  }
+  async function insertJumpLines(o) {
+    if (!o || o.kind !== 'art' || !PC.storyChain) return;
+    const chain = PC.storyChain(o.art.story);
+    const idx = chain.findIndex((it) => it.panelIndex === PC.cur && it.order === (o.art.order || 0));
+    const next = chain[idx + 1];
+    if (!next) return toast('Thread this story to a next frame first.');
+    const fromPage = PC.cur + 1, toPage = next.panelIndex + 1;
+    const r = o.getBoundingRect(true, true);
+    const jOut = new fabric.IText(`Continued on Page ${toPage} →`, {
+      fontFamily: PC.fam('Libre Baskerville'), fontStyle: 'italic', fontSize: PC.ptPx(8.5), fill: '#077568',
+      left: r.left + r.width - PC.px(42), top: r.top + r.height + PC.px(1.2), kind: 'text', wrap: false,
+    });
+    canvas.add(jOut);
+    PC.saveLive();
+    await goPanel(next.panelIndex);
+    const nf = canvas.getObjects().find((x) => x.kind === 'art' && x.art && x.art.story === o.art.story && (x.art.order || 0) === next.order);
+    if (nf) {
+      const nr = nf.getBoundingRect(true, true);
+      const jIn = new fabric.IText(`← Continued from Page ${fromPage}`, {
+        fontFamily: PC.fam('Libre Baskerville'), fontStyle: 'italic', fontSize: PC.ptPx(8.5), fill: '#077568',
+        left: nr.left, top: Math.max(PC.px(6), nr.top - PC.px(5.2)), kind: 'text', wrap: false,
+      });
+      canvas.add(jIn);
+      canvas.setActiveObject(nf);
+    }
+    PC.changed();
+    toast(`Inserted jump lines (Page ${fromPage} ↔ Page ${toPage}).`);
+  }
+  function unlinkStoryFrame(o) {
+    if (!o || o.kind !== 'art') return;
+    const chain = PC.storyChain ? PC.storyChain(o.art.story) : [];
+    if (chain.length < 2) return toast('This frame is the only frame in its story.');
+    const st = PC.doc.stories[o.art.story];
+    const newSid = PC.newStory(st ? st.text : '', st ? { ...st } : {});
+    o.art.story = newSid;
+    o.art.order = 0;
+    reflow(); PC.changed(); showProps();
+    toast('Frame unlinked into its own independent story.');
   }
 
   // Picture layouts, like Print Shop: one big, a row, tiled, staggered or in the corners.
@@ -866,22 +1115,32 @@
   const thumbs = {};
   let thumbT = null;
   async function thumb(i) {
+    if (!PC.doc || !PC.doc.panels || !PC.doc.panels[i]) return;
     const c = await PC.renderPanel(i, Math.max(8, Math.min(20, 2400 / Math.max(PC.doc.panels[i].w, PC.doc.panels[i].h))), { retro: false });
+    if (!PC.doc) return;
     thumbs[i] = c.toDataURL('image/png');
     const img = document.querySelector(`.page-btn[data-i="${i}"] img`); if (img) img.src = thumbs[i];
   }
   function renderPages() {
     const d = PC.doc;
-    $('pages').innerHTML = d.panels.map((p, i) => `<button class="page-btn" data-i="${i}" aria-current="${i === PC.cur}" title="Show ${esc(p.name)}"><img alt="" src="${thumbs[i] || ''}"><span>${esc(p.name)}</span></button>`).join('');
+    $('pages').innerHTML = d.panels.map((p, i) => {
+      const mb = p.masterId && p.masterId !== 'none' ? `<b style="position:absolute;top:4px;right:5px;background:#077568;color:#fff;font-size:9px;line-height:13px;padding:0 4px;border-radius:4px" title="${esc(p.masterId)}-Master applied">${esc(p.masterId)}</b>` : '';
+      return `<button class="page-btn" style="position:relative" data-i="${i}" aria-current="${i === PC.cur}" title="Show ${esc(p.name)}">${mb}<img alt="" src="${thumbs[i] || ''}"><span>${esc(p.name)}</span></button>`;
+    }).join('');
     let tools = '';
-    if (d.kind === 'newsletter') tools = `<button class="btn outline" id="pg-add">Add a page</button><button class="btn outline" id="pg-del" ${d.panels.length < 2 ? 'disabled' : ''}>Delete this page</button>`;
+    const multiKinds = new Set(['newsletter', 'magazine', 'folding_news', 'legal', 'tabloid', 'flyer', 'letterhead']);
+    if (multiKinds.has(d.kind)) {
+      tools = `<button class="btn outline" id="pg-add">Add a page</button><button class="btn outline" id="pg-del" ${d.panels.length < 2 ? 'disabled' : ''}>Delete this page</button><button class="btn outline" id="pg-master" title="Configure A-Master / B-Master running headers, footers & auto page numbers">Master Pages…</button>`;
+    }
     if (d.kind === 'card') tools = `<p class="hint">${d.fold === 'half' ? 'Half-fold card: prints on both sides of one sheet.' : 'Quarter-fold card: one sheet, printed on one side, folded twice.'} PressCraft turns each panel the right way for folding.</p>`;
     if (d.kind === 'banner') tools = `<label class="field"><span>Banner length</span><select class="input" id="pg-len">${[2, 3, 4, 5, 6, 8, 10, 12].map((n) => `<option value="${n}" ${n === d.bannerPages ? 'selected' : ''}>${n} pages (${(n * (PC.PAPER[d.paper][1] - 12.7) / 304.8).toFixed(1)} ft)</option>`).join('')}</select></label>`;
     $('pages-tools').innerHTML = tools;
     if ($('pg-add')) $('pg-add').onclick = () => addPage(true);
     if ($('pg-del')) $('pg-del').onclick = delPage;
+    if ($('pg-master')) $('pg-master').onclick = () => window.PressCraftDesignPub && window.PressCraftDesignPub.openMasterPages();
     if ($('pg-len')) $('pg-len').onchange = () => setBannerPages(+$('pg-len').value);
   }
+  PC.renderPages = renderPages;
   $('pages').onclick = (e) => { const b = e.target.closest('.page-btn'); if (b) goPanel(+b.dataset.i); };
   async function goPanel(i) {
     if (i === PC.cur && canvas.getObjects().length) return;
@@ -889,12 +1148,19 @@
     await PC.loadPanel(i);
   }
   function addPage(go) {
-    const [pw, ph] = PC.PAPER[PC.doc.paper];
+    const [pw, ph] = PC.PAPER[PC.doc.paper] || [panel().w, panel().h];
     PC.saveLive();
-    PC.doc.panels.push({ name: `Page ${PC.doc.panels.length + 1}`, w: pw, h: ph, bg: '#ffffff', json: null });
+    const prevMaster = PC.doc.panels[PC.doc.panels.length - 1]?.masterId || 'none';
+    PC.doc.panels.push({ name: `Page ${PC.doc.panels.length + 1}`, w: pw, h: ph, bg: '#ffffff', masterId: prevMaster, json: null });
     PC.doc.pages = PC.doc.panels.length;
     renderPages(); PC.changed();
-    if (go) goPanel(PC.doc.panels.length - 1);
+    if (go) {
+      goPanel(PC.doc.panels.length - 1).then(() => {
+        if (window.PressCraftDesignPub && window.PressCraftDesignPub.syncMasters) window.PressCraftDesignPub.syncMasters(true);
+      });
+    } else if (window.PressCraftDesignPub && window.PressCraftDesignPub.syncMasters) {
+      window.PressCraftDesignPub.syncMasters(true);
+    }
   }
   async function delPage() {
     if (PC.doc.panels.length < 2) return;
@@ -903,6 +1169,7 @@
     PC.doc.panels.forEach((p, i) => { p.name = `Page ${i + 1}`; });
     Object.keys(thumbs).forEach((k) => delete thumbs[k]);
     await PC.loadPanel(Math.max(0, PC.cur - 1));
+    if (window.PressCraftDesignPub && window.PressCraftDesignPub.syncMasters) await window.PressCraftDesignPub.syncMasters(true);
     PC.doc.panels.forEach((_, i) => thumb(i));
     PC.changed();
   }
@@ -1427,7 +1694,13 @@
           { t: 'btns', buttons: [{ label: '✎ Edit On Page (WYSIWYG)', cls: 'primary', title: 'Edit this story directly over the page with inline font & formatting toolbar', on: () => openWysiwygStoryEditor(o) }] },
           { t: 'area', id: 'p-story', label: 'The story (an empty line starts a new paragraph)', value: st.text, rows: 16, live: true, on: (v, live) => { st.text = v; reflow(); PC.changed(); if (live) updateFit(); } },
           { t: 'note', id: 'p-fit', html: left ? `${left} words do not fit yet: make the frame bigger, the type smaller, or continue the story in another frame.` : 'All of the story fits.', cls: left ? 'note-warn' : 'note-ok' },
-          { t: 'btns', buttons: [{ label: 'Continue on this page', title: 'Add another frame for this story on this page', on: () => continueStory('here') }, { label: 'Continue on next page', on: () => continueStory('next') }] },
+          { t: 'btns', buttons: [{ label: 'Continue on this page', title: 'Add another frame for this story on this page', on: () => continueStory('here') }, { label: 'Continue on next page', title: 'Thread overset text onto the next page (creates one if needed)', on: () => continueStory('next') }] },
+          { t: 'btns', buttons: [
+            { label: '← Prev Frame', title: 'Jump to the previous linked frame in this story', on: () => jumpStoryFrame(o, -1) },
+            { label: 'Next Frame →', title: 'Jump to the next linked frame in this story', on: () => jumpStoryFrame(o, 1) },
+            { label: 'Jump Lines', title: 'Insert "Continued on Page N →" and "← Continued from Page M"', on: () => insertJumpLines(o) },
+            { label: 'Unlink', title: 'Break this frame out into an independent story', on: () => unlinkStoryFrame(o) },
+          ] },
         ] },
         { title: 'Typesetting & Kerning', items: [
           { t: 'seg', label: 'Section Mode', buttons: [
@@ -1439,6 +1712,7 @@
           { t: 'row', items: [{ t: 'num', label: 'Size (pt)', value: st.size, step: 0.5, min: 5, on: (v) => reStory({ size: Math.max(5, v || 10) }) }, { t: 'num', label: 'Leading', value: st.lead, step: 0.05, min: 0.9, on: (v) => reStory({ lead: Math.max(0.9, v || 1.3) }) }] },
           { t: 'seg', buttons: [['left', 'Left'], ['justify', 'Justify'], ['center', 'Centre']].map(([v, n]) => ({ label: n, pressed: st.align === v, on: () => { reStory({ align: v }); showProps(); } })) },
           { t: 'check', label: 'Auto-hyphenate narrow columns', value: st.hyphenate !== false, on: (v) => reStory({ hyphenate: v }) },
+          { t: 'check', label: 'Optical margin alignment (hanging punctuation)', value: !!st.opticalMargin, on: (v) => reStory({ opticalMargin: v }) },
           { t: 'seg', label: 'Editorial Drop Cap', buttons: [[0, 'Off'], [2, '2 Lines'], [3, '3 Lines'], [4, '4 Lines']].map(([v, n]) => ({ label: n, pressed: (st.dropCapLines || 0) === v, on: () => { reStory({ dropCapLines: v }); showProps(); } })) },
           { t: 'row', items: [{ t: 'num', label: 'First-line indent (mm)', value: st.indent, step: 0.5, min: 0, on: (v) => reStory({ indent: Math.max(0, v || 0) }) }, { t: 'num', label: 'Paragraph gap (mm)', value: st.gap, step: 0.5, min: 0, on: (v) => reStory({ gap: Math.max(0, v || 0) }) }] },
           { t: 'color', label: 'Colour', value: st.color, on: (v, live) => { if (!live) reStory({ color: v }); } },
@@ -1515,7 +1789,14 @@
     }
     if (k === 'tb') {
       const t = o.tb, re = (patch) => PC.loadFonts([patch.font]).then(() => PC.swap(o, PC.buildTable({ ...t, ...patch }), { keepCentre: false }));
+      const addRowQuick = () => { const rs = String(t.text || '').split('\n'); const cols = Math.max(1, ...rs.map((r) => r.split('|').length)); rs.push(Array(cols).fill('').join(' | ')); re({ text: rs.join('\n') }).then(showProps); };
+      const addColQuick = () => { const rs = String(t.text || '').split('\n').map((r) => r + ' | '); re({ text: rs.join('\n') }).then(showProps); };
       return render('Table', [{ title: 'Table', items: [
+        { t: 'btns', buttons: [
+          { label: '✎ Edit Cells Inline', cls: 'primary', title: 'Click directly in cells, Tab between cells, and style rows/columns on canvas', on: () => openInlineTableEditor(o) },
+          { label: '+ Row', on: addRowQuick },
+          { label: '+ Col', on: addColQuick },
+        ] },
         { t: 'area', label: 'Rows: one per line, cells separated by |', value: t.text, rows: 7, on: (v) => re({ text: v }) },
         { t: 'text', label: 'Column widths in % (for example 55, 15, 15, 15)', value: (t.cols || []).join(', '), on: (v) => re({ cols: v.split(/[,\s]+/).map(Number).filter((x) => x > 0) }) },
         { t: 'row', items: [{ t: 'num', label: 'Width (mm)', value: t.w, min: 10, step: 1, on: (v) => re({ w: Math.max(10, v || t.w) }) }, { t: 'num', label: 'Row height (mm)', value: t.rowH, min: 3, step: 0.5, on: (v) => re({ rowH: Math.max(3, v || 7) }) }] },
@@ -1735,15 +2016,39 @@
   const groups = [...new Set(Object.values(PC.KINDS).map((v) => v.group))];
   $('kinds').outerHTML = '<div id="kinds">' + groups.map((g) => `<h3 class="kind-group">${g}</h3><div class="kinds">${Object.entries(PC.KINDS).filter(([, v]) => v.group === g).map(([k, v]) => `<button class="kind" data-kind="${k}"><svg viewBox="0 0 74 74">${KIND_ART[v.icon]}</svg><b>${v.name}</b><small>${KIND_TEXT[k]}</small></button>`).join('')}</div>`).join('') + '</div>';
   $('kinds').onclick = (e) => { const b = e.target.closest('[data-kind]'); if (b) setup(b.dataset.kind); };
+  function setStartVisible(on) {
+    $('start').hidden = !on;
+    document.querySelectorAll('.ribbon, .workspace, .status, #pc-pro-bar').forEach((el) => { el.inert = !!on; });
+  }
   function showStart() {
-    $('start').hidden = false;
+    setStartVisible(true);
     $('start-resume').hidden = !PC.doc && !PC.autosaved();
   }
+  function closeDoc() {
+    clearTimeout(thumbT);
+    if (PC.doc) {
+      try { PC.saveLive(); localStorage.setItem('presscraft-doc-v1', PC.snapshot()); } catch {}
+    }
+    PC.doc = null;
+    PC.cur = 0;
+    Object.keys(thumbs).forEach((k) => delete thumbs[k]);
+    quietly(() => {
+      canvas.discardActiveObject();
+      canvas.clear();
+    });
+    guides.innerHTML = '';
+    if ($('pages')) $('pages').innerHTML = '';
+    if ($('pages-tools')) $('pages-tools').innerHTML = '';
+    if ($('props')) $('props').innerHTML = '';
+    showStart();
+    toast('Document closed.');
+  }
   PC.ui.showStart = showStart;
+  PC.ui.closeDoc = closeDoc;
   $('start-resume').onclick = async () => {
     try {
       if (!PC.doc) await openDoc(PC.autosaved());
-      $('start').hidden = true;
+      setStartVisible(false);
     } catch (err) {
       toast('Could not resume last project: ' + (err && err.message ? err.message : 'invalid data'));
     }
@@ -1790,7 +2095,7 @@
     const look = f.get('look') || 'modern';
     const pcSize = f.get('pcSize') || '4x6', paper = setupKind === 'postcard' ? (pcSize === 'a6' ? 'A4' : 'Letter') : f.get('paper') || 'Letter';
     const d = PC.newDoc({ kind: setupKind, paper, dpi: +(f.get('dpi') || 300), pcSize, stock: f.get('stock') || undefined, form: f.get('form') || undefined, orient: f.get('orient') || undefined, fold: f.get('fold') || undefined, bannerPages: +(f.get('pages') || 4), pages: +(f.get('pages') || 1), retro: look !== 'modern', retroMode: look === 'color' ? 'color' : 'bw' });
-    $('setup').hidden = true; $('start').hidden = true;
+    $('setup').hidden = true; setStartVisible(false);
     PC.doc = d; PC.cur = 0; Object.keys(thumbs).forEach((k) => delete thumbs[k]);
     if (f.get('start') === 'example') await PC.examples(d.kind, { template: f.get('template') || '', month: +(f.get('month') ?? new Date().getMonth()), year: +(f.get('year') || new Date().getFullYear()) });
     else if (d.kind === 'calendar') { await PC.loadPanel(0); ins.calendar({ month: +f.get('month'), year: +f.get('year') }); canvas.discardActiveObject(); PC.saveLive(); }
@@ -2196,7 +2501,7 @@
     await PC.loadPanel(0);
     PC.resetHistory();
     d.panels.forEach((_, i) => thumb(i));
-    $('start').hidden = true;
+    setStartVisible(false);
   }
   $('open-input').onchange = async (e) => {
     const f = e.target.files[0]; e.target.value = ''; if (!f) return;
@@ -2511,10 +2816,10 @@
         ] }, { col: [
           { label: 'Bullets', icon: IC.bullets, run: () => toggleList('bullets') },
           { label: 'Numbering', icon: IC.numbers, run: () => toggleList('numbers') },
-          { label: 'Find & Replace', icon: I.search, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openFindChange() },
+          { label: 'Find & Replace', icon: I.search, run: () => (window.PressCraftEditorial && window.PressCraftEditorial.openFindReplace ? window.PressCraftEditorial.openFindReplace() : (window.PressCraftPublisher && window.PressCraftPublisher.openFindChange())) },
         ] }]],
         ['Editing', [{ col: [C('Undo', 'Undo', I.undo), C('Redo', 'Redo', I.redo), C('Duplicate', 'Duplicate', I.duplicate)] }, { col: [C('Select all', 'Select All', I.selectAll || I.list), C('Delete', 'Delete', I.trash), { label: 'Paste Format', icon: I.paste, run: () => window.PressCraftPublisher && window.PressCraftPublisher.pasteFormat() }] }]],
-        ['Publisher Start', [{ label: 'Start Hub', icon: I.wand, run: () => showStart(), big: true, title: 'New Publication Start Hub' }, C('New project', 'New', I.newPage, { big: true }), { col: [C('Open', 'Open…', I.folder), C('Save', 'Save', I.save), C('Print', 'Print…', I.print)] }]],
+        ['Publisher Start', [{ label: 'Start Hub', icon: I.wand, run: () => showStart(), big: true, title: 'New Publication Start Hub' }, C('New project', 'New', I.newPage, { big: true }), { col: [C('Open', 'Open…', I.folder), C('Save', 'Save', I.save), C('Print', 'Print…', I.print)] }, { col: [{ label: 'Close Doc', icon: I.close || I.trash, title: 'Close current document and return to Start Hub', run: () => closeDoc() }, { label: 'Shared Catalog', icon: I.folder, title: 'Saved Editable Page Templates & ABDCraft Shared Library', run: () => window.PressCraftABDCraft && window.PressCraftABDCraft.openSharedCatalog() }, { label: 'Save Template', icon: I.save, title: 'Save current page as an editable template in Shared Catalog', run: () => window.PressCraftABDCraft && window.PressCraftABDCraft.saveCurrentPageAsTemplate() }] }]],
         ['Publisher Quick', [{ label: 'Page Parts', icon: I.table, big: true, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openPageParts() }, { col: [{ label: 'Master Pages', icon: I.page, run: () => window.PressCraftDesignPub && window.PressCraftDesignPub.openMasterPages() }, { label: 'Schemes', icon: I.wand, run: () => window.PressCraftDesignPub && window.PressCraftDesignPub.openSchemeStudio() }, { label: 'Business Info', icon: I.person, run: () => window.PressCraftPublisher && window.PressCraftPublisher.openBusinessInfo() }] }]],
         ['QuarkXPress Quick', [{ label: 'Style Sheets', icon: I.text, big: true, run: () => window.PressCraftQuarkPro && window.PressCraftQuarkPro.openStyleSheets() }, { label: 'Content Tree', icon: I.list, big: true, run: () => window.PressCraftContentTree && window.PressCraftContentTree.open() }, { col: [{ label: 'Measurements F9', icon: I.ruler, run: () => window.PressCraftQuarkPro && window.PressCraftQuarkPro.openMeasurementsPalette() }, { label: 'Layers', icon: I.list, run: () => window.PressCraftDesignPub && window.PressCraftDesignPub.openLayersPanel() }, { label: 'Collect Output', icon: I.folder, run: () => window.PressCraftQuarkPro && window.PressCraftQuarkPro.collectForOutput() }] }]],
         ['DesignCraft Studio', [{ label: 'Layers Stack', icon: I.list, big: true, title: 'DesignCraft / InDesign Live Layers & Smart Guides', run: () => window.PressCraftDesignPub && window.PressCraftDesignPub.openLayersPanel() }, { label: 'Mask & Boolean', icon: SH.hexagon, big: true, title: 'InDesign / DesignCraft Boolean Clip Masks & Overlap Avoidance', run: () => window.PressCraftDTP && window.PressCraftDTP.openBooleanPanel() }, { col: [{ label: 'Pictorial Tree', icon: I.list, run: () => window.PressCraftContentTree && window.PressCraftContentTree.open() }, { label: 'CMYK / B&W Proof', icon: I.safe, run: () => window.PressCraftPrepress && window.PressCraftPrepress.openSeparationsInspector() }, { label: 'Preflight', icon: I.check, run: () => window.PressCraftDTP && window.PressCraftDTP.runPreflight() }] }]],

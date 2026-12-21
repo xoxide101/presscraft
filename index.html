@@ -86,12 +86,14 @@
         <label class="field"><span>Paper or media</span><select class="input" id="pm"></select></label>
         <p class="hint" id="pm-tip"></p>
         <label class="field"><span>Color / Separation mode</span><select class="input" id="p-color"></select></label>
+        <label class="field"><span>Sheet imposition</span><select class="input" id="p-impose"></select></label>
+        <label class="field"><span>Bleed allowance</span><select class="input" id="p-bleed"></select></label>
         <label class="check" title="Adds commercial crop & bleed marks, 4-edge registration targets, CMYK progressive color bar, 11-step B&W densitometer wedge, star slur target, and press slug around all 4 edges."><input type="checkbox" id="px-marks"> Prepress edge marks, registration &amp; color/B&amp;W test strips</label>
         <label class="check" title="Adds a fine dither where colours change smoothly, so gradients print and save without bands. Flat colours stay exact."><input type="checkbox" id="px-smooth" checked> Smooth gradients (no colour bands)</label>
         <h3>Save as a file</h3>
         <label class="field"><span>What to save</span><select class="input" id="px-what"></select></label>
-        <div class="row"><button class="btn outline px-btn" id="px-pdf" title="One PDF with every sheet">PDF</button><button class="btn outline px-btn" id="px-png" title="PNG pictures (a .zip when there are several)">PNG</button></div>
-        <div class="row"><button class="btn outline px-btn" id="px-jpg" title="JPEG pictures (a .zip when there are several)">JPEG</button><button class="btn outline px-btn" id="px-svg" title="SVG vector files for drawing programs">SVG</button></div>
+        <div class="row"><button class="btn outline px-btn" id="px-pdf" title="One PDF with every sheet">PDF</button><button class="btn outline px-btn" id="px-cmyk-pdf" title="Export 4-color C, M, Y, K separation plates as a print-ready PDF with crop &amp; registration marks">CMYK Plates PDF</button></div>
+        <div class="row"><button class="btn outline px-btn" id="px-png" title="PNG pictures (a .zip when there are several)">PNG</button><button class="btn outline px-btn" id="px-jpg" title="JPEG pictures (a .zip when there are several)">JPEG</button><button class="btn outline px-btn" id="px-svg" title="SVG vector files for drawing programs">SVG</button></div>
         <p class="hint">Pictures use the print quality above. Open them in other programs, or use <b>Bring in pictures</b> to add pictures from your computer.</p>
       </div>
     </div>
@@ -141,26 +143,26 @@
 <script src="js/craft-fonts.js"></script>
 <script src="js/craft-symbols.js"></script>
 <script src="js/colours.js"></script>
-<script src="js/core.js?v=20261220-p61"></script>
+<script src="js/core.js?v=20261221-p70"></script>
 <script src="js/presscraft-prepress.js?v=20261214-p53"></script>
-<script src="js/output.js?v=20261221-p69"></script>
+<script src="js/output.js?v=20261221-p70"></script>
 <script src="js/presscraft-templates.js?v=20261220-p61"></script>
-<script src="js/ui.js?v=20261221-p69"></script>
+<script src="js/ui.js?v=20261221-p70b"></script>
 <script src="js/range-type.js"></script>
 <script src="js/craftworks-import.js?v=20261214-p53"></script>
 <script src="js/craft-stationery-studio.js?v=20261221-p67"></script>
 <script src="js/presscraft-quark-publisher.js?v=20261214-p53"></script>
-<script src="js/presscraft-design-publisher.js?v=20261214-p53"></script>
-<script src="js/presscraft-quark-pro.js?v=20261214-p53"></script>
+<script src="js/presscraft-design-publisher.js?v=20261221-p70"></script>
+<script src="js/presscraft-quark-pro.js?v=20261221-p70"></script>
 <script src="js/presscraft-content-tree.js?v=20261214-p53"></script>
 <script src="js/presscraft-font-char.js?v=20261214-p53"></script>
 <script src="js/presscraft-margins-tabs.js?v=20261214-p53"></script>
 <script src="js/presscraft-ribbon-slider.js?v=20261214-p53"></script>
-<script src="js/presscraft-studio-hook.js?v=20261221-p67"></script>
+<script src="js/presscraft-studio-hook.js?v=20261221-p70"></script>
 <script src="js/presscraft-dtp-tools.js?v=20261220-p60"></script>
 <script src="js/presscraft-revisions.js?v=20261214-p53"></script>
 <script src="js/presscraft-cutouts.js?v=20261220-p61"></script>
-<script src="js/presscraft-pro-editorial.js?v=20261214-p53"></script>
+<script src="js/presscraft-pro-editorial.js?v=20261221-p70"></script>
 <script src="js/presscraft-cw-embed.js?v=20261214-p53"></script>
 <script src="js/presscraft-email-card.js?v=20261220-p61"></script>
 </body>
