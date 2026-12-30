@@ -1021,6 +1021,7 @@
       guides:  ico('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="8" cy="8" r="1.2"/><circle cx="8" cy="12" r="1.2"/><circle cx="8" cy="16" r="1.2"/><line x1="12" y1="5" x2="12" y2="19"/>'),
       forms:   ico('<rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/>'),
       photo:   ico('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/>'),
+      pat:     ico('<rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 3v18"/><path d="M14 14l4 4"/>'),
       hub:     ico('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
     };
 
@@ -1031,19 +1032,21 @@
       <button type="button" id="pc-btn-spacks" class="pc-abdg-pri" title="Open Structural Templates (161) &amp; Color Palettes (1,016)">${I.packs}<span>Templates</span></button>
       <button type="button" id="pc-btn-pal10" title="10-Color Semantic Palette &amp; Primary/Secondary Font Studio">${I.pal}<span>Palettes</span></button>
       <button type="button" id="pc-btn-vfonts" title="Browse 208,500+ NAS Font Vault &amp; 18 AI-Built Fonts">${I.font}<span>Vault Fonts</span></button>
+      <button type="button" id="pc-btn-patfill" title="Draw Custom Font Fill Patterns with Pen Tool Kit &amp; 9-Point Square Overlay Effects">${I.pat}<span>Font Pattern</span></button>
       <button type="button" id="pc-btn-dkit" title="Insert Parametric Borders, Backgrounds, Clipart &amp; Fine Print Art (150–2400 DPI)">${I.kit}<span>Design Kit</span></button>
       <button type="button" id="pc-tog-dbl" aria-pressed="false" title="WordPerfect Style: 1-click toggle Legal Double Vertical Margin Line ON / OFF">${I.dbl}<span>Double Line</span></button>
       <button type="button" id="pc-tog-nums" aria-pressed="false" title="WordPerfect Style: 1-click toggle Court 1–28 Line Numbering ON / OFF">${I.nums}<span>1–28 Lines</span></button>
       <button type="button" id="pc-btn-guides" title="WordPerfect Pleading, Hole-Punch Safe Zones, Bleed/Crop Marks, Fold Lines &amp; Spine Calculator">${I.guides}<span>Punch &amp; Bind</span></button>
-      <button type="button" id="pc-btn-fxinbox" title="Open Craft Suite Shared Hub (CraftFX, FontCraft, Design Kit &amp; GeoCraft assets)">${I.hub}<span>Craft Hub</span><span class="pc-abdg-cnt">${busCount()}</span></button>
       <button type="button" id="pc-btn-forms" title="Live Functional Business Forms (Auto-Calculating Invoice, Quote, Work Order, PO, Receipt, Timesheet, Expense)">${I.forms}<span>Live Forms</span></button>
       <button type="button" id="pc-btn-photo" title="Swap selected image with 9 Editorial Art Plates, upload custom PNG/JPG/SVG, or toggle live text-wrap">${I.photo}<span>Photo Plate</span></button>
+      <button type="button" id="pc-btn-fxinbox" class="pc-abdg-span2" title="Open Craft Suite Shared Hub (CraftFX, FontCraft, Design Kit &amp; GeoCraft assets)">${I.hub}<span>Craft Hub</span><span class="pc-abdg-cnt">${busCount()}</span></button>
     `;
     const leftSide = document.getElementById('left');
     if (leftSide) leftSide.insertBefore(bar, leftSide.firstChild);
     else document.body.appendChild(bar);
 
     document.getElementById('pc-btn-vfonts').addEventListener('click', openVaultFontPicker);
+    document.getElementById('pc-btn-patfill').addEventListener('click', openFontPatternStudio);
     document.getElementById('pc-btn-dkit').addEventListener('click', () => openDesignKit('border'));
     document.getElementById('pc-btn-pal10').addEventListener('click', openPalette10Studio);
     document.getElementById('pc-btn-spacks').addEventListener('click', () => {
@@ -1097,8 +1100,81 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectPluginToolbar);
   else injectPluginToolbar();
 
+  function openFontPatternStudio() {
+    if (!window.CraftFontPatternFill) { pcToast('Font Pattern Studio module not loaded.'); return; }
+    const cv = getCanvas();
+    const act = cv && cv.getActiveObject ? cv.getActiveObject() : null;
+    const isText = act && (act.type === 'textbox' || act.type === 'i-text' || act.type === 'text');
+    window.CraftFontPatternFill.open({
+      sampleText: isText && act.text ? String(act.text).split('\n')[0].slice(0, 36) : 'Pattern Typography',
+      fontFamily: (isText && act.fontFamily) || 'Georgia, serif',
+      onApply: function (res) {
+        if (!cv || !window.fabric || !res) {
+          pcToast('Open or create a PressCraft document first.');
+          return;
+        }
+        const objs = cv.getObjects ? cv.getObjects() : [];
+        const isTxtObj = (o) => o && (o.type === 'textbox' || o.type === 'i-text' || o.type === 'text') && !o.isPunchLegalGuide && !o.isLegalMarginObj;
+        let targets = [];
+        if (res.scope === 'all-text') {
+          targets = objs.filter(isTxtObj);
+        } else if (res.scope === 'headlines') {
+          targets = objs.filter((o) => isTxtObj(o) && (Number(o.fontSize) || 14) >= 22);
+          if (!targets.length) targets = objs.filter(isTxtObj).slice(0, 1);
+        } else {
+          if (act && !act.isPunchLegalGuide) {
+            targets = [act];
+          } else {
+            // Find the largest headline on page or insert a new bold headline
+            const txts = objs.filter(isTxtObj).sort((a, b) => (Number(b.fontSize) || 0) - (Number(a.fontSize) || 0));
+            if (txts.length) {
+              targets = [txts[0]];
+              cv.setActiveObject(txts[0]);
+            } else {
+              const cw = cv.getWidth() || 600;
+              const ch = cv.getHeight() || 800;
+              const tb = new window.fabric.Textbox(res.cfg.sampleText || 'Pattern Headline', {
+                left: Math.round(cw * 0.12),
+                top: Math.round(ch * 0.18),
+                width: Math.round(cw * 0.76),
+                fontFamily: res.cfg.fontFamily || 'Georgia, serif',
+                fontWeight: 'bold',
+                fontSize: 52,
+                textAlign: 'center',
+                name: 'Pattern Headline'
+              });
+              cv.add(tb);
+              cv.setActiveObject(tb);
+              targets = [tb];
+            }
+          }
+        }
+        targets.forEach((t) => {
+          const pat = res.toFabricPattern(t);
+          if (pat) {
+            t.set('fill', pat);
+            // Clear any per-character solid fill overrides on IText/Textbox so the pattern shows across all glyphs
+            if (t.styles && typeof t.styles === 'object') {
+              Object.keys(t.styles).forEach((ln) => {
+                const row = t.styles[ln];
+                if (row && typeof row === 'object') {
+                  Object.keys(row).forEach((ch) => { if (row[ch] && 'fill' in row[ch]) delete row[ch].fill; });
+                }
+              });
+            }
+            t.dirty = true;
+          }
+        });
+        cv.requestRenderAll();
+        if (window.PC && typeof window.PC.saveLive === 'function') window.PC.saveLive();
+        pcToast('Applied drawn pattern + ' + (res.cfg.anchor || 'tl').toUpperCase() + ' square overlay to ' + targets.length + ' font object' + (targets.length === 1 ? '' : 's') + '!');
+      }
+    });
+  }
+
   window.PressCraftABDGPlugins = {
     openVaultFontPicker,
+    openFontPatternStudio,
     openDesignKit,
     openCraftFxInbox,
     openPunchLegalDialog,

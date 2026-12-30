@@ -2912,6 +2912,8 @@
     return b;
   }
   const COLOR_TEXT = colorButton('Text colour', '<path d="M7 15 12 3l5 12M8.7 11h6.6"/>', '#e8483f', false, (c) => format({ fill: c }));
+  const PATTERN_TEXT = iconButton('Font pattern & square overlay fill', '<rect x="3.5" y="3.5" width="17" height="17" rx="2"/><path d="M3.5 9.5h17M9.5 3.5v17"/><path d="M13.5 13.5l4 4"/>');
+  PATTERN_TEXT.onclick = () => { if (window.PressCraftABDGPlugins && window.PressCraftABDGPlugins.openFontPatternStudio) window.PressCraftABDGPlugins.openFontPatternStudio(); };
   const COLOR_HL = colorButton('Highlight', '<path d="m7 14 7-7 3 3-7 7H7Z"/><path d="m14 7 2-2 3 3-2 2"/>', '#fff176', true, (c) => format({ highlight: c }), (tx, bk) => format({ fill: tx, highlight: bk }));
   const COLOR_LINE = colorButton('Outline colour', '<path d="M7 15 12 3l5 12M8.7 11h6.6" stroke-dasharray="2 1.5"/>', '#222222', true, (c) => { if (c) { lastOutline = c; format({ outlineColor: c }); } else format({ outline: false }); });
   const CASE_BTN = menuButton('Change case', '<text x="11.5" y="16.5" text-anchor="middle" font-family="Segoe UI, Arial, sans-serif" font-size="12" fill="currentColor" stroke="none">Aa</text>',
@@ -2979,7 +2981,7 @@
           { row: [{ label: 'Bold (Ctrl+B)', icon: IC.bold, iconOnly: true, run: () => format({ bold: !current('bold') }), pressed: () => !!current('bold') }, { label: 'Italic (Ctrl+I)', icon: IC.italic, iconOnly: true, run: () => format({ italic: !current('italic') }), pressed: () => !!current('italic') },
             { label: 'Underline (Ctrl+U)', icon: IC.underline, iconOnly: true, run: () => format({ underline: !current('underline') }), pressed: () => !!current('underline') }, { label: 'Strikethrough', icon: IC.strike, iconOnly: true, run: () => format({ strike: !current('strike') }), pressed: () => !!current('strike') },
             { label: 'Subscript', icon: IC.sub, iconOnly: true, run: () => setScript(1), pressed: () => !!current('sub') }, { label: 'Superscript', icon: IC.sup, iconOnly: true, run: () => setScript(-1), pressed: () => !!current('sup') }, '|',
-            { el: COLOR_TEXT }, { el: COLOR_HL }, '|', { label: 'Shadow', icon: IC.shadow, iconOnly: true, run: () => format({ shadow: !current('shadow') }), pressed: () => !!current('shadow') },
+            { el: COLOR_TEXT }, { el: PATTERN_TEXT }, { el: COLOR_HL }, '|', { label: 'Shadow', icon: IC.shadow, iconOnly: true, run: () => format({ shadow: !current('shadow') }), pressed: () => !!current('shadow') },
             { label: 'Outline', icon: IC.outline, iconOnly: true, run: () => format({ outline: !current('outline') }), pressed: () => !!current('outline') }, { el: COLOR_LINE }] }] }]],
         ['Paragraph', [{ col: [
           { row: [{ label: 'Bullets', icon: IC.bullets, iconOnly: true, run: () => toggleList('bullets'), pressed: () => !!active() && listState((TEXT_OF[kindOf(active())] || ((o) => o.text || ''))(active())) === 'bullets' },
