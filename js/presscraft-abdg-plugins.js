@@ -258,6 +258,105 @@
     return false;
   }
 
+  function openPhotoPlateStudio(targetImg) {
+    const cv = getCanvas();
+    const PC = window.PC;
+    if (!cv || !targetImg) return;
+    const old = document.getElementById('pc-photo-plate-dlg');
+    if (old) old.remove();
+
+    const eng = window.PressCraftTemplateEngine8K;
+    const scenes = (eng && eng.EDITORIAL_SCENES) || [];
+    const pal = (window.CraftPalette10 && window.CraftPalette10.PRESETS && window.CraftPalette10.PRESETS[0])
+      ? window.CraftPalette10.PRESETS[0].colors
+      : { primary: '#1e3a5f', secondary: '#0f766e', highlight: '#d97706', heading: '#0f172a', surface: '#f8fafc', paper: '#ffffff' };
+
+    const dlg = document.createElement('div');
+    dlg.id = 'pc-photo-plate-dlg';
+    dlg.style.cssText = 'position:fixed;inset:0;z-index:99996;background:rgba(15,23,42,.5);display:flex;align-items:center;justify-content:center;font:12.5px/1.4 system-ui,-apple-system,Segoe UI,sans-serif';
+    dlg.innerHTML = `
+      <div style="width:min(540px,95vw);background:#fff;border:1px solid #cbd5e1;border-radius:12px;box-shadow:0 24px 60px rgba(15,23,42,.35);overflow:hidden;display:flex;flex-direction:column">
+        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:#0f172a;color:#f8fafc">
+          <b style="font-size:13px">Photo Plate Studio · Swap Art or Upload Your Photo</b>
+          <button type="button" class="pp-x" style="border:1px solid rgba(255,255,255,.22);border-radius:6px;background:rgba(255,255,255,.08);color:#f8fafc;padding:3px 9px;cursor:pointer;font-weight:600">✕</button>
+        </div>
+        <div style="padding:12px 14px;display:flex;flex-direction:column;gap:10px">
+          <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;padding:8px 10px;background:#f0fdfa;border:1px solid #99f6e4;border-radius:8px">
+            <label style="display:inline-flex;align-items:center;gap:6px;padding:5px 11px;border-radius:6px;background:#077568;color:#fff;font-weight:700;cursor:pointer;font-size:12px">
+              <input type="file" class="pp-file" accept="image/*,.svg" hidden>Upload Your Photo (PNG / JPG / SVG)
+            </label>
+            <div style="display:inline-flex;align-items:center;gap:4px;font-size:11.5px;color:#0f172a">
+              <b>Text Wrap:</b>
+              <button type="button" class="pp-wrap" data-w="square" style="padding:3px 8px;border:1px solid #cbd5e1;border-radius:5px;background:${targetImg.wrap && targetImg.wrapShape !== 'round' ? '#077568;color:#fff' : '#fff;color:#334155'};font-size:11px;font-weight:600;cursor:pointer">Square</button>
+              <button type="button" class="pp-wrap" data-w="round" style="padding:3px 8px;border:1px solid #cbd5e1;border-radius:5px;background:${targetImg.wrap && targetImg.wrapShape === 'round' ? '#077568;color:#fff' : '#fff;color:#334155'};font-size:11px;font-weight:600;cursor:pointer">Circle</button>
+              <button type="button" class="pp-wrap" data-w="off" style="padding:3px 8px;border:1px solid #cbd5e1;border-radius:5px;background:${!targetImg.wrap ? '#077568;color:#fff' : '#fff;color:#334155'};font-size:11px;font-weight:600;cursor:pointer">Off</button>
+            </div>
+          </div>
+          <div style="font-size:11.5px;font-weight:700;color:#334155">Or swap with a 300 DPI Editorial Art Plate (preserves exact frame size &amp; text wrap):</div>
+          <div class="pp-grid" style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;max-height:310px;overflow:auto"></div>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(dlg);
+    dlg.querySelector('.pp-x').onclick = () => dlg.remove();
+    dlg.onclick = (e) => { if (e.target === dlg) dlg.remove(); };
+
+    const swapToUrl = (dataUrl, newName) => {
+      const dispW = (targetImg.width || 300) * Math.abs(targetImg.scaleX || 1);
+      const dispH = (targetImg.height || 200) * Math.abs(targetImg.scaleY || 1);
+      targetImg.setSrc(dataUrl, () => {
+        targetImg.set({
+          scaleX: dispW / Math.max(1, targetImg.width || dispW),
+          scaleY: dispH / Math.max(1, targetImg.height || dispH),
+          name: newName || targetImg.name,
+        });
+        targetImg.setCoords();
+        cv.requestRenderAll();
+        if (PC && typeof PC.flow === 'function') PC.flow(cv, PC.cur || 0);
+        if (PC && typeof PC.saveLive === 'function') PC.saveLive();
+        pcToast(`Updated "${newName || 'Photo Plate'}" in place!`);
+        dlg.remove();
+      });
+    };
+
+    dlg.querySelector('.pp-file').onchange = (e) => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => swapToUrl(String(r.result), f.name.replace(/\.[^.]+$/, ''));
+      r.readAsDataURL(f);
+    };
+
+    dlg.querySelectorAll('.pp-wrap').forEach((b) => b.addEventListener('click', () => {
+      const mode = b.dataset.w;
+      if (mode === 'off') targetImg.set({ wrap: false });
+      else targetImg.set({ wrap: true, wrapShape: mode, wrapMode: 'both' });
+      targetImg.setCoords();
+      cv.requestRenderAll();
+      if (PC && typeof PC.flow === 'function') PC.flow(cv, PC.cur || 0);
+      if (PC && typeof PC.saveLive === 'function') PC.saveLive();
+      pcToast(`Updated image text wrap: ${mode.toUpperCase()}`);
+      dlg.remove();
+    }));
+
+    const grid = dlg.querySelector('.pp-grid');
+    scenes.forEach((sc) => {
+      const svg = eng.buildEditorialPlateSvg(sc.id, 300, 180, pal);
+      const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      const card = document.createElement('button');
+      card.type = 'button';
+      card.style.cssText = 'border:1px solid #cbd5e1;border-radius:8px;background:#f8fafc;padding:5px;cursor:pointer;display:flex;flex-direction:column;gap:4px;align-items:center;transition:border-color .12s';
+      card.onmouseenter = () => { card.style.borderColor = '#077568'; };
+      card.onmouseleave = () => { card.style.borderColor = '#cbd5e1'; };
+      card.innerHTML = `<img src="${url}" alt="${sc.name}" style="width:100%;height:74px;object-fit:contain;border-radius:4px;background:#fff"><span style="font-size:11px;font-weight:700;color:#0f172a">${sc.name}</span>`;
+      card.onclick = () => {
+        const hiSvg = eng.buildEditorialPlateSvg(sc.id, 900, 540, pal);
+        swapToUrl('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(hiSvg), `Editorial Photo (${sc.name})`);
+      };
+      grid.appendChild(card);
+    });
+  }
+
   let boundCanvas = null;
   function bindCanvasDoubleClick() {
     const cv = getCanvas();
@@ -265,11 +364,16 @@
     boundCanvas = cv;
     cv.on('mouse:dblclick', function (opt) {
       const target = (opt && opt.target) || (cv.getActiveObject && cv.getActiveObject());
-      if (target && target.craftMeta) {
+      if (!target) return;
+      if (target.craftMeta) {
         // For editable textboxes, require Alt+dblclick to jump to external studio so normal dblclick edits text inline
         const isTextObj = target.type === 'textbox' || target.type === 'i-text';
         if (isTextObj && !(opt && opt.e && opt.e.altKey)) return;
         reopenSmartObject(target);
+        return;
+      }
+      if (target.type === 'image' && !target.isPunchLegalGuide && !target.isLegalMarginObj) {
+        openPhotoPlateStudio(target);
       }
     });
   }
@@ -982,6 +1086,7 @@
     openDesignKit,
     openCraftFxInbox,
     openPunchLegalDialog,
+    openPhotoPlateStudio,
     applyPunchLegalGuides,
     toggleLegalDoubleLine,
     toggleLegalLineNumbers,

@@ -307,6 +307,202 @@
     return getTemplateByCatAndNum(CATS[catIdx], catIdx, num);
   }
 
+  const EDITORIAL_SCENES = [
+    { id: 'harbor-skyline',         name: 'Harbor Skyline' },
+    { id: 'luxury-villa',           name: 'Luxury Villa' },
+    { id: 'press-gallery',          name: 'Press Gallery' },
+    { id: 'botanical-conservatory', name: 'Conservatory' },
+    { id: 'coastal-lighthouse',     name: 'Lighthouse' },
+    { id: 'culinary-bistro',        name: 'Culinary Bistro' },
+    { id: 'swiss-exhibition',       name: 'Swiss Poster' },
+    { id: 'autumn-alpine',          name: 'Autumn Alpine' },
+    { id: 'portrait-medallion',     name: 'Portrait Circle' },
+  ];
+
+  // ── Rich 100%-Offline Illustrated Editorial Photo & Art Plate Generator (300 DPI SVG → fabric.Image) ──
+  function buildEditorialPlateSvg(scene, wPx, hPx, pal) {
+    const p = pal || {};
+    const W0 = Math.max(240, Math.round(wPx || 600)), H0 = Math.max(160, Math.round(hPx || 360));
+    const p1 = p.primary || '#1e3a5f', p2 = p.secondary || '#0f766e', hi = p.highlight || '#d97706';
+    const ink = p.heading || '#0f172a', surf = p.surface || '#f8fafc', pap = p.paper || '#ffffff';
+    let body = '';
+    if (scene === 'harbor-skyline') {
+      body = `
+        <defs>
+          <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${ink}"/><stop offset="52%" stop-color="${p1}"/><stop offset="86%" stop-color="${hi}" stop-opacity=".85"/><stop offset="100%" stop-color="#fde68a"/></linearGradient>
+          <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="100%" stop-color="${ink}"/></linearGradient>
+        </defs>
+        <rect width="600" height="360" fill="url(#sky)"/>
+        <circle cx="430" cy="148" r="42" fill="#fef3c7" opacity=".92"/>
+        <circle cx="430" cy="148" r="64" fill="#fde68a" opacity=".24"/>
+        <path d="M0 218 Q95 162 190 198 T390 185 T600 206 L600 250 L0 250 Z" fill="${p2}" opacity=".55"/>
+        <g fill="${ink}">
+          <rect x="28" y="168" width="38" height="82"/><rect x="72" y="132" width="44" height="118"/>
+          <polygon points="94,104 108,132 80,132"/><rect x="122" y="152" width="36" height="98"/>
+          <rect x="166" y="114" width="52" height="136"/><rect x="226" y="144" width="42" height="106"/>
+          <rect x="276" y="164" width="34" height="86"/><rect x="498" y="150" width="42" height="100"/>
+          <rect x="546" y="172" width="36" height="78"/>
+        </g>
+        <g fill="#fef3c7" opacity=".78">
+          <rect x="82" y="144" width="6" height="8"/><rect x="96" y="144" width="6" height="8"/><rect x="82" y="162" width="6" height="8"/><rect x="96" y="162" width="6" height="8"/>
+          <rect x="176" y="128" width="7" height="9"/><rect x="190" y="128" width="7" height="9"/><rect x="204" y="128" width="7" height="9"/>
+          <rect x="176" y="146" width="7" height="9"/><rect x="190" y="146" width="7" height="9"/><rect x="204" y="146" width="7" height="9"/>
+          <rect x="176" y="166" width="7" height="9"/><rect x="204" y="166" width="7" height="9"/>
+          <rect x="236" y="158" width="6" height="8"/><rect x="250" y="158" width="6" height="8"/>
+        </g>
+        <path d="M295 232 Q395 162 505 232" fill="none" stroke="${ink}" stroke-width="4"/>
+        <line x1="348" y1="186" x2="348" y2="250" stroke="${ink}" stroke-width="5"/>
+        <line x1="452" y1="186" x2="452" y2="250" stroke="${ink}" stroke-width="5"/>
+        <line x1="280" y1="232" x2="540" y2="232" stroke="${ink}" stroke-width="4"/>
+        <rect x="0" y="250" width="600" height="110" fill="url(#sea)"/>
+        <g stroke="#fef3c7" stroke-width="2" opacity=".45">
+          <line x1="392" y1="264" x2="468" y2="264"/><line x1="404" y1="278" x2="458" y2="278"/>
+          <line x1="412" y1="294" x2="448" y2="294"/><line x1="168" y1="272" x2="216" y2="272"/>
+          <line x1="78" y1="284" x2="118" y2="284"/><line x1="418" y1="312" x2="442" y2="312"/>
+        </g>
+        <path d="M128 292 L158 292 L152 302 L134 302 Z" fill="${hi}"/><polygon points="142,290 142,262 156,288" fill="${pap}"/>
+        <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".75"/>`;
+    } else if (scene === 'luxury-villa') {
+      body = `
+        <defs>
+          <linearGradient id="vsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="62%" stop-color="${p2}" stop-opacity=".72"/><stop offset="100%" stop-color="#fde68a"/></linearGradient>
+          <linearGradient id="pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="${p1}"/></linearGradient>
+        </defs>
+        <rect width="600" height="360" fill="url(#vsky)"/>
+        <circle cx="492" cy="84" r="32" fill="#fef3c7" opacity=".88"/>
+        <path d="M0 228 Q160 158 340 202 T600 186 L600 258 L0 258 Z" fill="${p2}" opacity=".55"/>
+        <rect x="0" y="246" width="600" height="114" fill="${surf}"/>
+        <rect x="92" y="138" width="388" height="112" fill="${pap}" stroke="${ink}" stroke-width="2"/>
+        <rect x="74" y="126" width="424" height="16" fill="${ink}"/>
+        <rect x="196" y="88" width="218" height="44" fill="${pap}" stroke="${ink}" stroke-width="2"/>
+        <rect x="182" y="78" width="246" height="12" fill="${ink}"/>
+        <rect x="114" y="156" width="112" height="90" fill="#fef3c7" stroke="${ink}" stroke-width="2.5"/>
+        <line x1="170" y1="156" x2="170" y2="246" stroke="${ink}" stroke-width="2"/>
+        <rect x="246" y="156" width="142" height="90" fill="#fde68a" stroke="${ink}" stroke-width="2.5"/>
+        <line x1="294" y1="156" x2="294" y2="246" stroke="${ink}" stroke-width="2"/>
+        <line x1="342" y1="156" x2="342" y2="246" stroke="${ink}" stroke-width="2"/>
+        <rect x="216" y="96" width="178" height="30" fill="#fef3c7" stroke="${ink}" stroke-width="2"/>
+        <rect x="406" y="156" width="54" height="90" fill="${hi}" opacity=".85" stroke="${ink}" stroke-width="2"/>
+        <polygon points="108,266 492,266 534,344 66,344" fill="url(#pool)" stroke="${pap}" stroke-width="3"/>
+        <g stroke="${pap}" stroke-width="1.8" opacity=".5"><line x1="164" y1="288" x2="288" y2="288"/><line x1="224" y1="312" x2="412" y2="312"/><line x1="138" y1="328" x2="246" y2="328"/></g>
+        <ellipse cx="52" cy="196" rx="18" ry="62" fill="${p2}"/><ellipse cx="548" cy="186" rx="20" ry="68" fill="${p2}"/>
+        <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".8"/>`;
+    } else if (scene === 'press-gallery') {
+      body = `
+        <defs><linearGradient id="gwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${surf}"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs>
+        <rect width="600" height="360" fill="url(#gwall)"/>
+        <polygon points="0,276 600,276 600,360 0,360" fill="${ink}" opacity=".9"/>
+        <g stroke="${pap}" stroke-width="1" opacity=".2"><line x1="120" y1="276" x2="40" y2="360"/><line x1="240" y1="276" x2="200" y2="360"/><line x1="360" y1="276" x2="400" y2="360"/><line x1="480" y1="276" x2="560" y2="360"/><line x1="0" y1="308" x2="600" y2="308"/><line x1="0" y1="336" x2="600" y2="336"/></g>
+        <polygon points="140,0 240,0 270,276 110,276" fill="#fef3c7" opacity=".26"/>
+        <polygon points="360,0 460,0 490,276 330,276" fill="#fef3c7" opacity=".26"/>
+        <g>
+          <rect x="58" y="54" width="132" height="178" fill="${pap}" stroke="${ink}" stroke-width="4"/>
+          <rect x="70" y="66" width="108" height="154" fill="${p1}"/><circle cx="124" cy="132" r="36" fill="${hi}"/><rect x="86" y="166" width="76" height="36" fill="${p2}"/>
+          <rect x="224" y="38" width="152" height="206" fill="${pap}" stroke="${ink}" stroke-width="5"/>
+          <rect x="238" y="52" width="124" height="178" fill="${ink}"/><path d="M238 190 Q300 96 362 190 Z" fill="${hi}"/><circle cx="300" cy="108" r="28" fill="${pap}"/><line x1="252" y1="208" x2="348" y2="208" stroke="${p2}" stroke-width="6"/>
+          <rect x="410" y="54" width="132" height="178" fill="${pap}" stroke="${ink}" stroke-width="4"/>
+          <rect x="422" y="66" width="108" height="154" fill="${p2}"/><polygon points="476,84 516,196 436,196" fill="${hi}"/><circle cx="476" cy="126" r="18" fill="${pap}"/>
+        </g>
+        <rect x="220" y="294" width="160" height="18" rx="4" fill="${hi}"/><rect x="236" y="312" width="12" height="26" fill="${pap}"/><rect x="352" y="312" width="12" height="26" fill="${pap}"/>
+        <rect x="8" y="8" width="584" height="344" fill="none" stroke="${ink}" stroke-width="2" opacity=".35"/>`;
+    } else if (scene === 'botanical-conservatory') {
+      body = `
+        <defs><linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="${surf}"/></linearGradient></defs>
+        <rect width="600" height="360" fill="url(#bsky)"/>
+        <path d="M80 280 A220 200 0 0 1 520 280" fill="none" stroke="${p1}" stroke-width="5"/>
+        <path d="M130 280 A170 175 0 0 1 470 280" fill="none" stroke="${p1}" stroke-width="2.5" opacity=".6"/>
+        <line x1="300" y1="80" x2="300" y2="280" stroke="${p1}" stroke-width="2.5" opacity=".6"/>
+        <line x1="100" y1="185" x2="500" y2="185" stroke="${p1}" stroke-width="2" opacity=".45"/>
+        <circle cx="300" cy="120" r="46" fill="#fef3c7" opacity=".7"/>
+        <rect x="0" y="274" width="600" height="86" fill="${p2}" opacity=".22"/>
+        <polygon points="254,274 346,274 398,360 202,360" fill="${surf}" stroke="${p1}" stroke-width="1.5"/>
+        <g fill="${p2}">
+          <ellipse cx="112" cy="248" rx="74" ry="52"/><ellipse cx="488" cy="248" rx="74" ry="52"/>
+          <ellipse cx="186" cy="264" rx="58" ry="38" fill="${p1}"/><ellipse cx="414" cy="264" rx="58" ry="38" fill="${p1}"/>
+        </g>
+        <g fill="${hi}">
+          <circle cx="136" cy="236" r="10"/><circle cx="164" cy="252" r="8"/><circle cx="462" cy="234" r="10"/><circle cx="436" cy="254" r="8"/>
+        </g>
+        <rect x="8" y="8" width="584" height="344" fill="none" stroke="${p1}" stroke-width="2.5" opacity=".4"/>`;
+    } else if (scene === 'coastal-lighthouse') {
+      body = `
+        <defs>
+          <linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="65%" stop-color="${hi}" stop-opacity=".68"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient>
+          <linearGradient id="csea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p2}"/><stop offset="100%" stop-color="${ink}"/></linearGradient>
+        </defs>
+        <rect width="600" height="360" fill="url(#csky)"/>
+        <circle cx="155" cy="122" r="38" fill="#fef3c7" opacity=".9"/>
+        <path d="M0 245 Q120 218 260 232 T600 220 L600 360 L0 360 Z" fill="url(#csea)"/>
+        <polygon points="360,248 445,164 600,192 600,290 320,290" fill="${ink}"/>
+        <polygon points="442,166 472,166 466,76 448,76" fill="${pap}" stroke="${ink}" stroke-width="2"/>
+        <rect x="446" y="102" width="22" height="16" fill="${hi}"/><rect x="444" y="136" width="26" height="16" fill="${hi}"/>
+        <rect x="444" y="62" width="26" height="16" fill="#fef3c7" stroke="${ink}" stroke-width="2"/>
+        <polygon points="438,62 476,62 457,44" fill="${ink}"/>
+        <polygon points="444,68 444,74 120,18 120,110" fill="#fef3c7" opacity=".22"/>
+        <path d="M168 278 L210 278 L202 290 L176 290 Z" fill="${pap}"/><polygon points="188,274 188,226 212,272" fill="${pap}"/><polygon points="185,274 185,238 166,272" fill="${hi}" opacity=".85"/>
+        <g stroke="${pap}" stroke-width="1.8" opacity=".45"><line x1="88" y1="304" x2="178" y2="304"/><line x1="234" y1="318" x2="342" y2="318"/><line x1="126" y1="334" x2="210" y2="334"/></g>
+        <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".78"/>`;
+    } else if (scene === 'culinary-bistro') {
+      body = `
+        <rect width="600" height="360" fill="${surf}"/>
+        <rect x="0" y="0" width="600" height="360" fill="${p1}" opacity=".1"/>
+        <rect x="34" y="28" width="532" height="304" rx="12" fill="${pap}" stroke="${p1}" stroke-width="2" opacity=".95"/>
+        <rect x="52" y="48" width="110" height="264" rx="6" fill="${p2}" opacity=".18"/>
+        <circle cx="300" cy="180" r="118" fill="${surf}" stroke="${p1}" stroke-width="3"/>
+        <circle cx="300" cy="180" r="92" fill="${pap}" stroke="${hi}" stroke-width="1.8"/>
+        <ellipse cx="300" cy="184" rx="58" ry="38" fill="${hi}" opacity=".85"/>
+        <ellipse cx="288" cy="176" rx="28" ry="18" fill="${p2}" opacity=".9"/>
+        <circle cx="326" cy="164" r="12" fill="${p1}"/><circle cx="342" cy="182" r="9" fill="${p2}"/>
+        <path d="M262 212 Q300 228 342 204" fill="none" stroke="${ink}" stroke-width="2.5" opacity=".4"/>
+        <circle cx="486" cy="112" r="42" fill="#fee2e2" stroke="${p1}" stroke-width="2.5"/>
+        <circle cx="486" cy="112" r="31" fill="${p1}" opacity=".82"/>
+        <circle cx="476" cy="100" r="8" fill="${pap}" opacity=".35"/>
+        <g stroke="${ink}" stroke-width="4" stroke-linecap="round" opacity=".65">
+          <line x1="126" y1="92" x2="126" y2="268"/><line x1="116" y1="92" x2="116" y2="146"/><line x1="136" y1="92" x2="136" y2="146"/>
+          <line x1="484" y1="186" x2="484" y2="278"/>
+        </g>
+        <path d="M84 268 Q112 224 152 248" fill="none" stroke="${p2}" stroke-width="3"/>
+        <ellipse cx="102" cy="246" rx="12" ry="6" transform="rotate(-28 102 246)" fill="${p2}"/>
+        <ellipse cx="132" cy="242" rx="12" ry="6" transform="rotate(18 132 242)" fill="${p2}"/>`;
+    } else if (scene === 'swiss-exhibition') {
+      body = `
+        <rect width="600" height="360" fill="${ink}"/>
+        <g stroke="${pap}" stroke-width="1" opacity=".12"><line x1="150" y1="0" x2="150" y2="360"/><line x1="300" y1="0" x2="300" y2="360"/><line x1="450" y1="0" x2="450" y2="360"/><line x1="0" y1="120" x2="600" y2="120"/><line x1="0" y1="240" x2="600" y2="240"/></g>
+        <circle cx="215" cy="180" r="132" fill="${p1}"/>
+        <path d="M215 48 A132 132 0 0 1 347 180 L215 180 Z" fill="${hi}"/>
+        <circle cx="385" cy="180" r="108" fill="${p2}" opacity=".88"/>
+        <rect x="300" y="72" width="170" height="216" fill="none" stroke="${pap}" stroke-width="3.5"/>
+        <line x1="60" y1="294" x2="540" y2="294" stroke="${hi}" stroke-width="5"/>
+        <circle cx="470" cy="72" r="22" fill="${pap}"/>
+        <rect x="14" y="14" width="572" height="332" fill="none" stroke="${pap}" stroke-width="2" opacity=".45"/>`;
+    } else if (scene === 'autumn-alpine') {
+      body = `
+        <defs><linearGradient id="asky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="70%" stop-color="${hi}" stop-opacity=".7"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient></defs>
+        <rect width="600" height="360" fill="url(#asky)"/>
+        <circle cx="300" cy="134" r="44" fill="#fef3c7" opacity=".9"/>
+        <polygon points="0,250 148,108 296,250" fill="${p1}"/><polygon points="148,108 186,154 146,144 118,158" fill="${pap}"/>
+        <polygon points="210,260 398,86 586,260" fill="${ink}"/><polygon points="398,86 446,138 396,128 356,144" fill="${pap}"/>
+        <path d="M0 242 Q150 202 300 236 T600 224 L600 360 L0 360 Z" fill="${p2}"/>
+        <path d="M276 238 C240 278 360 302 288 360 L344 360 C406 300 290 276 314 238 Z" fill="#93c5fd" opacity=".75"/>
+        <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".75"/>`;
+    } else {
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="${W0}" height="${H0}">
+        <defs><clipPath id="mc"><circle cx="120" cy="120" r="108"/></clipPath>
+        <linearGradient id="mbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="100%" stop-color="${p2}"/></linearGradient></defs>
+        <circle cx="120" cy="120" r="114" fill="${pap}" stroke="${hi}" stroke-width="4"/>
+        <g clip-path="url(#mc)">
+          <rect width="240" height="240" fill="url(#mbg)"/>
+          <circle cx="170" cy="68" r="34" fill="#fef3c7" opacity=".25"/>
+          <circle cx="120" cy="96" r="38" fill="#f8fafc"/>
+          <path d="M52 224 C56 164 88 144 120 144 C152 144 184 164 188 224 Z" fill="${hi}"/>
+          <path d="M96 148 L120 182 L144 148 Z" fill="${pap}"/>
+        </g>
+        <circle cx="120" cy="120" r="108" fill="none" stroke="${ink}" stroke-width="2" opacity=".35"/>
+      </svg>`;
+    }
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" width="${W0}" height="${H0}">${body}</svg>`;
+  }
+
   // ── Full 300-DPI Multi-Layer Editable PressCraft Builder for ALL 8,000 Templates ──
   async function buildGenerated(tpl, ctx, helpers) {
     const { on, PC, px, canvas } = ctx;
@@ -317,190 +513,6 @@
     const fBody = activePal.secondaryFont || 'Georgia';
     const dom = tpl.domain;
     const kind = tpl.kind;
-
-    // ── Rich 100%-Offline Illustrated Editorial Photo & Art Plate Generator (300 DPI SVG → fabric.Image) ──
-    const buildEditorialPlateSvg = (scene, wPx, hPx, pal) => {
-      const W0 = Math.max(240, Math.round(wPx)), H0 = Math.max(160, Math.round(hPx));
-      const p1 = pal.primary || '#1e3a5f', p2 = pal.secondary || '#0f766e', hi = pal.highlight || '#d97706';
-      const ink = pal.heading || '#0f172a', surf = pal.surface || '#f8fafc', pap = pal.paper || '#ffffff';
-      let body = '';
-      if (scene === 'harbor-skyline') {
-        body = `
-          <defs>
-            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${ink}"/><stop offset="52%" stop-color="${p1}"/><stop offset="86%" stop-color="${hi}" stop-opacity=".85"/><stop offset="100%" stop-color="#fde68a"/></linearGradient>
-            <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="100%" stop-color="${ink}"/></linearGradient>
-          </defs>
-          <rect width="600" height="360" fill="url(#sky)"/>
-          <circle cx="430" cy="148" r="42" fill="#fef3c7" opacity=".92"/>
-          <circle cx="430" cy="148" r="64" fill="#fde68a" opacity=".24"/>
-          <path d="M0 218 Q95 162 190 198 T390 185 T600 206 L600 250 L0 250 Z" fill="${p2}" opacity=".55"/>
-          <g fill="${ink}">
-            <rect x="28" y="168" width="38" height="82"/><rect x="72" y="132" width="44" height="118"/>
-            <polygon points="94,104 108,132 80,132"/><rect x="122" y="152" width="36" height="98"/>
-            <rect x="166" y="114" width="52" height="136"/><rect x="226" y="144" width="42" height="106"/>
-            <rect x="276" y="164" width="34" height="86"/><rect x="498" y="150" width="42" height="100"/>
-            <rect x="546" y="172" width="36" height="78"/>
-          </g>
-          <g fill="#fef3c7" opacity=".78">
-            <rect x="82" y="144" width="6" height="8"/><rect x="96" y="144" width="6" height="8"/><rect x="82" y="162" width="6" height="8"/><rect x="96" y="162" width="6" height="8"/>
-            <rect x="176" y="128" width="7" height="9"/><rect x="190" y="128" width="7" height="9"/><rect x="204" y="128" width="7" height="9"/>
-            <rect x="176" y="146" width="7" height="9"/><rect x="190" y="146" width="7" height="9"/><rect x="204" y="146" width="7" height="9"/>
-            <rect x="176" y="166" width="7" height="9"/><rect x="204" y="166" width="7" height="9"/>
-            <rect x="236" y="158" width="6" height="8"/><rect x="250" y="158" width="6" height="8"/>
-          </g>
-          <path d="M295 232 Q395 162 505 232" fill="none" stroke="${ink}" stroke-width="4"/>
-          <line x1="348" y1="186" x2="348" y2="250" stroke="${ink}" stroke-width="5"/>
-          <line x1="452" y1="186" x2="452" y2="250" stroke="${ink}" stroke-width="5"/>
-          <line x1="280" y1="232" x2="540" y2="232" stroke="${ink}" stroke-width="4"/>
-          <rect x="0" y="250" width="600" height="110" fill="url(#sea)"/>
-          <g stroke="#fef3c7" stroke-width="2" opacity=".45">
-            <line x1="392" y1="264" x2="468" y2="264"/><line x1="404" y1="278" x2="458" y2="278"/>
-            <line x1="412" y1="294" x2="448" y2="294"/><line x1="168" y1="272" x2="216" y2="272"/>
-            <line x1="78" y1="284" x2="118" y2="284"/><line x1="418" y1="312" x2="442" y2="312"/>
-          </g>
-          <path d="M128 292 L158 292 L152 302 L134 302 Z" fill="${hi}"/><polygon points="142,290 142,262 156,288" fill="${pap}"/>
-          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".75"/>`;
-      } else if (scene === 'luxury-villa') {
-        body = `
-          <defs>
-            <linearGradient id="vsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="62%" stop-color="${p2}" stop-opacity=".72"/><stop offset="100%" stop-color="#fde68a"/></linearGradient>
-            <linearGradient id="pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="${p1}"/></linearGradient>
-          </defs>
-          <rect width="600" height="360" fill="url(#vsky)"/>
-          <circle cx="492" cy="84" r="32" fill="#fef3c7" opacity=".88"/>
-          <path d="M0 228 Q160 158 340 202 T600 186 L600 258 L0 258 Z" fill="${p2}" opacity=".55"/>
-          <rect x="0" y="246" width="600" height="114" fill="${surf}"/>
-          <rect x="92" y="138" width="388" height="112" fill="${pap}" stroke="${ink}" stroke-width="2"/>
-          <rect x="74" y="126" width="424" height="16" fill="${ink}"/>
-          <rect x="196" y="88" width="218" height="44" fill="${pap}" stroke="${ink}" stroke-width="2"/>
-          <rect x="182" y="78" width="246" height="12" fill="${ink}"/>
-          <rect x="114" y="156" width="112" height="90" fill="#fef3c7" stroke="${ink}" stroke-width="2.5"/>
-          <line x1="170" y1="156" x2="170" y2="246" stroke="${ink}" stroke-width="2"/>
-          <rect x="246" y="156" width="142" height="90" fill="#fde68a" stroke="${ink}" stroke-width="2.5"/>
-          <line x1="294" y1="156" x2="294" y2="246" stroke="${ink}" stroke-width="2"/>
-          <line x1="342" y1="156" x2="342" y2="246" stroke="${ink}" stroke-width="2"/>
-          <rect x="216" y="96" width="178" height="30" fill="#fef3c7" stroke="${ink}" stroke-width="2"/>
-          <rect x="406" y="156" width="54" height="90" fill="${hi}" opacity=".85" stroke="${ink}" stroke-width="2"/>
-          <polygon points="108,266 492,266 534,344 66,344" fill="url(#pool)" stroke="${pap}" stroke-width="3"/>
-          <g stroke="${pap}" stroke-width="1.8" opacity=".5"><line x1="164" y1="288" x2="288" y2="288"/><line x1="224" y1="312" x2="412" y2="312"/><line x1="138" y1="328" x2="246" y2="328"/></g>
-          <ellipse cx="52" cy="196" rx="18" ry="62" fill="${p2}"/><ellipse cx="548" cy="186" rx="20" ry="68" fill="${p2}"/>
-          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".8"/>`;
-      } else if (scene === 'press-gallery') {
-        body = `
-          <defs><linearGradient id="gwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${surf}"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs>
-          <rect width="600" height="360" fill="url(#gwall)"/>
-          <polygon points="0,276 600,276 600,360 0,360" fill="${ink}" opacity=".9"/>
-          <g stroke="${pap}" stroke-width="1" opacity=".2"><line x1="120" y1="276" x2="40" y2="360"/><line x1="240" y1="276" x2="200" y2="360"/><line x1="360" y1="276" x2="400" y2="360"/><line x1="480" y1="276" x2="560" y2="360"/><line x1="0" y1="308" x2="600" y2="308"/><line x1="0" y1="336" x2="600" y2="336"/></g>
-          <polygon points="140,0 240,0 270,276 110,276" fill="#fef3c7" opacity=".26"/>
-          <polygon points="360,0 460,0 490,276 330,276" fill="#fef3c7" opacity=".26"/>
-          <g>
-            <rect x="58" y="54" width="132" height="178" fill="${pap}" stroke="${ink}" stroke-width="4"/>
-            <rect x="70" y="66" width="108" height="154" fill="${p1}"/><circle cx="124" cy="132" r="36" fill="${hi}"/><rect x="86" y="166" width="76" height="36" fill="${p2}"/>
-            <rect x="224" y="38" width="152" height="206" fill="${pap}" stroke="${ink}" stroke-width="5"/>
-            <rect x="238" y="52" width="124" height="178" fill="${ink}"/><path d="M238 190 Q300 96 362 190 Z" fill="${hi}"/><circle cx="300" cy="108" r="28" fill="${pap}"/><line x1="252" y1="208" x2="348" y2="208" stroke="${p2}" stroke-width="6"/>
-            <rect x="410" y="54" width="132" height="178" fill="${pap}" stroke="${ink}" stroke-width="4"/>
-            <rect x="422" y="66" width="108" height="154" fill="${p2}"/><polygon points="476,84 516,196 436,196" fill="${hi}"/><circle cx="476" cy="126" r="18" fill="${pap}"/>
-          </g>
-          <rect x="220" y="294" width="160" height="18" rx="4" fill="${hi}"/><rect x="236" y="312" width="12" height="26" fill="${pap}"/><rect x="352" y="312" width="12" height="26" fill="${pap}"/>
-          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${ink}" stroke-width="2" opacity=".35"/>`;
-      } else if (scene === 'botanical-conservatory') {
-        body = `
-          <defs><linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="${surf}"/></linearGradient></defs>
-          <rect width="600" height="360" fill="url(#bsky)"/>
-          <path d="M80 280 A220 200 0 0 1 520 280" fill="none" stroke="${p1}" stroke-width="5"/>
-          <path d="M130 280 A170 175 0 0 1 470 280" fill="none" stroke="${p1}" stroke-width="2.5" opacity=".6"/>
-          <line x1="300" y1="80" x2="300" y2="280" stroke="${p1}" stroke-width="2.5" opacity=".6"/>
-          <line x1="100" y1="185" x2="500" y2="185" stroke="${p1}" stroke-width="2" opacity=".45"/>
-          <circle cx="300" cy="120" r="46" fill="#fef3c7" opacity=".7"/>
-          <rect x="0" y="274" width="600" height="86" fill="${p2}" opacity=".22"/>
-          <polygon points="254,274 346,274 398,360 202,360" fill="${surf}" stroke="${p1}" stroke-width="1.5"/>
-          <g fill="${p2}">
-            <ellipse cx="112" cy="248" rx="74" ry="52"/><ellipse cx="488" cy="248" rx="74" ry="52"/>
-            <ellipse cx="186" cy="264" rx="58" ry="38" fill="${p1}"/><ellipse cx="414" cy="264" rx="58" ry="38" fill="${p1}"/>
-          </g>
-          <g fill="${hi}">
-            <circle cx="136" cy="236" r="10"/><circle cx="164" cy="252" r="8"/><circle cx="462" cy="234" r="10"/><circle cx="436" cy="254" r="8"/>
-          </g>
-          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${p1}" stroke-width="2.5" opacity=".4"/>`;
-      } else if (scene === 'coastal-lighthouse') {
-        body = `
-          <defs>
-            <linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="65%" stop-color="${hi}" stop-opacity=".68"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient>
-            <linearGradient id="csea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p2}"/><stop offset="100%" stop-color="${ink}"/></linearGradient>
-          </defs>
-          <rect width="600" height="360" fill="url(#csky)"/>
-          <circle cx="155" cy="122" r="38" fill="#fef3c7" opacity=".9"/>
-          <path d="M0 245 Q120 218 260 232 T600 220 L600 360 L0 360 Z" fill="url(#csea)"/>
-          <polygon points="360,248 445,164 600,192 600,290 320,290" fill="${ink}"/>
-          <polygon points="442,166 472,166 466,76 448,76" fill="${pap}" stroke="${ink}" stroke-width="2"/>
-          <rect x="446" y="102" width="22" height="16" fill="${hi}"/><rect x="444" y="136" width="26" height="16" fill="${hi}"/>
-          <rect x="444" y="62" width="26" height="16" fill="#fef3c7" stroke="${ink}" stroke-width="2"/>
-          <polygon points="438,62 476,62 457,44" fill="${ink}"/>
-          <polygon points="444,68 444,74 120,18 120,110" fill="#fef3c7" opacity=".22"/>
-          <path d="M168 278 L210 278 L202 290 L176 290 Z" fill="${pap}"/><polygon points="188,274 188,226 212,272" fill="${pap}"/><polygon points="185,274 185,238 166,272" fill="${hi}" opacity=".85"/>
-          <g stroke="${pap}" stroke-width="1.8" opacity=".45"><line x1="88" y1="304" x2="178" y2="304"/><line x1="234" y1="318" x2="342" y2="318"/><line x1="126" y1="334" x2="210" y2="334"/></g>
-          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".78"/>`;
-      } else if (scene === 'culinary-bistro') {
-        body = `
-          <rect width="600" height="360" fill="${surf}"/>
-          <rect x="0" y="0" width="600" height="360" fill="${p1}" opacity=".1"/>
-          <rect x="34" y="28" width="532" height="304" rx="12" fill="${pap}" stroke="${p1}" stroke-width="2" opacity=".95"/>
-          <rect x="52" y="48" width="110" height="264" rx="6" fill="${p2}" opacity=".18"/>
-          <circle cx="300" cy="180" r="118" fill="${surf}" stroke="${p1}" stroke-width="3"/>
-          <circle cx="300" cy="180" r="92" fill="${pap}" stroke="${hi}" stroke-width="1.8"/>
-          <ellipse cx="300" cy="184" rx="58" ry="38" fill="${hi}" opacity=".85"/>
-          <ellipse cx="288" cy="176" rx="28" ry="18" fill="${p2}" opacity=".9"/>
-          <circle cx="326" cy="164" r="12" fill="${p1}"/><circle cx="342" cy="182" r="9" fill="${p2}"/>
-          <path d="M262 212 Q300 228 342 204" fill="none" stroke="${ink}" stroke-width="2.5" opacity=".4"/>
-          <circle cx="486" cy="112" r="42" fill="#fee2e2" stroke="${p1}" stroke-width="2.5"/>
-          <circle cx="486" cy="112" r="31" fill="${p1}" opacity=".82"/>
-          <circle cx="476" cy="100" r="8" fill="${pap}" opacity=".35"/>
-          <g stroke="${ink}" stroke-width="4" stroke-linecap="round" opacity=".65">
-            <line x1="126" y1="92" x2="126" y2="268"/><line x1="116" y1="92" x2="116" y2="146"/><line x1="136" y1="92" x2="136" y2="146"/>
-            <line x1="484" y1="186" x2="484" y2="278"/>
-          </g>
-          <path d="M84 268 Q112 224 152 248" fill="none" stroke="${p2}" stroke-width="3"/>
-          <ellipse cx="102" cy="246" rx="12" ry="6" transform="rotate(-28 102 246)" fill="${p2}"/>
-          <ellipse cx="132" cy="242" rx="12" ry="6" transform="rotate(18 132 242)" fill="${p2}"/>`;
-      } else if (scene === 'swiss-exhibition') {
-        body = `
-          <rect width="600" height="360" fill="${ink}"/>
-          <g stroke="${pap}" stroke-width="1" opacity=".12"><line x1="150" y1="0" x2="150" y2="360"/><line x1="300" y1="0" x2="300" y2="360"/><line x1="450" y1="0" x2="450" y2="360"/><line x1="0" y1="120" x2="600" y2="120"/><line x1="0" y1="240" x2="600" y2="240"/></g>
-          <circle cx="215" cy="180" r="132" fill="${p1}"/>
-          <path d="M215 48 A132 132 0 0 1 347 180 L215 180 Z" fill="${hi}"/>
-          <circle cx="385" cy="180" r="108" fill="${p2}" opacity=".88"/>
-          <rect x="300" y="72" width="170" height="216" fill="none" stroke="${pap}" stroke-width="3.5"/>
-          <line x1="60" y1="294" x2="540" y2="294" stroke="${hi}" stroke-width="5"/>
-          <circle cx="470" cy="72" r="22" fill="${pap}"/>
-          <rect x="14" y="14" width="572" height="332" fill="none" stroke="${pap}" stroke-width="2" opacity=".45"/>`;
-      } else if (scene === 'autumn-alpine') {
-        body = `
-          <defs><linearGradient id="asky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="70%" stop-color="${hi}" stop-opacity=".7"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient></defs>
-          <rect width="600" height="360" fill="url(#asky)"/>
-          <circle cx="300" cy="134" r="44" fill="#fef3c7" opacity=".9"/>
-          <polygon points="0,250 148,108 296,250" fill="${p1}"/><polygon points="148,108 186,154 146,144 118,158" fill="${pap}"/>
-          <polygon points="210,260 398,86 586,260" fill="${ink}"/><polygon points="398,86 446,138 396,128 356,144" fill="${pap}"/>
-          <path d="M0 242 Q150 202 300 236 T600 224 L600 360 L0 360 Z" fill="${p2}"/>
-          <path d="M276 238 C240 278 360 302 288 360 L344 360 C406 300 290 276 314 238 Z" fill="#93c5fd" opacity=".75"/>
-          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".75"/>`;
-      } else {
-        // portrait-medallion (circular editorial emblem / columnist portrait)
-        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="${W0}" height="${H0}">
-          <defs><clipPath id="mc"><circle cx="120" cy="120" r="108"/></clipPath>
-          <linearGradient id="mbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="100%" stop-color="${p2}"/></linearGradient></defs>
-          <circle cx="120" cy="120" r="114" fill="${pap}" stroke="${hi}" stroke-width="4"/>
-          <g clip-path="url(#mc)">
-            <rect width="240" height="240" fill="url(#mbg)"/>
-            <circle cx="170" cy="68" r="34" fill="#fef3c7" opacity=".25"/>
-            <circle cx="120" cy="96" r="38" fill="#f8fafc"/>
-            <path d="M52 224 C56 164 88 144 120 144 C152 144 184 164 188 224 Z" fill="${hi}"/>
-            <path d="M96 148 L120 182 L144 148 Z" fill="${pap}"/>
-          </g>
-          <circle cx="120" cy="120" r="108" fill="none" stroke="${ink}" stroke-width="2" opacity=".35"/>
-        </svg>`;
-      }
-      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" width="${W0}" height="${H0}">${body}</svg>`;
-    };
 
     const addEditorialPhotoPlate = (ctxObj, scene, xMm, yMm, wMm, hMm, opts) => new Promise((resolve) => {
       const o = opts || {};
@@ -1804,5 +1816,5 @@
     return true;
   }
 
-  window.PressCraftTemplateEngine8K = { CATS, DOMAINS, getDistinctTemplates, getAllPalettes, getAllGenerated, findById, buildGenerated };
+  window.PressCraftTemplateEngine8K = { CATS, DOMAINS, EDITORIAL_SCENES, buildEditorialPlateSvg, getDistinctTemplates, getAllPalettes, getAllGenerated, findById, buildGenerated };
 })();
