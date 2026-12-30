@@ -1100,12 +1100,107 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', injectPluginToolbar);
   else injectPluginToolbar();
 
-  function openFontPatternStudio() {
+  let _lastPatternState = null;
+
+  function clearCharFills(t) {
+    if (t && t.styles && typeof t.styles === 'object') {
+      Object.keys(t.styles).forEach((ln) => {
+        const row = t.styles[ln];
+        if (row && typeof row === 'object') {
+          Object.keys(row).forEach((ch) => { if (row[ch] && 'fill' in row[ch]) delete row[ch].fill; });
+        }
+      });
+    }
+  }
+
+  function applyPatternStateToObject(t, state, saveNow) {
+    const cv = getCanvas();
+    if (!cv || !t || !state || !window.CraftFontPatternFill) return;
+    t.craftPatternFill = state;
+    if (state.enabled === false) {
+      t.set('fill', state.prevFill || '#0f172a');
+      t.dirty = true;
+      cv.requestRenderAll();
+      if (saveNow && window.PC && typeof window.PC.saveLive === 'function') window.PC.saveLive();
+      return;
+    }
+    window.CraftFontPatternFill.rebuildFabricPattern(t, state, (pat) => {
+      if (!pat) return;
+      clearCharFills(t);
+      t.set('fill', pat);
+      t.dirty = true;
+      cv.requestRenderAll();
+      if (saveNow && window.PC && typeof window.PC.saveLive === 'function') window.PC.saveLive();
+    });
+  }
+
+  function togglePatternOverlay(obj) {
+    const cv = getCanvas();
+    const t = obj || (cv && cv.getActiveObject && cv.getActiveObject());
+    if (!t) { pcToast('Select a text box or shape first.'); return; }
+    if (t.craftPatternFill) {
+      t.craftPatternFill.enabled = t.craftPatternFill.enabled === false;
+      applyPatternStateToObject(t, t.craftPatternFill, true);
+      pcToast(t.craftPatternFill.enabled ? 'Pattern & Overlay turned ON.' : 'Pattern & Overlay turned OFF (solid fill restored).');
+      return;
+    }
+    if (_lastPatternState) {
+      const cloned = JSON.parse(JSON.stringify(_lastPatternState));
+      cloned.enabled = true;
+      cloned.prevFill = (typeof t.fill === 'string') ? t.fill : '#0f172a';
+      applyPatternStateToObject(t, cloned, true);
+      pcToast('Applied last Pattern & Overlay ON.');
+      return;
+    }
+    openFontPatternStudio(t);
+  }
+
+  function editPatternOverlayInline(obj, pos) {
+    const cv = getCanvas();
+    const t = obj || (cv && cv.getActiveObject && cv.getActiveObject());
+    if (!t || !window.CraftFontPatternFill) return;
+    if (!t.craftPatternFill) {
+      openFontPatternStudio(t);
+      return;
+    }
+    window.CraftFontPatternFill.openInlineOverlayHud({
+      state: t.craftPatternFill,
+      x: pos && pos.x,
+      y: pos && pos.y,
+      onChange: (st) => {
+        _lastPatternState = JSON.parse(JSON.stringify(st));
+        applyPatternStateToObject(t, st, true);
+      },
+      onToggle: (isOn) => {
+        t.craftPatternFill.enabled = isOn;
+        applyPatternStateToObject(t, t.craftPatternFill, true);
+        pcToast(isOn ? 'Pattern & Overlay ON.' : 'Pattern & Overlay OFF.');
+      },
+      onOpenFull: () => openFontPatternStudio(t),
+      onRemove: () => removePatternOverlay(t),
+    });
+  }
+
+  function removePatternOverlay(obj) {
+    const cv = getCanvas();
+    const t = obj || (cv && cv.getActiveObject && cv.getActiveObject());
+    if (!t || !t.craftPatternFill) return;
+    const prevFill = t.craftPatternFill.prevFill || '#0f172a';
+    delete t.craftPatternFill;
+    t.set('fill', prevFill);
+    t.dirty = true;
+    if (cv) cv.requestRenderAll();
+    if (window.PC && typeof window.PC.saveLive === 'function') window.PC.saveLive();
+    pcToast('Removed Pattern & Overlay fill.');
+  }
+
+  function openFontPatternStudio(targetObj) {
     if (!window.CraftFontPatternFill) { pcToast('Font Pattern Studio module not loaded.'); return; }
     const cv = getCanvas();
-    const act = cv && cv.getActiveObject ? cv.getActiveObject() : null;
+    const act = targetObj || (cv && cv.getActiveObject ? cv.getActiveObject() : null);
     const isText = act && (act.type === 'textbox' || act.type === 'i-text' || act.type === 'text');
     window.CraftFontPatternFill.open({
+      initialState: (act && act.craftPatternFill) ? act.craftPatternFill : null,
       sampleText: isText && act.text ? String(act.text).split('\n')[0].slice(0, 36) : 'Pattern Typography',
       fontFamily: (isText && act.fontFamily) || 'Georgia, serif',
       onApply: function (res) {
@@ -1149,25 +1244,27 @@
             }
           }
         }
+        const baseState = {
+          enabled: true,
+          tileDataUrl: res.tileDataUrl,
+          drawDataUrl: res.drawDataUrl,
+          cfg: Object.assign({}, res.cfg),
+        };
+        _lastPatternState = JSON.parse(JSON.stringify(baseState));
         targets.forEach((t) => {
           const pat = res.toFabricPattern(t);
           if (pat) {
+            const prevFill = (t.craftPatternFill && t.craftPatternFill.prevFill)
+              || (typeof t.fill === 'string' ? t.fill : '#0f172a');
+            t.craftPatternFill = Object.assign({ prevFill }, JSON.parse(JSON.stringify(baseState)));
             t.set('fill', pat);
-            // Clear any per-character solid fill overrides on IText/Textbox so the pattern shows across all glyphs
-            if (t.styles && typeof t.styles === 'object') {
-              Object.keys(t.styles).forEach((ln) => {
-                const row = t.styles[ln];
-                if (row && typeof row === 'object') {
-                  Object.keys(row).forEach((ch) => { if (row[ch] && 'fill' in row[ch]) delete row[ch].fill; });
-                }
-              });
-            }
+            clearCharFills(t);
             t.dirty = true;
           }
         });
         cv.requestRenderAll();
         if (window.PC && typeof window.PC.saveLive === 'function') window.PC.saveLive();
-        pcToast('Applied drawn pattern + ' + (res.cfg.anchor || 'tl').toUpperCase() + ' square overlay to ' + targets.length + ' font object' + (targets.length === 1 ? '' : 's') + '!');
+        pcToast('Applied drawn pattern + ' + (res.cfg.anchor || 'tl').toUpperCase() + ' square overlay to ' + targets.length + ' font object' + (targets.length === 1 ? '' : 's') + '! Right-click anytime to toggle ON/OFF or edit inline.');
       }
     });
   }
@@ -1175,6 +1272,9 @@
   window.PressCraftABDGPlugins = {
     openVaultFontPicker,
     openFontPatternStudio,
+    togglePatternOverlay,
+    editPatternOverlayInline,
+    removePatternOverlay,
     openDesignKit,
     openCraftFxInbox,
     openPunchLegalDialog,

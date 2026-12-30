@@ -211,10 +211,19 @@
       if (e.target.closest('.pc-pro-bar, .pc-toolstrip, .pc-ruler-top, .pc-ruler-left')) return;
       e.preventDefault();
       closePop();
-      const c = window.PC.canvas, o = c.getActiveObject();
+      const c = window.PC.canvas;
+      // Auto-select the object right-clicked on the canvas so right-click works in 1 step!
+      if (typeof c.findTarget === 'function') {
+        const hit = c.findTarget(e, false);
+        if (hit && hit !== c.getActiveObject()) {
+          c.setActiveObject(hit);
+          c.requestRenderAll();
+        }
+      }
+      const o = c.getActiveObject();
       const menu = document.createElement('div');
       menu.className = 'pc-ctx-menu';
-      menu.style.cssText = `position:fixed;left:${Math.min(innerWidth - 210, e.clientX)}px;top:${Math.min(innerHeight - 280, e.clientY)}px;width:196px;z-index:2147483025;background:var(--panel);border:1px solid var(--line);border-radius:5px;box-shadow:0 10px 28px rgba(15,23,42,0.28);padding:4px;display:grid;gap:2px;font:12px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--fg)`;
+      menu.style.cssText = `position:fixed;left:${Math.min(innerWidth - 230, e.clientX)}px;top:${Math.min(innerHeight - 360, e.clientY)}px;width:218px;z-index:2147483025;background:var(--panel);border:1px solid var(--line);border-radius:5px;box-shadow:0 10px 28px rgba(15,23,42,0.28);padding:4px;display:grid;gap:2px;font:12px/1.3 "Segoe UI",system-ui,sans-serif;color:var(--fg)`;
 
       const addItem = (label, fn, disabled = false) => {
         const b = document.createElement('button');
@@ -229,6 +238,19 @@
         menu.appendChild(b);
       };
       const addHr = () => { const h = document.createElement('hr'); h.style.cssText = 'border:0;border-top:1px solid var(--line);margin:2px 0'; menu.appendChild(h); };
+
+      if (o && window.PressCraftABDGPlugins) {
+        if (o.craftPatternFill) {
+          const isOn = o.craftPatternFill.enabled !== false;
+          addItem(isOn ? '✓ Pattern & Overlay: ON (Turn OFF)' : '○ Pattern & Overlay: OFF (Turn ON)', () => window.PressCraftABDGPlugins.togglePatternOverlay(o), false);
+          addItem('Edit Overlay Inline (Live HUD)…', () => window.PressCraftABDGPlugins.editPatternOverlayInline(o, { x: e.clientX + 12, y: e.clientY - 24 }), false);
+          addItem('Edit Pattern & Pen Kit…', () => window.PressCraftABDGPlugins.openFontPatternStudio(o), false);
+          addItem('Remove Pattern Fill', () => window.PressCraftABDGPlugins.removePatternOverlay(o), false);
+        } else {
+          addItem('Font Pattern & Square Overlay…', () => window.PressCraftABDGPlugins.openFontPatternStudio(o), false);
+        }
+        addHr();
+      }
 
       addItem('Duplicate', () => { if (o) o.clone((cl) => { cl.set({ left: (o.left || 0) + 18, top: (o.top || 0) + 18 }); c.add(cl); c.setActiveObject(cl); c.requestRenderAll(); window.PC.changed(); }); }, !o);
       addItem('Copy Format', () => window.PressCraftPublisher && window.PressCraftPublisher.copyFormat(), !o);

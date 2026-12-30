@@ -198,7 +198,7 @@
     if (bindingId === 'saddle' || bindingId === 'spiral') return 0;
     return +((Math.ceil(p / 2) * st.mmPerSheet) + bd.coverExtraMm).toFixed(2);
   }
-  const PROPS = ['name', 'stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'wrapProp', 'wrapPropPct', 'wrapAlpha', 'trimMask', 'objId', 'revMeta', 'revLog', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode', 'liveFieldTemplate', 'isLiveStampRule', 'isLegalMarginObj', 'isLegalLineNumObj'];
+  const PROPS = ['name', 'stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'wrapProp', 'wrapPropPct', 'wrapAlpha', 'trimMask', 'objId', 'revMeta', 'revLog', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode', 'liveFieldTemplate', 'isLiveStampRule', 'isLegalMarginObj', 'isLegalLineNumObj', 'craftPatternFill'];
 
   const PC = (window.PC = {
     DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,
