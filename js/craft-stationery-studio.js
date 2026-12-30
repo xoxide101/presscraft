@@ -1031,7 +1031,7 @@
     let selectedObjId = null;
     let browseMode = !!options.browse;
     let leftTab = 'formats'; // 'formats' | 'objects' | 'borders' | 'templates'
-    let rightTab = 'copy';   // 'copy' | 'object' | 'style' | 'math' | 'export'
+    let rightTab = 'style';  // 'style' | 'object' | 'copy' | 'math' | 'export'
     let showLeft = true, showRight = true;
     let curSide = 'front', foldActive = false, zoom = 100;
     let panX = 0, panY = 0;
@@ -1105,9 +1105,9 @@
         </section>
         <aside class="cst-insp" id="cst-insp">
           <div class="cst-tabs" id="cst-rtabs">
-            <button type="button" data-t="copy" class="on">Copy</button>
+            <button type="button" data-t="style" class="on">Style</button>
             <button type="button" data-t="object">Object</button>
-            <button type="button" data-t="style">Style</button>
+            <button type="button" data-t="copy">Fields</button>
             <button type="button" data-t="math">Spiro</button>
             <button type="button" data-t="export">Export</button>
           </div>
@@ -1768,11 +1768,121 @@
         card.innerHTML = renderTemplateSvg(renderCfg, curSide);
         stage.appendChild(card);
 
-        // Interactive click-to-select, drag-to-move, corner-resize & rotate handles for custom objects
+        // Direct On-Canvas WYSIWYG Inline Text Editing (click any text on the page to edit in place!)
         const svgEl = card.querySelector('svg');
         if (svgEl) {
+          const FIELD_LABELS = { kicker: 'Top Line / Kicker', title: 'Headline / Title', subtitle: 'Subtitle / Deck', body: 'Body Message', meta: 'Date / Venue / Meta', footer: 'Footer / RSVP' };
+          const detectField = (txt) => {
+            const s = String(txt || '').trim();
+            if (!s) return null;
+            const norm = (v) => String(v || '').trim();
+            if (norm(cfg.title) && (s === norm(cfg.title) || norm(cfg.title).includes(s) && s.length >= 4)) return 'title';
+            if (norm(cfg.kicker) && (s === norm(cfg.kicker) || norm(cfg.kicker).includes(s) && s.length >= 4)) return 'kicker';
+            if (norm(cfg.subtitle) && (s === norm(cfg.subtitle) || norm(cfg.subtitle).includes(s) && s.length >= 4)) return 'subtitle';
+            if (norm(cfg.meta) && (s === norm(cfg.meta) || s === '"' + norm(cfg.meta) + '"' || norm(cfg.meta).includes(s) && s.length >= 5)) return 'meta';
+            if (norm(cfg.footer) && (s === norm(cfg.footer) || norm(cfg.footer).includes(s) && s.length >= 5)) return 'footer';
+            if (norm(cfg.body) && norm(cfg.body).toLowerCase().includes(s.toLowerCase()) && s.length >= 4) return 'body';
+            return null;
+          };
+
+          const openInlineWysiwyg = (anchorEl, fieldKey, objRef) => {
+            const prevEd = ov.querySelector('.cst-wysiwyg-wrap');
+            if (prevEd) prevEd.remove();
+            const isMulti = fieldKey === 'body' || (objRef && String(objRef.text || '').includes('\n'));
+            const initVal = objRef ? String(objRef.text || '') : String(cfg[fieldKey] || '');
+            const r = anchorEl.getBoundingClientRect();
+            const svgR = svgEl.getBoundingClientRect();
+            const scale = svgR.width / Math.max(1, fmt.w);
+            const rawFs = parseFloat(anchorEl.getAttribute('font-size')) || 14;
+            const scaledFs = Math.max(11, Math.min(72, Math.round(rawFs * scale)));
+            const ta = anchorEl.getAttribute('text-anchor') || 'start';
+            const align = ta === 'middle' ? 'center' : ta === 'end' ? 'right' : 'left';
+            const fillCol = anchorEl.getAttribute('fill') || '#0f172a';
+            const ff = anchorEl.getAttribute('font-family') || cfg.font || 'Georgia, serif';
+            const fw = anchorEl.getAttribute('font-weight') || '400';
+            const fst = anchorEl.getAttribute('font-style') || 'normal';
+            const ls = parseFloat(anchorEl.getAttribute('letter-spacing')) || 0;
+
+            const boxW = isMulti ? Math.max(280, Math.min(svgR.width - 28, Math.max(r.width + 80, svgR.width * 0.72))) : Math.max(200, Math.min(svgR.width - 24, r.width + 72));
+            const boxH = isMulti ? Math.max(84, scaledFs * 4.4) : Math.max(32, Math.round(scaledFs * 1.45));
+            const leftPx = align === 'center'
+              ? Math.max(svgR.left + 10, Math.min(svgR.right - boxW - 10, (r.left + r.width / 2) - boxW / 2))
+              : Math.max(svgR.left + 10, Math.min(svgR.right - boxW - 10, r.left - 8));
+            const topPx = Math.max(54, r.top - (isMulti ? 12 : 4));
+
+            const wrap = document.createElement('div');
+            wrap.className = 'cst-wysiwyg-wrap';
+            wrap.style.cssText = `position:fixed;left:${Math.round(leftPx)}px;top:${Math.round(topPx)}px;width:${Math.round(boxW)}px;z-index:100050;display:flex;flex-direction:column;gap:4px`;
+
+            const bar = document.createElement('div');
+            bar.style.cssText = 'display:inline-flex;align-items:center;gap:6px;align-self:center;padding:3px 8px;border-radius:999px;background:#0f172a;color:#f8fafc;border:1px solid #14b8a6;box-shadow:0 6px 18px rgba(0,0,0,.35);font:600 10.5px/1 system-ui,sans-serif';
+            bar.innerHTML = `<span style="color:#5eead4">WYSIWYG · ${esc(objRef ? (objRef.label || 'Text Object') : (FIELD_LABELS[fieldKey] || fieldKey))}</span><button type="button" class="cw-ok" style="border:0;border-radius:4px;background:#0d9488;color:#fff;padding:2px 7px;font:700 10.5px/1 system-ui;cursor:pointer">Done ✓</button><button type="button" class="cw-esc" style="border:1px solid rgba(255,255,255,.25);border-radius:4px;background:transparent;color:#cbd5e1;padding:2px 6px;font:600 10px/1 system-ui;cursor:pointer">Esc</button>`;
+
+            const inp = document.createElement(isMulti ? 'textarea' : 'input');
+            if (!isMulti) inp.type = 'text';
+            inp.value = initVal;
+            inp.style.cssText = `width:100%;min-height:${boxH}px;box-sizing:border-box;padding:4px 10px;border:2px solid #14b8a6;border-radius:6px;background:rgba(255,255,255,.94);color:${fillCol};font-family:${ff};font-size:${scaledFs}px;font-weight:${fw};font-style:${fst};text-align:${align};letter-spacing:${(ls * scale).toFixed(1)}px;line-height:1.35;outline:none;box-shadow:0 10px 28px rgba(15,23,42,.28);resize:vertical`;
+
+            // Dim original SVG text while editing in place
+            anchorEl.style.opacity = '0.12';
+            let done = false;
+            const commit = (cancel) => {
+              if (done) return;
+              done = true;
+              if (!cancel) {
+                if (objRef) objRef.text = inp.value;
+                else cfg[fieldKey] = inp.value;
+              }
+              wrap.remove();
+              renderStage();
+              if (rightTab === 'copy' || rightTab === 'object') renderRight();
+            };
+
+            bar.querySelector('.cw-ok').onmousedown = (ev) => { ev.preventDefault(); commit(false); };
+            bar.querySelector('.cw-esc').onmousedown = (ev) => { ev.preventDefault(); commit(true); };
+            inp.onkeydown = (ev) => {
+              ev.stopPropagation();
+              if (ev.key === 'Escape') { ev.preventDefault(); commit(true); }
+              else if (ev.key === 'Enter' && (!isMulti || ev.ctrlKey || ev.metaKey)) { ev.preventDefault(); commit(false); }
+            };
+            inp.onblur = () => setTimeout(() => commit(false), 80);
+
+            wrap.append(bar, inp);
+            ov.appendChild(wrap);
+            inp.focus();
+            inp.select();
+          };
+
+          // Tag every template <text> element so hovering shows a crisp WYSIWYG text cursor & clicking edits directly on canvas
+          svgEl.querySelectorAll('text').forEach((tEl) => {
+            if (tEl.closest('[data-cst-obj]')) return;
+            const fk = tEl.getAttribute('data-cst-field') || detectField(tEl.textContent);
+            if (!fk) return;
+            tEl.setAttribute('data-cst-field', fk);
+            tEl.style.cursor = 'text';
+            tEl.onmouseenter = () => { tEl.style.filter = 'drop-shadow(0 0 2px rgba(20,184,166,.75))'; };
+            tEl.onmouseleave = () => { tEl.style.filter = ''; };
+            tEl.onclick = (ev) => {
+              ev.stopPropagation();
+              openInlineWysiwyg(tEl, fk, null);
+            };
+          });
+
+          // Double-click any custom object with text to edit it WYSIWYG directly on the page too
+          svgEl.ondblclick = (ev) => {
+            const g = ev.target.closest('[data-cst-obj]');
+            if (!g) return;
+            const id = g.getAttribute('data-cst-obj');
+            const obj = (cfg.objects || []).find((x) => x.id === id);
+            if (!obj || typeof obj.text !== 'string') return;
+            ev.stopPropagation();
+            const tEl = g.querySelector('text') || g;
+            openInlineWysiwyg(tEl, null, obj);
+          };
+
           svgEl.onpointerdown = (e) => {
             if (e.button !== 0) return;
+            if (e.target.closest('text[data-cst-field]')) return;
             const resEl = e.target.closest('[data-cst-resize]');
             const rotEl = e.target.closest('[data-cst-rotate]');
             const g = e.target.closest('[data-cst-obj]');
