@@ -1019,6 +1019,8 @@
       dbl:     ico('<line x1="8" y1="3" x2="8" y2="21"/><line x1="12" y1="3" x2="12" y2="21"/><line x1="16" y1="7" x2="21" y2="7"/><line x1="16" y1="12" x2="21" y2="12"/><line x1="16" y1="17" x2="20" y2="17"/>'),
       nums:    ico('<path d="M4 6h2v4"/><path d="M4 10h3"/><path d="M4 16h3l-3 4h3"/><line x1="11" y1="7" x2="21" y2="7"/><line x1="11" y1="12" x2="21" y2="12"/><line x1="11" y1="17" x2="21" y2="17"/>'),
       guides:  ico('<rect x="4" y="3" width="16" height="18" rx="2"/><circle cx="8" cy="8" r="1.2"/><circle cx="8" cy="12" r="1.2"/><circle cx="8" cy="16" r="1.2"/><line x1="12" y1="5" x2="12" y2="19"/>'),
+      forms:   ico('<rect x="4" y="3" width="16" height="18" rx="2"/><line x1="8" y1="8" x2="16" y2="8"/><line x1="8" y1="12" x2="16" y2="12"/><line x1="8" y1="16" x2="13" y2="16"/>'),
+      photo:   ico('<rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="8.5" cy="9.5" r="1.5"/><path d="M21 15l-5-5L5 20"/>'),
       hub:     ico('<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"/><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>'),
     };
 
@@ -1034,6 +1036,8 @@
       <button type="button" id="pc-tog-nums" aria-pressed="false" title="WordPerfect Style: 1-click toggle Court 1–28 Line Numbering ON / OFF">${I.nums}<span>1–28 Lines</span></button>
       <button type="button" id="pc-btn-guides" title="WordPerfect Pleading, Hole-Punch Safe Zones, Bleed/Crop Marks, Fold Lines &amp; Spine Calculator">${I.guides}<span>Punch &amp; Bind</span></button>
       <button type="button" id="pc-btn-fxinbox" title="Open Craft Suite Shared Hub (CraftFX, FontCraft, Design Kit &amp; GeoCraft assets)">${I.hub}<span>Craft Hub</span><span class="pc-abdg-cnt">${busCount()}</span></button>
+      <button type="button" id="pc-btn-forms" title="Live Functional Business Forms (Auto-Calculating Invoice, Quote, Work Order, PO, Receipt, Timesheet, Expense)">${I.forms}<span>Live Forms</span></button>
+      <button type="button" id="pc-btn-photo" title="Swap selected image with 9 Editorial Art Plates, upload custom PNG/JPG/SVG, or toggle live text-wrap">${I.photo}<span>Photo Plate</span></button>
     `;
     const leftSide = document.getElementById('left');
     if (leftSide) leftSide.insertBefore(bar, leftSide.firstChild);
@@ -1049,6 +1053,18 @@
     document.getElementById('pc-tog-nums').addEventListener('click', toggleLegalLineNumbers);
     document.getElementById('pc-btn-guides').addEventListener('click', openPunchLegalDialog);
     document.getElementById('pc-btn-fxinbox').addEventListener('click', openCraftFxInbox);
+    document.getElementById('pc-btn-forms').addEventListener('click', () => {
+      if (window.PressCraftFormsEngine && window.PressCraftFormsEngine.open) window.PressCraftFormsEngine.open();
+      else pcToast('Live Forms Studio unavailable.');
+    });
+    document.getElementById('pc-btn-photo').addEventListener('click', () => {
+      const cv = getCanvas();
+      const ao = cv && cv.getActiveObject && cv.getActiveObject();
+      if (ao && ao.type === 'image') return openPhotoPlateStudio(ao);
+      const firstImg = cv && cv.getObjects && cv.getObjects().find((o) => o && o.type === 'image' && !o.isPunchLegalGuide && !o.isLegalMarginObj);
+      if (firstImg) return openPhotoPlateStudio(firstImg);
+      pcToast('Select or double-click any placed image on the page to open Photo Plate Studio.');
+    });
 
     const refreshBadge = (rec) => {
       const b = document.getElementById('pc-btn-fxinbox');
