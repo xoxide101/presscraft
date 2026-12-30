@@ -1039,7 +1039,8 @@
       <button type="button" id="pc-btn-guides" title="WordPerfect Pleading, Hole-Punch Safe Zones, Bleed/Crop Marks, Fold Lines &amp; Spine Calculator">${I.guides}<span>Punch &amp; Bind</span></button>
       <button type="button" id="pc-btn-forms" title="Live Functional Business Forms (Auto-Calculating Invoice, Quote, Work Order, PO, Receipt, Timesheet, Expense)">${I.forms}<span>Live Forms</span></button>
       <button type="button" id="pc-btn-photo" title="Swap selected image with 9 Editorial Art Plates, upload custom PNG/JPG/SVG, or toggle live text-wrap">${I.photo}<span>Photo Plate</span></button>
-      <button type="button" id="pc-btn-fxinbox" class="pc-abdg-span2" title="Open Craft Suite Shared Hub (CraftFX, FontCraft, Design Kit &amp; GeoCraft assets)">${I.hub}<span>Craft Hub</span><span class="pc-abdg-cnt">${busCount()}</span></button>
+      <button type="button" id="pc-btn-coltool" title="Open Craft Color Plugin (Color Wheel, Harmonies, Art Media, CMYK, Bit Depth &amp; Eyedropper)">${I.pal}<span>Color Tool</span></button>
+      <button type="button" id="pc-btn-fxinbox" title="Open Craft Suite Shared Hub (CraftFX, FontCraft, Design Kit &amp; GeoCraft assets)">${I.hub}<span>Craft Hub</span><span class="pc-abdg-cnt">${busCount()}</span></button>
     `;
     const leftSide = document.getElementById('left');
     if (leftSide) leftSide.insertBefore(bar, leftSide.firstChild);
@@ -1056,6 +1057,32 @@
     document.getElementById('pc-tog-nums').addEventListener('click', toggleLegalLineNumbers);
     document.getElementById('pc-btn-guides').addEventListener('click', openPunchLegalDialog);
     document.getElementById('pc-btn-fxinbox').addEventListener('click', openCraftFxInbox);
+    document.getElementById('pc-btn-coltool').addEventListener('click', async () => {
+      if (!window.CraftColorTool || typeof window.CraftColorTool.open !== 'function') {
+        pcToast('Craft Color Plugin not loaded.');
+        return;
+      }
+      const cv = getCanvas();
+      const ao = cv && cv.getActiveObject && cv.getActiveObject();
+      const startCol = (ao && typeof ao.fill === 'string' && /^#/.test(ao.fill)) ? ao.fill : '#077568';
+      const applyCol = (hex) => {
+        if (!cv || !ao || !hex) return;
+        ao.set('fill', hex);
+        ao.dirty = true;
+        cv.requestRenderAll();
+      };
+      const picked = await window.CraftColorTool.open({
+        value: startCol,
+        alpha: false,
+        remember: true,
+        onChange: (c) => { if (c && c.hex) applyCol(c.hex); }
+      });
+      if (picked && picked.hex) {
+        applyCol(picked.hex);
+        if (window.PC && typeof window.PC.saveLive === 'function') window.PC.saveLive();
+        pcToast('Applied color ' + picked.hex + (picked.name ? ' (' + picked.name + ')' : '') + '.');
+      }
+    });
     document.getElementById('pc-btn-forms').addEventListener('click', () => {
       if (window.PressCraftFormsEngine && window.PressCraftFormsEngine.open) window.PressCraftFormsEngine.open();
       else pcToast('Live Forms Studio unavailable.');
