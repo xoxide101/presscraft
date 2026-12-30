@@ -422,6 +422,67 @@
             <circle cx="136" cy="236" r="10"/><circle cx="164" cy="252" r="8"/><circle cx="462" cy="234" r="10"/><circle cx="436" cy="254" r="8"/>
           </g>
           <rect x="8" y="8" width="584" height="344" fill="none" stroke="${p1}" stroke-width="2.5" opacity=".4"/>`;
+      } else if (scene === 'coastal-lighthouse') {
+        body = `
+          <defs>
+            <linearGradient id="csky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="65%" stop-color="${hi}" stop-opacity=".68"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient>
+            <linearGradient id="csea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p2}"/><stop offset="100%" stop-color="${ink}"/></linearGradient>
+          </defs>
+          <rect width="600" height="360" fill="url(#csky)"/>
+          <circle cx="155" cy="122" r="38" fill="#fef3c7" opacity=".9"/>
+          <path d="M0 245 Q120 218 260 232 T600 220 L600 360 L0 360 Z" fill="url(#csea)"/>
+          <polygon points="360,248 445,164 600,192 600,290 320,290" fill="${ink}"/>
+          <polygon points="442,166 472,166 466,76 448,76" fill="${pap}" stroke="${ink}" stroke-width="2"/>
+          <rect x="446" y="102" width="22" height="16" fill="${hi}"/><rect x="444" y="136" width="26" height="16" fill="${hi}"/>
+          <rect x="444" y="62" width="26" height="16" fill="#fef3c7" stroke="${ink}" stroke-width="2"/>
+          <polygon points="438,62 476,62 457,44" fill="${ink}"/>
+          <polygon points="444,68 444,74 120,18 120,110" fill="#fef3c7" opacity=".22"/>
+          <path d="M168 278 L210 278 L202 290 L176 290 Z" fill="${pap}"/><polygon points="188,274 188,226 212,272" fill="${pap}"/><polygon points="185,274 185,238 166,272" fill="${hi}" opacity=".85"/>
+          <g stroke="${pap}" stroke-width="1.8" opacity=".45"><line x1="88" y1="304" x2="178" y2="304"/><line x1="234" y1="318" x2="342" y2="318"/><line x1="126" y1="334" x2="210" y2="334"/></g>
+          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".78"/>`;
+      } else if (scene === 'culinary-bistro') {
+        body = `
+          <rect width="600" height="360" fill="${surf}"/>
+          <rect x="0" y="0" width="600" height="360" fill="${p1}" opacity=".1"/>
+          <rect x="34" y="28" width="532" height="304" rx="12" fill="${pap}" stroke="${p1}" stroke-width="2" opacity=".95"/>
+          <rect x="52" y="48" width="110" height="264" rx="6" fill="${p2}" opacity=".18"/>
+          <circle cx="300" cy="180" r="118" fill="${surf}" stroke="${p1}" stroke-width="3"/>
+          <circle cx="300" cy="180" r="92" fill="${pap}" stroke="${hi}" stroke-width="1.8"/>
+          <ellipse cx="300" cy="184" rx="58" ry="38" fill="${hi}" opacity=".85"/>
+          <ellipse cx="288" cy="176" rx="28" ry="18" fill="${p2}" opacity=".9"/>
+          <circle cx="326" cy="164" r="12" fill="${p1}"/><circle cx="342" cy="182" r="9" fill="${p2}"/>
+          <path d="M262 212 Q300 228 342 204" fill="none" stroke="${ink}" stroke-width="2.5" opacity=".4"/>
+          <circle cx="486" cy="112" r="42" fill="#fee2e2" stroke="${p1}" stroke-width="2.5"/>
+          <circle cx="486" cy="112" r="31" fill="${p1}" opacity=".82"/>
+          <circle cx="476" cy="100" r="8" fill="${pap}" opacity=".35"/>
+          <g stroke="${ink}" stroke-width="4" stroke-linecap="round" opacity=".65">
+            <line x1="126" y1="92" x2="126" y2="268"/><line x1="116" y1="92" x2="116" y2="146"/><line x1="136" y1="92" x2="136" y2="146"/>
+            <line x1="484" y1="186" x2="484" y2="278"/>
+          </g>
+          <path d="M84 268 Q112 224 152 248" fill="none" stroke="${p2}" stroke-width="3"/>
+          <ellipse cx="102" cy="246" rx="12" ry="6" transform="rotate(-28 102 246)" fill="${p2}"/>
+          <ellipse cx="132" cy="242" rx="12" ry="6" transform="rotate(18 132 242)" fill="${p2}"/>`;
+      } else if (scene === 'swiss-exhibition') {
+        body = `
+          <rect width="600" height="360" fill="${ink}"/>
+          <g stroke="${pap}" stroke-width="1" opacity=".12"><line x1="150" y1="0" x2="150" y2="360"/><line x1="300" y1="0" x2="300" y2="360"/><line x1="450" y1="0" x2="450" y2="360"/><line x1="0" y1="120" x2="600" y2="120"/><line x1="0" y1="240" x2="600" y2="240"/></g>
+          <circle cx="215" cy="180" r="132" fill="${p1}"/>
+          <path d="M215 48 A132 132 0 0 1 347 180 L215 180 Z" fill="${hi}"/>
+          <circle cx="385" cy="180" r="108" fill="${p2}" opacity=".88"/>
+          <rect x="300" y="72" width="170" height="216" fill="none" stroke="${pap}" stroke-width="3.5"/>
+          <line x1="60" y1="294" x2="540" y2="294" stroke="${hi}" stroke-width="5"/>
+          <circle cx="470" cy="72" r="22" fill="${pap}"/>
+          <rect x="14" y="14" width="572" height="332" fill="none" stroke="${pap}" stroke-width="2" opacity=".45"/>`;
+      } else if (scene === 'autumn-alpine') {
+        body = `
+          <defs><linearGradient id="asky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="70%" stop-color="${hi}" stop-opacity=".7"/><stop offset="100%" stop-color="#fef3c7"/></linearGradient></defs>
+          <rect width="600" height="360" fill="url(#asky)"/>
+          <circle cx="300" cy="134" r="44" fill="#fef3c7" opacity=".9"/>
+          <polygon points="0,250 148,108 296,250" fill="${p1}"/><polygon points="148,108 186,154 146,144 118,158" fill="${pap}"/>
+          <polygon points="210,260 398,86 586,260" fill="${ink}"/><polygon points="398,86 446,138 396,128 356,144" fill="${pap}"/>
+          <path d="M0 242 Q150 202 300 236 T600 224 L600 360 L0 360 Z" fill="${p2}"/>
+          <path d="M276 238 C240 278 360 302 288 360 L344 360 C406 300 290 276 314 238 Z" fill="#93c5fd" opacity=".75"/>
+          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".75"/>`;
       } else {
         // portrait-medallion (circular editorial emblem / columnist portrait)
         return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="${W0}" height="${H0}">
@@ -724,9 +785,11 @@
 
         // Large editorial visual hero (left 58%) + typography column (right 38%)
         const heroW = W * 0.56, heroH = p.h * 0.50;
+        const lbScenes = ['coastal-lighthouse', 'press-gallery', 'swiss-exhibition', 'botanical-conservatory', 'luxury-villa'];
+        const lbScene = lbScenes[tpl.num % lbScenes.length];
         addRect(ctx, m, 28, heroW, heroH, { fill: c.surface, stroke: c.border, sw: 0.45 });
-        await addKitSvg(ctx, 'fineart', tpl.artId, m + 6, 36, heroW - 12, heroH - 22, { primary: c.primary, accent: c.highlight });
-        addBox(ctx, `FIG. 01 — ${tpl.artId.replace(/-/g, ' ').toUpperCase()}`, m + 5, 28 + heroH - 11, heroW - 10, { font: fBody, size: 7.5, fill: c.muted, track: 90 });
+        await addEditorialPhotoPlate(ctx, lbScene, m + 3, 31, heroW - 6, heroH - 16, { name: `Lookbook Hero (${lbScene})` });
+        addBox(ctx, `FIG. 01 — ${lbScene.replace(/-/g, ' ').toUpperCase()} · ARCHIVAL EDITION`, m + 5, 28 + heroH - 11, heroW - 10, { font: fBody, size: 7.5, fill: c.muted, track: 90 });
 
         const rx = m + heroW + 8, rw = W - heroW - 8;
         addBox(ctx, '01 /', rx, 28, rw, { font: fHead, size: 32, bold: true, fill: c.highlight });
@@ -1073,8 +1136,8 @@
         addRect(ctx, 0, 0, p.w, p.h, { fill: c.paper, sendToBack: true });
         await addKitSvg(ctx, 'background', tpl.bgId, 0, 0, p.w, p.h, { primary: c.primary, accent: c.secondary, stretch: true, opacity: 0.22, sendToBack: true });
         await addKitSvg(ctx, 'border', tpl.borderId, 6, 6, p.w - 12, p.h - 12, { primary: c.border, accent: c.secondary, strokeW: 2.8, stretch: true });
-        await addKitSvg(ctx, 'fineart', tpl.artId, p.w / 2 - 22, 16, 44, 34, { primary: c.primary, accent: c.highlight });
-        addBox(ctx, dom.org.toUpperCase(), m, 53, W, { font: fHead, size: 22, bold: true, fill: c.heading, align: 'center', craftMeta: { app: 'wordfx', text: dom.org.toUpperCase(), font: fHead } });
+        await addEditorialPhotoPlate(ctx, 'culinary-bistro', p.w / 2 - 34, 15, 68, 36, { name: 'Culinary Bistro Hero Plate' });
+        addBox(ctx, dom.org.toUpperCase(), m, 55, W, { font: fHead, size: 22, bold: true, fill: c.heading, align: 'center', craftMeta: { app: 'wordfx', text: dom.org.toUpperCase(), font: fHead } });
         addBox(ctx, `${tpl.name.replace(/\s*#\d+$/, '')}  ·  ${dom.sub}`, m, 68, W, { font: fBody, size: 9, italic: true, fill: c.muted, align: 'center' });
         await addBrushSwash(ctx, tpl.brushId, p.w * 0.26, 78, p.w * 0.48, 8, c.secondary);
 
@@ -1206,14 +1269,23 @@
             canvas.add(f1);
 
             // Full-Color Illustrated Front-Page Hero Photograph Plate spanning Columns 2–3 (leaving Column 1 clean for the 3-line Drop Cap!)
+            const newsScenes = ['harbor-skyline', 'press-gallery', 'coastal-lighthouse', 'swiss-exhibition', 'autumn-alpine'];
+            const newsCaps = {
+              'harbor-skyline': 'Harbor district at twilight ahead of Saturday’s open-press exhibition.  — PHOTO: ARCHIVAL PRESS BUREAU',
+              'press-gallery': 'Main exhibition hall previewing triptych letterpress & modern print editions.  — PHOTO: ARTS DESK',
+              'coastal-lighthouse': 'Coastal headland beacon illuminating the regional maritime heritage route.  — PHOTO: TRAVEL DISPATCH',
+              'swiss-exhibition': 'Geometric print monograph exhibition opens Friday at the Civic Design Hall.  — PHOTO: DESIGN BUREAU',
+              'autumn-alpine': 'Highland valley vistas frame the annual regional craft & bookbinders summit.  — PHOTO: FIELD DESK',
+            };
+            const newsScene = newsScenes[(tpl.num - 1) % newsScenes.length] || 'harbor-skyline';
             const heroW = W * 0.655, heroH = 62, heroX = p.w - m - heroW;
-            await addEditorialPhotoPlate(ctx, 'harbor-skyline', heroX, 81, heroW, heroH, {
+            await addEditorialPhotoPlate(ctx, newsScene, heroX, 81, heroW, heroH, {
               name: 'Front-Page Hero Photo',
               wrap: true, wrapShape: 'square', wrapMode: 'both',
               wrapMargin: { t: 1, r: 0, b: 10.5, l: 3.5 }, wrapJustify: true,
             });
             addRect(ctx, heroX, 81 + heroH, heroW, 8.5, { fill: c.surface, stroke: c.border, sw: 0.3, wrap: true, wrapShape: 'square', wrapMode: 'both', wrapMargin: { t: 0, r: 0, b: 2.5, l: 3.5 } });
-            addBox(ctx, `Harbor district at twilight ahead of Saturday’s open-press exhibition.  — PHOTO: ARCHIVAL PRESS BUREAU`, heroX + 2.5, 81 + heroH + 1.8, heroW - 5, { font: fBody, size: 6.5, italic: true, fill: c.muted });
+            addBox(ctx, newsCaps[newsScene], heroX + 2.5, 81 + heroH + 1.8, heroW - 5, { font: fBody, size: 6.5, italic: true, fill: c.muted });
 
             // Live Circular-Wrapped Editorial Columnist Portrait Medallion (justified copy curves around circle!)
             await addEditorialPhotoPlate(ctx, 'portrait-medallion', p.w / 2 - 20, 162, 40, 40, {
