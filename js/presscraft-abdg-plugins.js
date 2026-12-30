@@ -1046,7 +1046,7 @@
     else document.body.appendChild(bar);
 
     document.getElementById('pc-btn-vfonts').addEventListener('click', openVaultFontPicker);
-    document.getElementById('pc-btn-patfill').addEventListener('click', openFontPatternStudio);
+    document.getElementById('pc-btn-patfill').addEventListener('click', () => openFontPatternStudio());
     document.getElementById('pc-btn-dkit').addEventListener('click', () => openDesignKit('border'));
     document.getElementById('pc-btn-pal10').addEventListener('click', openPalette10Studio);
     document.getElementById('pc-btn-spacks').addEventListener('click', () => {
@@ -1197,7 +1197,7 @@
   function openFontPatternStudio(targetObj) {
     if (!window.CraftFontPatternFill) { pcToast('Font Pattern Studio module not loaded.'); return; }
     const cv = getCanvas();
-    const act = targetObj || (cv && cv.getActiveObject ? cv.getActiveObject() : null);
+    const act = (targetObj && typeof targetObj.set === 'function') ? targetObj : (cv && cv.getActiveObject ? cv.getActiveObject() : null);
     const isText = act && (act.type === 'textbox' || act.type === 'i-text' || act.type === 'text');
     window.CraftFontPatternFill.open({
       initialState: (act && act.craftPatternFill) ? act.craftPatternFill : null,
