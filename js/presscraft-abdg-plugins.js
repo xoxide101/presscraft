@@ -1248,6 +1248,8 @@
           enabled: true,
           tileDataUrl: res.tileDataUrl,
           drawDataUrl: res.drawDataUrl,
+          layersDataUrls: res.layersDataUrls || null,
+          layerMeta: res.layerMeta || null,
           cfg: Object.assign({}, res.cfg),
         };
         _lastPatternState = JSON.parse(JSON.stringify(baseState));
