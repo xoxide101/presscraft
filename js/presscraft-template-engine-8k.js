@@ -724,8 +724,9 @@
         canvas.add(calObj);
         if (hasSide) {
           const sx = m + calW + 4, sw = 48;
+          const calScenes = ['autumn-alpine', 'coastal-lighthouse', 'botanical-conservatory', 'harbor-skyline'];
           addRect(ctx, sx, 20, sw, p.h - 34, { fill: c.surface, stroke: c.border, sw: 0.45, round: 3 });
-          await addKitSvg(ctx, 'fineart', tpl.artId, sx + 4, 24, sw - 8, 34, { primary: c.primary, accent: c.highlight });
+          await addEditorialPhotoPlate(ctx, calScenes[tpl.num % calScenes.length], sx + 2.5, 22.5, sw - 5, 36, { name: 'Calendar Feature Plate' });
           addBox(ctx, dom.org.toUpperCase(), sx + 3, 62, sw - 6, { font: fHead, size: 8.5, bold: true, fill: c.heading, align: 'center' });
           addBox(ctx, `☐ ${dom.item}\n\n☐ 300 DPI Proof Check\n\n☐ Studio Notes\n\nRef: ${dom.code}`, sx + 3, 78, sw - 6, { font: fBody, size: 7.8, fill: c.body, lead: 1.45 });
         }
@@ -745,14 +746,17 @@
           addRect(ctx, 0, 0, p.w, p.h, { fill: c.paper, sendToBack: true });
           if (i === 0) {
             if (kind === 'pamphlet') {
+              const pamScenes = ['coastal-lighthouse', 'botanical-conservatory', 'swiss-exhibition', 'autumn-alpine'];
               addRect(ctx, 0, 0, p.w, p.h, { fill: c.primary, sendToBack: true });
               await addKitSvg(ctx, 'border', tpl.borderId, 4, 4, p.w - 8, p.h - 8, { primary: c.highlight, accent: c.badgeInk, strokeW: 2.2, stretch: true });
-              await addKitSvg(ctx, 'fineart', tpl.artId, p.w / 2 - 18, 22, 36, 36, { primary: c.highlight, accent: c.badgeInk });
+              await addEditorialPhotoPlate(ctx, pamScenes[tpl.num % pamScenes.length], m, 18, W, 42, { name: 'Pamphlet Cover Photo' });
               addBox(ctx, tpl.name.replace(/\s*#\d+$/, '').toUpperCase(), m, 66, W, { font: fHead, size: Math.min(19, p.w * 0.18), bold: true, fill: c.badgeInk, align: 'center', lead: 1.15 });
               addBox(ctx, dom.sub, m, 108, W, { font: fBody, size: 9, italic: true, fill: c.badgeInk, align: 'center' });
             } else {
+              const nlScenes = ['autumn-alpine', 'harbor-skyline', 'press-gallery', 'botanical-conservatory'];
               addRect(ctx, m, 10, W, 30, { fill: c.primary });
               addBox(ctx, dom.org.toUpperCase(), m + 6, 13, W - 40, { font: fHead, size: 19, bold: true, fill: c.badgeInk });
+              await addEditorialPhotoPlate(ctx, nlScenes[tpl.num % nlScenes.length], p.w - m - 36, 12.5, 33, 25, { name: 'Newsletter Masthead Photo' });
               addBox(ctx, `${tpl.name}  ·  ${dom.sub}`, m + 6, 29, W - 40, { font: fBody, size: 8, fill: c.badgeInk });
               await addKitSvg(ctx, 'fineart', tpl.artId, p.w - m - 28, 12, 26, 26, { primary: c.highlight, accent: c.badgeInk });
               const f1 = PC.newFrame(storyId, W, p.h - 92, 2);
@@ -1499,9 +1503,10 @@
 
         // Front Cover (Right)
         const fx = covW + spineW;
+        const bcScenes = ['coastal-lighthouse', 'autumn-alpine', 'press-gallery', 'swiss-exhibition', 'harbor-skyline'];
         await addKitSvg(ctx, 'border', tpl.borderId, fx + 7, 7, covW - 14, p.h - 14, { primary: c.highlight, accent: c.badgeInk, strokeW: 2.6, stretch: true });
         addBox(ctx, `${dom.org.toUpperCase()}  ·  COLLECTOR EDITION`, fx + m, 18, covW - 2 * m, { font: fBody, size: 7.8, bold: true, fill: c.highlight, align: 'center', track: 130 });
-        await addKitSvg(ctx, 'fineart', tpl.artId, fx + 20, 32, covW - 40, 74, { primary: c.highlight, accent: c.badgeInk });
+        await addEditorialPhotoPlate(ctx, bcScenes[tpl.num % bcScenes.length], fx + 15, 30, covW - 30, 78, { name: 'Book Front Cover Illustration' });
         addBox(ctx, tpl.name.replace(/\s*#\d+$/, '').toUpperCase(), fx + m, 114, covW - 2 * m, {
           font: fHead, size: 20, bold: true, fill: c.badgeInk, align: 'center', lead: 1.12,
           craftMeta: { app: 'wordfx', text: tpl.name.replace(/\s*#\d+$/, '').toUpperCase(), font: fHead },
