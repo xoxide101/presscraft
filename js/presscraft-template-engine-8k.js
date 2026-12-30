@@ -1205,15 +1205,15 @@
             f1.set({ left: px(m), top: px(80) });
             canvas.add(f1);
 
-            // Full-Color Illustrated Front-Page Hero Photograph Plate spanning Columns 1–2 with Live Text Wrap + Caption
-            const heroW = W * 0.655, heroH = 62;
-            await addEditorialPhotoPlate(ctx, 'harbor-skyline', m, 81, heroW, heroH, {
+            // Full-Color Illustrated Front-Page Hero Photograph Plate spanning Columns 2–3 (leaving Column 1 clean for the 3-line Drop Cap!)
+            const heroW = W * 0.655, heroH = 62, heroX = p.w - m - heroW;
+            await addEditorialPhotoPlate(ctx, 'harbor-skyline', heroX, 81, heroW, heroH, {
               name: 'Front-Page Hero Photo',
               wrap: true, wrapShape: 'square', wrapMode: 'both',
-              wrapMargin: { t: 1, r: 3.5, b: 10.5, l: 0 }, wrapJustify: true,
+              wrapMargin: { t: 1, r: 0, b: 10.5, l: 3.5 }, wrapJustify: true,
             });
-            addRect(ctx, m, 81 + heroH, heroW, 8.5, { fill: c.surface, stroke: c.border, sw: 0.3, wrap: true, wrapShape: 'square', wrapMode: 'both', wrapMargin: { t: 0, r: 3.5, b: 2.5, l: 0 } });
-            addBox(ctx, `Harbor district at twilight ahead of Saturday’s open-press exhibition.  — PHOTO: ARCHIVAL PRESS BUREAU`, m + 2.5, 81 + heroH + 1.8, heroW - 5, { font: fBody, size: 6.5, italic: true, fill: c.muted });
+            addRect(ctx, heroX, 81 + heroH, heroW, 8.5, { fill: c.surface, stroke: c.border, sw: 0.3, wrap: true, wrapShape: 'square', wrapMode: 'both', wrapMargin: { t: 0, r: 0, b: 2.5, l: 3.5 } });
+            addBox(ctx, `Harbor district at twilight ahead of Saturday’s open-press exhibition.  — PHOTO: ARCHIVAL PRESS BUREAU`, heroX + 2.5, 81 + heroH + 1.8, heroW - 5, { font: fBody, size: 6.5, italic: true, fill: c.muted });
 
             // Live Circular-Wrapped Editorial Columnist Portrait Medallion (justified copy curves around circle!)
             await addEditorialPhotoPlate(ctx, 'portrait-medallion', p.w / 2 - 20, 162, 40, 40, {
