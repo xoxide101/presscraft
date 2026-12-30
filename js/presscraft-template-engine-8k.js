@@ -318,6 +318,153 @@
     const dom = tpl.domain;
     const kind = tpl.kind;
 
+    // ── Rich 100%-Offline Illustrated Editorial Photo & Art Plate Generator (300 DPI SVG → fabric.Image) ──
+    const buildEditorialPlateSvg = (scene, wPx, hPx, pal) => {
+      const W0 = Math.max(240, Math.round(wPx)), H0 = Math.max(160, Math.round(hPx));
+      const p1 = pal.primary || '#1e3a5f', p2 = pal.secondary || '#0f766e', hi = pal.highlight || '#d97706';
+      const ink = pal.heading || '#0f172a', surf = pal.surface || '#f8fafc', pap = pal.paper || '#ffffff';
+      let body = '';
+      if (scene === 'harbor-skyline') {
+        body = `
+          <defs>
+            <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${ink}"/><stop offset="52%" stop-color="${p1}"/><stop offset="86%" stop-color="${hi}" stop-opacity=".85"/><stop offset="100%" stop-color="#fde68a"/></linearGradient>
+            <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="100%" stop-color="${ink}"/></linearGradient>
+          </defs>
+          <rect width="600" height="360" fill="url(#sky)"/>
+          <circle cx="430" cy="148" r="42" fill="#fef3c7" opacity=".92"/>
+          <circle cx="430" cy="148" r="64" fill="#fde68a" opacity=".24"/>
+          <path d="M0 218 Q95 162 190 198 T390 185 T600 206 L600 250 L0 250 Z" fill="${p2}" opacity=".55"/>
+          <g fill="${ink}">
+            <rect x="28" y="168" width="38" height="82"/><rect x="72" y="132" width="44" height="118"/>
+            <polygon points="94,104 108,132 80,132"/><rect x="122" y="152" width="36" height="98"/>
+            <rect x="166" y="114" width="52" height="136"/><rect x="226" y="144" width="42" height="106"/>
+            <rect x="276" y="164" width="34" height="86"/><rect x="498" y="150" width="42" height="100"/>
+            <rect x="546" y="172" width="36" height="78"/>
+          </g>
+          <g fill="#fef3c7" opacity=".78">
+            <rect x="82" y="144" width="6" height="8"/><rect x="96" y="144" width="6" height="8"/><rect x="82" y="162" width="6" height="8"/><rect x="96" y="162" width="6" height="8"/>
+            <rect x="176" y="128" width="7" height="9"/><rect x="190" y="128" width="7" height="9"/><rect x="204" y="128" width="7" height="9"/>
+            <rect x="176" y="146" width="7" height="9"/><rect x="190" y="146" width="7" height="9"/><rect x="204" y="146" width="7" height="9"/>
+            <rect x="176" y="166" width="7" height="9"/><rect x="204" y="166" width="7" height="9"/>
+            <rect x="236" y="158" width="6" height="8"/><rect x="250" y="158" width="6" height="8"/>
+          </g>
+          <path d="M295 232 Q395 162 505 232" fill="none" stroke="${ink}" stroke-width="4"/>
+          <line x1="348" y1="186" x2="348" y2="250" stroke="${ink}" stroke-width="5"/>
+          <line x1="452" y1="186" x2="452" y2="250" stroke="${ink}" stroke-width="5"/>
+          <line x1="280" y1="232" x2="540" y2="232" stroke="${ink}" stroke-width="4"/>
+          <rect x="0" y="250" width="600" height="110" fill="url(#sea)"/>
+          <g stroke="#fef3c7" stroke-width="2" opacity=".45">
+            <line x1="392" y1="264" x2="468" y2="264"/><line x1="404" y1="278" x2="458" y2="278"/>
+            <line x1="412" y1="294" x2="448" y2="294"/><line x1="168" y1="272" x2="216" y2="272"/>
+            <line x1="78" y1="284" x2="118" y2="284"/><line x1="418" y1="312" x2="442" y2="312"/>
+          </g>
+          <path d="M128 292 L158 292 L152 302 L134 302 Z" fill="${hi}"/><polygon points="142,290 142,262 156,288" fill="${pap}"/>
+          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".75"/>`;
+      } else if (scene === 'luxury-villa') {
+        body = `
+          <defs>
+            <linearGradient id="vsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="62%" stop-color="${p2}" stop-opacity=".72"/><stop offset="100%" stop-color="#fde68a"/></linearGradient>
+            <linearGradient id="pool" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#38bdf8"/><stop offset="100%" stop-color="${p1}"/></linearGradient>
+          </defs>
+          <rect width="600" height="360" fill="url(#vsky)"/>
+          <circle cx="492" cy="84" r="32" fill="#fef3c7" opacity=".88"/>
+          <path d="M0 228 Q160 158 340 202 T600 186 L600 258 L0 258 Z" fill="${p2}" opacity=".55"/>
+          <rect x="0" y="246" width="600" height="114" fill="${surf}"/>
+          <rect x="92" y="138" width="388" height="112" fill="${pap}" stroke="${ink}" stroke-width="2"/>
+          <rect x="74" y="126" width="424" height="16" fill="${ink}"/>
+          <rect x="196" y="88" width="218" height="44" fill="${pap}" stroke="${ink}" stroke-width="2"/>
+          <rect x="182" y="78" width="246" height="12" fill="${ink}"/>
+          <rect x="114" y="156" width="112" height="90" fill="#fef3c7" stroke="${ink}" stroke-width="2.5"/>
+          <line x1="170" y1="156" x2="170" y2="246" stroke="${ink}" stroke-width="2"/>
+          <rect x="246" y="156" width="142" height="90" fill="#fde68a" stroke="${ink}" stroke-width="2.5"/>
+          <line x1="294" y1="156" x2="294" y2="246" stroke="${ink}" stroke-width="2"/>
+          <line x1="342" y1="156" x2="342" y2="246" stroke="${ink}" stroke-width="2"/>
+          <rect x="216" y="96" width="178" height="30" fill="#fef3c7" stroke="${ink}" stroke-width="2"/>
+          <rect x="406" y="156" width="54" height="90" fill="${hi}" opacity=".85" stroke="${ink}" stroke-width="2"/>
+          <polygon points="108,266 492,266 534,344 66,344" fill="url(#pool)" stroke="${pap}" stroke-width="3"/>
+          <g stroke="${pap}" stroke-width="1.8" opacity=".5"><line x1="164" y1="288" x2="288" y2="288"/><line x1="224" y1="312" x2="412" y2="312"/><line x1="138" y1="328" x2="246" y2="328"/></g>
+          <ellipse cx="52" cy="196" rx="18" ry="62" fill="${p2}"/><ellipse cx="548" cy="186" rx="20" ry="68" fill="${p2}"/>
+          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${pap}" stroke-width="2.5" opacity=".8"/>`;
+      } else if (scene === 'press-gallery') {
+        body = `
+          <defs><linearGradient id="gwall" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="${surf}"/><stop offset="100%" stop-color="#e2e8f0"/></linearGradient></defs>
+          <rect width="600" height="360" fill="url(#gwall)"/>
+          <polygon points="0,276 600,276 600,360 0,360" fill="${ink}" opacity=".9"/>
+          <g stroke="${pap}" stroke-width="1" opacity=".2"><line x1="120" y1="276" x2="40" y2="360"/><line x1="240" y1="276" x2="200" y2="360"/><line x1="360" y1="276" x2="400" y2="360"/><line x1="480" y1="276" x2="560" y2="360"/><line x1="0" y1="308" x2="600" y2="308"/><line x1="0" y1="336" x2="600" y2="336"/></g>
+          <polygon points="140,0 240,0 270,276 110,276" fill="#fef3c7" opacity=".26"/>
+          <polygon points="360,0 460,0 490,276 330,276" fill="#fef3c7" opacity=".26"/>
+          <g>
+            <rect x="58" y="54" width="132" height="178" fill="${pap}" stroke="${ink}" stroke-width="4"/>
+            <rect x="70" y="66" width="108" height="154" fill="${p1}"/><circle cx="124" cy="132" r="36" fill="${hi}"/><rect x="86" y="166" width="76" height="36" fill="${p2}"/>
+            <rect x="224" y="38" width="152" height="206" fill="${pap}" stroke="${ink}" stroke-width="5"/>
+            <rect x="238" y="52" width="124" height="178" fill="${ink}"/><path d="M238 190 Q300 96 362 190 Z" fill="${hi}"/><circle cx="300" cy="108" r="28" fill="${pap}"/><line x1="252" y1="208" x2="348" y2="208" stroke="${p2}" stroke-width="6"/>
+            <rect x="410" y="54" width="132" height="178" fill="${pap}" stroke="${ink}" stroke-width="4"/>
+            <rect x="422" y="66" width="108" height="154" fill="${p2}"/><polygon points="476,84 516,196 436,196" fill="${hi}"/><circle cx="476" cy="126" r="18" fill="${pap}"/>
+          </g>
+          <rect x="220" y="294" width="160" height="18" rx="4" fill="${hi}"/><rect x="236" y="312" width="12" height="26" fill="${pap}"/><rect x="352" y="312" width="12" height="26" fill="${pap}"/>
+          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${ink}" stroke-width="2" opacity=".35"/>`;
+      } else if (scene === 'botanical-conservatory') {
+        body = `
+          <defs><linearGradient id="bsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stop-color="#e0f2fe"/><stop offset="100%" stop-color="${surf}"/></linearGradient></defs>
+          <rect width="600" height="360" fill="url(#bsky)"/>
+          <path d="M80 280 A220 200 0 0 1 520 280" fill="none" stroke="${p1}" stroke-width="5"/>
+          <path d="M130 280 A170 175 0 0 1 470 280" fill="none" stroke="${p1}" stroke-width="2.5" opacity=".6"/>
+          <line x1="300" y1="80" x2="300" y2="280" stroke="${p1}" stroke-width="2.5" opacity=".6"/>
+          <line x1="100" y1="185" x2="500" y2="185" stroke="${p1}" stroke-width="2" opacity=".45"/>
+          <circle cx="300" cy="120" r="46" fill="#fef3c7" opacity=".7"/>
+          <rect x="0" y="274" width="600" height="86" fill="${p2}" opacity=".22"/>
+          <polygon points="254,274 346,274 398,360 202,360" fill="${surf}" stroke="${p1}" stroke-width="1.5"/>
+          <g fill="${p2}">
+            <ellipse cx="112" cy="248" rx="74" ry="52"/><ellipse cx="488" cy="248" rx="74" ry="52"/>
+            <ellipse cx="186" cy="264" rx="58" ry="38" fill="${p1}"/><ellipse cx="414" cy="264" rx="58" ry="38" fill="${p1}"/>
+          </g>
+          <g fill="${hi}">
+            <circle cx="136" cy="236" r="10"/><circle cx="164" cy="252" r="8"/><circle cx="462" cy="234" r="10"/><circle cx="436" cy="254" r="8"/>
+          </g>
+          <rect x="8" y="8" width="584" height="344" fill="none" stroke="${p1}" stroke-width="2.5" opacity=".4"/>`;
+      } else {
+        // portrait-medallion (circular editorial emblem / columnist portrait)
+        return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="${W0}" height="${H0}">
+          <defs><clipPath id="mc"><circle cx="120" cy="120" r="108"/></clipPath>
+          <linearGradient id="mbg" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${p1}"/><stop offset="100%" stop-color="${p2}"/></linearGradient></defs>
+          <circle cx="120" cy="120" r="114" fill="${pap}" stroke="${hi}" stroke-width="4"/>
+          <g clip-path="url(#mc)">
+            <rect width="240" height="240" fill="url(#mbg)"/>
+            <circle cx="170" cy="68" r="34" fill="#fef3c7" opacity=".25"/>
+            <circle cx="120" cy="96" r="38" fill="#f8fafc"/>
+            <path d="M52 224 C56 164 88 144 120 144 C152 144 184 164 188 224 Z" fill="${hi}"/>
+            <path d="M96 148 L120 182 L144 148 Z" fill="${pap}"/>
+          </g>
+          <circle cx="120" cy="120" r="108" fill="none" stroke="${ink}" stroke-width="2" opacity=".35"/>
+        </svg>`;
+      }
+      return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 360" width="${W0}" height="${H0}">${body}</svg>`;
+    };
+
+    const addEditorialPhotoPlate = (ctxObj, scene, xMm, yMm, wMm, hMm, opts) => new Promise((resolve) => {
+      const o = opts || {};
+      const wPx = Math.max(240, Math.round(px(wMm))), hPx = Math.max(160, Math.round(px(hMm)));
+      const svg = buildEditorialPlateSvg(scene, wPx, hPx, c);
+      const url = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+      fabric.Image.fromURL(url, (img) => {
+        if (!img) return resolve(null);
+        img.set({
+          left: px(xMm),
+          top: px(yMm),
+          scaleX: px(wMm) / Math.max(1, img.width || wPx),
+          scaleY: px(hMm) / Math.max(1, img.height || hPx),
+          name: o.name || `Editorial Photo (${scene})`,
+          wrap: !!o.wrap,
+          wrapShape: o.wrapShape || 'square',
+          wrapMode: o.wrapMode || 'both',
+          wrapMargin: o.wrapMargin || { t: 2.5, r: 3, b: 2.5, l: 3 },
+          wrapJustify: o.wrapJustify !== false,
+        });
+        ctxObj.canvas.add(img);
+        resolve(img);
+      });
+    });
+
     if (kind === 'certificate') {
       await on(0, async (p) => {
         if (tpl.layout === 'modern-sidebar') {
@@ -1054,19 +1201,29 @@
             addLine(ctx, m, 77, W, c.border, 0.35);
 
             // Live 3-Column Threaded Newspaper Frame
-            const f1 = PC.newFrame(storyId, W, p.h - 91, 3);
+            const f1 = PC.newFrame(storyId, W, p.h - 102, 3);
             f1.set({ left: px(m), top: px(80) });
             canvas.add(f1);
 
-            // Live Circular-Wrapped Center Medallion (justified 3-column copy curves cleanly around the circle!)
-            await addKitSvg(ctx, 'fineart', tpl.sealId, p.w / 2 - 25, 112, 50, 50, {
-              primary: c.primary, accent: c.highlight,
+            // Full-Color Illustrated Front-Page Hero Photograph Plate spanning Columns 1–2 with Live Text Wrap + Caption
+            const heroW = W * 0.655, heroH = 62;
+            await addEditorialPhotoPlate(ctx, 'harbor-skyline', m, 81, heroW, heroH, {
+              name: 'Front-Page Hero Photo',
+              wrap: true, wrapShape: 'square', wrapMode: 'both',
+              wrapMargin: { t: 1, r: 3.5, b: 10.5, l: 0 }, wrapJustify: true,
+            });
+            addRect(ctx, m, 81 + heroH, heroW, 8.5, { fill: c.surface, stroke: c.border, sw: 0.3, wrap: true, wrapShape: 'square', wrapMode: 'both', wrapMargin: { t: 0, r: 3.5, b: 2.5, l: 0 } });
+            addBox(ctx, `Harbor district at twilight ahead of Saturday’s open-press exhibition.  — PHOTO: ARCHIVAL PRESS BUREAU`, m + 2.5, 81 + heroH + 1.8, heroW - 5, { font: fBody, size: 6.5, italic: true, fill: c.muted });
+
+            // Live Circular-Wrapped Editorial Columnist Portrait Medallion (justified copy curves around circle!)
+            await addEditorialPhotoPlate(ctx, 'portrait-medallion', p.w / 2 - 20, 162, 40, 40, {
+              name: 'Editorial Columnist Portrait',
               wrap: true, wrapShape: 'round', wrapMode: 'both',
-              wrapMargin: { t: 3, r: 4, b: 3, l: 4 }, wrapJustify: true,
+              wrapMargin: { t: 2.5, r: 3.5, b: 2.5, l: 3.5 }, wrapJustify: true,
             });
 
             // Live Square-Wrapped Editorial Pull-Quote Box in Lower-Right Column
-            const pqW = 58, pqH = 38, pqX = p.w - m - pqW, pqY = p.h - 54;
+            const pqW = 58, pqH = 38, pqX = p.w - m - pqW, pqY = p.h - 62;
             addRect(ctx, pqX, pqY, pqW, pqH, {
               fill: c.surface, stroke: c.border, sw: 0.35,
               wrap: true, wrapShape: 'square', wrapMode: 'both',
@@ -1077,9 +1234,13 @@
             addBox(ctx, `“True craftsmanship lives in the margins—when typography, image wrap, and paper tone harmonize.”`, pqX + 3.5, pqY + 4.5, pqW - 7, { font: fHead, size: 9.2, italic: true, bold: true, fill: c.heading, align: 'center', lead: 1.32 });
             addBox(ctx, `— ELENA VASQUEZ, CURATOR`, pqX + 3.5, pqY + pqH - 8.5, pqW - 7, { font: fBody, size: 6.8, bold: true, fill: c.primary, align: 'center', track: 70 });
 
+            // Bottom Market & Edition Index Ticker Strip
+            addRect(ctx, m, p.h - 19, W, 9.5, { fill: c.heading, wrap: false });
+            addBox(ctx, `INSIDE TODAY:   ARTS & DESIGN P.2   ·   OPEN PRESS SCHEDULE P.2   ·   REGIONAL MARKETS +1.4%   ·   WEATHER: CLEAR 68°F`, m + 3, p.h - 16.4, W - 6, { font: fBody, size: 6.8, bold: true, fill: c.badgeInk, align: 'center', track: 75 });
+
             PC.flow(canvas, 0);
           } else {
-            // Page 2: Inside Broadsheet Spread with Running Folio + Wrapped Seal + Briefs Box
+            // Page 2: Inside Broadsheet Spread with Running Folio + Illustrated Conservatory Feature Photo + Briefs Box
             addBox(ctx, `${paperTitle}  ·  PAGE ${i + 1}  ·  ARTS, DESIGN & STUDIO DISPATCH`, m, 10, W, { font: fHead, size: 9.5, bold: true, fill: c.heading });
             addRect(ctx, m, 17, W, 0.9, { fill: c.heading, wrap: false });
             addRect(ctx, m, 18.5, W, 0.3, { fill: c.secondary, wrap: false });
@@ -1088,10 +1249,10 @@
             fN.set({ left: px(m), top: px(23) });
             canvas.add(fN);
 
-            await addKitSvg(ctx, 'fineart', tpl.sealId, m + 4, 48, 42, 42, {
-              primary: c.primary, accent: c.highlight,
-              wrap: true, wrapShape: 'round', wrapMode: 'both',
-              wrapMargin: { t: 2.5, r: 3.5, b: 2.5, l: 3.5 }, wrapJustify: true,
+            await addEditorialPhotoPlate(ctx, 'botanical-conservatory', m, 26, W * 0.62, 54, {
+              name: 'Inside Feature Photo',
+              wrap: true, wrapShape: 'square', wrapMode: 'both',
+              wrapMargin: { t: 1, r: 3.5, b: 3.5, l: 0 }, wrapJustify: true,
             });
 
             const sbW = 60, sbH = 66, sbX = p.w - m - sbW, sbY = 26;
@@ -1173,14 +1334,14 @@
         addRect(ctx, p.w - m - 48, 8, 48, 22, { fill: c.highlight, round: 4 });
         addBox(ctx, `$1,245,000\nOFFERED AT`, p.w - m - 46, 11, 44, { font: fHead, size: 12, bold: true, fill: c.heading, align: 'center', lead: 1.25 });
 
-        // Hero Property Visual + 2 Side Detail Plates
+        // Hero Property Photograph Plate + Side Botanical Courtyard Plate
         const mainW = W * 0.65, sideW = W - mainW - 5, heroH = 92;
         addRect(ctx, m, 46, mainW, heroH, { fill: c.surface, stroke: c.border, sw: 0.45, round: 3 });
-        await addKitSvg(ctx, 'fineart', tpl.artId, m + 5, 50, mainW - 10, heroH - 14, { primary: c.primary, accent: c.highlight });
+        await addEditorialPhotoPlate(ctx, 'luxury-villa', m + 3, 49, mainW - 6, heroH - 14, { name: 'Hero Residence Photo' });
         addBox(ctx, `ARCHITECTURAL RESIDENCE · ${dom.tag.toUpperCase()} DISTRICT`, m + 5, 46 + heroH - 9, mainW - 10, { font: fBody, size: 7.2, bold: true, fill: c.muted, track: 80 });
 
         addRect(ctx, m + mainW + 5, 46, sideW, 43.5, { fill: c.surface, stroke: c.border, sw: 0.4, round: 3 });
-        await addKitSvg(ctx, 'fineart', tpl.sealId, m + mainW + 12, 50, sideW - 14, 34, { primary: c.primary, accent: c.secondary });
+        await addEditorialPhotoPlate(ctx, 'botanical-conservatory', m + mainW + 7, 48, sideW - 4, 39.5, { name: 'Garden Courtyard Photo' });
         addRect(ctx, m + mainW + 5, 94.5, sideW, 43.5, { fill: c.primary, round: 3 });
         addBox(ctx, `HIGHLIGHTS\n• Chef’s Stone Kitchen\n• Sunlit Atrium\n• Private Garden\n• 3-Car Studio Garage`, m + mainW + 9, 99, sideW - 8, { font: fBody, size: 7.8, fill: c.badgeInk, lead: 1.48 });
 
@@ -1294,8 +1455,8 @@
         });
         addLine(ctx, m, 45, W, c.primary, 1.0);
 
-        // Hero Centerpiece Art + Left/Right Newsstand Cover Teasers
-        await addKitSvg(ctx, 'fineart', tpl.artId, p.w * 0.20, 56, p.w * 0.60, 122, { primary: c.primary, accent: c.highlight });
+        // Hero Centerpiece Editorial Gallery Art Plate + Left/Right Newsstand Cover Teasers
+        await addEditorialPhotoPlate(ctx, 'press-gallery', p.w * 0.16, 54, p.w * 0.68, 128, { name: 'Magazine Cover Feature Photo' });
 
         // Left Cover Teasers
         addRect(ctx, m, 56, 56, 10, { fill: c.highlight, round: 2 });

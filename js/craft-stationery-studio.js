@@ -1072,6 +1072,7 @@
         <button type="button" class="cst-btn" id="cst-open-blab" title="Open 386-Icon 16-Spot Border Lab">✦ 386-Icon Lab</button>
         <button type="button" class="cst-btn" id="cst-from-img" title="Upload an image to extract a 10-color theme & build a template from it">🖼 From Image</button>
         <button type="button" class="cst-btn" id="cst-browse-tog" title="Switch between Visual Examples Gallery and Studio Editor">☰ Examples</button>
+        <button type="button" class="cst-btn pri" id="cst-pro-tpls" title="Open Full 161+ Pro Templates Gallery (Newspapers, Magazines, Books, Real Estate, Legal & 1,016 Palettes)">📰 161+ Pro Templates</button>
         <button type="button" class="cst-btn" id="cst-save-tpl" title="Save current layout, 10-color theme & objects as a reusable template">＋ Save Template</button>
         <a class="cst-btn" href="browse.html" target="_blank" rel="noopener" style="text-decoration:none" title="Open the public Template Browse Page viewable by everyone">🌐 Browse Page</a>
         <div class="cst-sp"></div>
@@ -1972,6 +1973,14 @@
       else if (root.CraftInserts && typeof root.CraftInserts.designer === 'function') root.CraftInserts.designer();
     };
     $('cst-browse-tog').onclick = () => { browseMode = !browseMode; renderStage(); };
+    if ($('cst-pro-tpls')) {
+      $('cst-pro-tpls').onclick = () => {
+        ov.remove();
+        if (window.PressCraftStarterPacks && typeof window.PressCraftStarterPacks.open === 'function') {
+          window.PressCraftStarterPacks.open();
+        }
+      };
+    }
     $('cst-from-img').onclick = () => {
       const inp = document.createElement('input');
       inp.type = 'file'; inp.accept = 'image/*';
