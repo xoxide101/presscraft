@@ -1997,7 +1997,7 @@
     const docDpi = PC.getDocDpi ? PC.getDocDpi() : 300;
     const docPx = PC.pagePixels ? PC.pagePixels(p, docDpi) : { w: Math.round((p.w / 25.4) * docDpi), h: Math.round((p.h / 25.4) * docDpi) };
     const dpiSec = { title: 'Document Resolution (DPI)', items: [
-      { t: 'seg', label: 'Quick DPI Presets', buttons: [72, 96, 150, 300, 600, 1200].map((v) => ({ label: String(v), pressed: docDpi === v, on: () => { PC.setDocDpi(v); showProps(); status(); } })) },
+      { t: 'seg', label: 'Quick DPI Presets', buttons: [150, 300, 600, 1200, 2400].map((v) => ({ label: String(v), pressed: docDpi === v, on: () => { PC.setDocDpi(v); showProps(); status(); } })) },
       { t: 'num', label: 'Custom DPI (36–4800)', value: docDpi, min: 36, max: 4800, step: 1, on: (v) => { if (v) { PC.setDocDpi(v); showProps(); status(); } } },
       { t: 'note', html: `Output raster size: <b>${docPx.w.toLocaleString()} × ${docPx.h.toLocaleString()} px</b> at <b>${docDpi} DPI</b> (physical size stays locked at ${r1(p.w)} × ${r1(p.h)} mm). Applies to Print, PDF, PNG/JPEG export, Prepress &amp; Craft Studio.` },
     ] };
@@ -2059,8 +2059,8 @@
   function status() {
     if (!PC.doc) return;
     const d = PC.doc;
-    statusInfo.innerHTML = `<span><b>${esc(d.name)}</b></span><span>${PC.KINDS[d.kind].name}${d.kind === 'card' ? ` (${d.fold === 'half' ? 'half-fold' : 'quarter-fold'})` : ''}</span><span>${d.paper}</span><span>${esc(panel().name)}</span>`
-      + `<span>${d.retro ? (d.retroMode === 'color' ? 'Retro colour ribbon' : 'Retro black & white') : 'Modern look'}</span><span>${PC.autosaveFailed ? 'Too big to autosave: use Save' : 'Autosaves in this browser'}</span>`;
+    const extra = [d.retro ? (d.retroMode === 'color' ? 'Retro' : 'B&W') : '', PC.autosaveFailed ? 'Save!' : ''].filter(Boolean).join(' · ');
+    statusInfo.innerHTML = `<span><b>${esc(d.name)}</b>${extra ? ` · ${extra}` : ''}</span>`;
     $('cap').textContent = panel().name;
   }
   PC.on('panel', () => { renderPages(); fitZoom(); showProps(); status(); drawRetro(); });
@@ -2251,13 +2251,13 @@
   ];
   PC.examples = async function (kind, o = {}) {
     const d = PC.doc;
-    const on = async (i, fn) => { await PC.loadPanel(i); await fn(panel()); canvas.discardActiveObject(); PC.saveLive(); };
+    const on = async (i, fn) => { if (d.panels[i]) d.panels[i].json = null; await PC.loadPanel(i); await fn(panel()); canvas.discardActiveObject(); PC.saveLive(); };
     const T = (o2) => PC.buildTitle(PC.defaultTitle(o2));
     const put = (obj, x, y) => { obj.setPositionByOrigin(new fabric.Point(px(x), px(y)), 'center', 'center'); canvas.add(obj); obj.setCoords(); return obj; };
     const add = put;
     const fit = (t, p, wk = 0.88) => fitTitle(PC.defaultTitle(t), px(p.w) * wk, px(p.h) * 0.6);
     await PC.loadFonts(FONTS.slice(0, 19));
-    if (window.PressCraftTemplates && await window.PressCraftTemplates.build(kind, o.template, { on, T, put, add, fit, ins })) return;
+    if (window.PressCraftTemplates && await window.PressCraftTemplates.build(kind, o.template, { on, T, put, add, fit, ins, month: o.month, year: o.year })) return;
     if (kind === 'card') {
       await on(0, async (p) => {
         await ins.border('stars', { color: '#f5c518', size: 5 });

@@ -6,14 +6,21 @@
   'use strict';
 
   const FORMATS = [
-    { id: 'postcard', name: 'Postcard', icon: '✉️', w: 600, h: 400, dims: '6 × 4 in', panels: 2, fold: 'flip', printUp: 4 },
-    { id: 'invitation', name: 'Invitation', icon: '💌', w: 500, h: 700, dims: '5 × 7 in', panels: 2, fold: 'card', printUp: 2 },
-    { id: 'announcement', name: 'Announcement', icon: '📣', w: 500, h: 700, dims: '5 × 7 in', panels: 1, fold: 'flat', printUp: 2 },
-    { id: 'bcard', name: 'Business Card', icon: '💼', w: 525, h: 300, dims: '3.5 × 2 in', panels: 2, fold: 'flip', printUp: 10 },
-    { id: 'brochure', name: 'Tri-Fold Brochure', icon: '📖', w: 825, h: 638, dims: '11 × 8.5 in', panels: 3, fold: 'trifold', printUp: 1 },
-    { id: 'newsletter', name: 'Newsletter', icon: '📰', w: 638, h: 825, dims: '8.5 × 11 in', panels: 1, fold: 'flat', printUp: 1 },
-    { id: 'card', name: 'Folded Card', icon: '🎂', w: 500, h: 700, dims: '5 × 7 in', panels: 2, fold: 'card', printUp: 1 },
-    { id: 'stationery', name: 'Stationery Suite', icon: '🖋️', w: 638, h: 825, dims: 'Letter + #10 + Card', panels: 4, fold: 'desk', printUp: 1 },
+    { id: 'postcard',     name: 'Postcard',           icon: '✉️',  w: 600, h: 400, dims: '6 × 4 in',        panels: 2, fold: 'flip',    printUp: 4 },
+    { id: 'invitation',   name: 'Invitation',         icon: '💌',  w: 500, h: 700, dims: '5 × 7 in',        panels: 2, fold: 'card',    printUp: 2 },
+    { id: 'announcement', name: 'Announcement',       icon: '📣',  w: 500, h: 700, dims: '5 × 7 in',        panels: 1, fold: 'flat',    printUp: 2 },
+    { id: 'bcard',        name: 'Business Card',      icon: '💼',  w: 525, h: 300, dims: '3.5 × 2 in',      panels: 2, fold: 'flip',    printUp: 10 },
+    { id: 'certificate',  name: 'Award Certificate',  icon: '🏅',  w: 825, h: 638, dims: '11 × 8.5 in',     panels: 1, fold: 'flat',    printUp: 1 },
+    { id: 'forms',        name: 'Business Form',      icon: '🧾',  w: 638, h: 825, dims: '8.5 × 11 in',     panels: 1, fold: 'flat',    printUp: 1 },
+    { id: 'letterhead',   name: 'Letterhead',         icon: '📄',  w: 638, h: 825, dims: '8.5 × 11 in',     panels: 1, fold: 'flat',    printUp: 1 },
+    { id: 'poster',       name: 'Poster & Sign',      icon: '🪧',  w: 638, h: 900, dims: '11 × 17 in',      panels: 1, fold: 'flat',    printUp: 1 },
+    { id: 'flyer',        name: 'Promo Flyer',        icon: '🎉',  w: 638, h: 825, dims: '8.5 × 11 in',     panels: 1, fold: 'flat',    printUp: 1 },
+    { id: 'calendar',     name: 'Monthly Calendar',   icon: '📅',  w: 825, h: 638, dims: '11 × 8.5 in',     panels: 1, fold: 'flat',    printUp: 1 },
+    { id: 'pamphlet',     name: 'Folded Pamphlet',    icon: '🗂️', w: 825, h: 638, dims: '11 × 8.5 in',     panels: 3, fold: 'trifold', printUp: 1 },
+    { id: 'brochure',     name: 'Tri-Fold Brochure',  icon: '📖',  w: 825, h: 638, dims: '11 × 8.5 in',     panels: 3, fold: 'trifold', printUp: 1 },
+    { id: 'newsletter',   name: 'Newsletter',         icon: '📰',  w: 638, h: 825, dims: '8.5 × 11 in',     panels: 1, fold: 'flat',    printUp: 1 },
+    { id: 'card',         name: 'Folded Card',        icon: '🎂',  w: 500, h: 700, dims: '5 × 7 in',        panels: 2, fold: 'card',    printUp: 1 },
+    { id: 'stationery',   name: 'Stationery Suite',   icon: '🖋️', w: 638, h: 825, dims: 'Letter + #10 + Card', panels: 4, fold: 'desk', printUp: 1 },
   ];
 
   const BORDERS = [
@@ -211,6 +218,86 @@
       kicker: 'LIFE HACKS COLLECTION', title: 'Tech', subtitle: 'Cloud Blue · Soft Sky · Lavender Mist · Digital Violet',
       body: 'Clean editorial minimalism pairing Midnight Slate and Graphite typography with airy Cloud Blue, Soft Sky, and Digital Violet accents.',
       meta: 'Cloud #A8D5FF · Violet #9C88EB · Slate #486389 · Graphite #48505A', footer: 'PressCraft 10-Color Semantic Palette',
+    },
+    {
+      id: 'award_gold', name: '🏅 Grand Seal Award Certificate', format: 'certificate', border: 'scallop',
+      stamps: { waxseal: true, crest: false, watermark: false, photoframe: false, qrbox: false },
+      bg: '#fffdf7', accent: '#78350f', accent2: '#d97706', ink: '#1c1917', font: FONTS[0].css,
+      kicker: 'ABDFG CRAFT STUDIO  ·  HONORS COUNCIL', title: 'Certificate of Excellence', subtitle: 'Proudly Presented to Alexandra Vance-Sterling',
+      body: 'In grateful recognition of extraordinary creative leadership, precision craftsmanship, and lasting contributions to the annual Craft Studio Showcase.',
+      meta: 'Presented December 29, 2026  ·  Official Seal #2026-884', footer: 'Executive Director  ·  Lead Curator',
+    },
+    {
+      id: 'guild_diploma', name: '🏅 Artisan Guild Mastery Diploma', format: 'certificate', border: 'artdeco',
+      stamps: { waxseal: true, crest: true, watermark: true, photoframe: false, qrbox: false },
+      bg: '#f8fafc', accent: '#1e3a8a', accent2: '#d97706', ink: '#0f172a', font: FONTS[2].css,
+      kicker: 'ARTISAN TYPOGRAPHY & DESIGN GUILD', title: 'Mastery Diploma', subtitle: 'Awarded to Julian Mercer with Highest Honors',
+      body: 'For completing the Master Press & Vector Typography curriculum, demonstrating excellence in letterpress geometry, brush illumination, and 300 DPI prepress.',
+      meta: 'Guild Registry #884-A  ·  Chartered Print Edition', footer: 'Dean of Typography  ·  Guild Master',
+    },
+    {
+      id: 'studio_invoice', name: '🧾 Executive Studio Invoice', format: 'forms', border: 'double',
+      stamps: { waxseal: false, crest: true, watermark: false, photoframe: false, qrbox: false },
+      bg: '#ffffff', accent: '#1e3a8a', accent2: '#d97706', ink: '#0f172a', font: FONTS[1].css,
+      kicker: 'INVOICE NO. INV-2026-0418  ·  NET 15 DAYS', title: 'ABDFG Craft Studio', subtitle: 'Bill To: Northstar Publishing Group · PO-8821-PRINT',
+      body: 'Itemized typography, 300 DPI print production, gold-foil seal embossing, and duplex pamphlet imposition.',
+      meta: 'Total Due: $1,655.00  ·  Due Date: Jan 13, 2027', footer: 'studio@craftstudio.local  ·  (555) 014-8920  ·  420 Artisan Way',
+    },
+    {
+      id: 'work_order', name: '🧾 Service Proposal & Work Order', format: 'forms', border: 'modern',
+      stamps: { waxseal: false, crest: false, watermark: false, photoframe: false, qrbox: true },
+      bg: '#f8fafc', accent: '#0f766e', accent2: '#0284c7', ink: '#0f172a', font: FONTS[1].css,
+      kicker: 'WORK ORDER #2026-1192  ·  300 DPI CMYK SPEC', title: 'Production Work Order', subtitle: 'Client: Riverfront Arts Conservatory · Exhibition Print Suite',
+      body: 'Parametric border & emblem layout, Vault font preflight check, press proof sign-off, and duplex bindery finishing.',
+      meta: 'Target Completion: Jan 10, 2027  ·  Authorized Sign-Off Required', footer: 'ABDFG Print Operations  ·  craftstudio.local',
+    },
+    {
+      id: 'exec_letterhead', name: '📄 Executive Monogram Letterhead', format: 'letterhead', border: 'modern',
+      stamps: { waxseal: true, crest: false, watermark: false, photoframe: false, qrbox: false },
+      bg: '#fffdf9', accent: '#1e3a8a', accent2: '#d97706', ink: '#1e293b', font: FONTS[0].css,
+      kicker: 'EXECUTIVE CORRESPONDENCE  ·  EST. 2026', title: 'ABDFG Craft Studio', subtitle: 'Precision Typography, Design & Print Atelier',
+      body: 'Dear Colleague, welcome to your editable studio letterhead. Every header, seal, rule, and paragraph converts into an individual editable layer on your PressCraft page.',
+      meta: 'December 29, 2026  ·  Office of the Creative Director', footer: '420 Artisan Way, Suite 300  ·  (555) 014-8920  ·  craftstudio.local',
+    },
+    {
+      id: 'gala_poster', name: '🪧 Grand Gala & Exhibition Poster', format: 'poster', border: 'artdeco',
+      stamps: { waxseal: false, crest: true, watermark: true, photoframe: false, qrbox: false },
+      bg: '#0f172a', accent: '#f59e0b', accent2: '#38bdf8', ink: '#f8fafc', font: FONTS[0].css,
+      kicker: 'ANNUAL EVENING OF TYPOGRAPHY & DESIGN', title: 'Grand Artisan Gala', subtitle: 'Live Letterpress Demos · Chamber Quartet · Gallery Awards',
+      body: 'Celebrate a century of craft printmaking, custom vector fonts, and tactile design inside the Grand Rotunda.',
+      meta: 'Saturday, May 16 · 7:00 PM · Riverfront Arts Conservatory', footer: 'RSVP: conservatory.local  ·  Black Tie or Studio Creative',
+    },
+    {
+      id: 'market_sign', name: '🪧 Craft Market & Promo Sign', format: 'poster', border: 'ribbon',
+      stamps: { waxseal: false, crest: false, watermark: false, photoframe: false, qrbox: true },
+      bg: '#fffbeb', accent: '#9f1239', accent2: '#d97706', ink: '#1e293b', font: FONTS[5].css,
+      kicker: '40+ LOCAL MAKERS  ·  FREE ADMISSION', title: 'Weekend Craft Market', subtitle: 'Handmade Prints, Custom Fonts, Ceramics & Botanical Goods',
+      body: 'Live letterpress workshops, family craft tables, espresso cart, and acoustic folk music every weekend.',
+      meta: 'Saturday & Sunday · 9:00 AM – 4:00 PM · Elm Street Pavilion', footer: 'Downtown Arts District  ·  craftmarket.local',
+    },
+    {
+      id: 'promo_flyer', name: '🎉 Grand Opening VIP Promo Flyer', format: 'flyer', border: 'diamond',
+      stamps: { waxseal: true, crest: false, watermark: false, photoframe: false, qrbox: true },
+      bg: '#faf5ff', accent: '#5b21b6', accent2: '#f59e0b', ink: '#1e1b4b', font: FONTS[1].css,
+      kicker: 'GRAND OPENING CELEBRATION  ·  SAVE 25%', title: 'Studio Launch Week', subtitle: 'Business Identity · Posters · Certificates · Newsletters',
+      body: 'Bring this flyer for 25% off your first 300 DPI print run plus a complimentary font specimen booklet and live press tour.',
+      meta: 'VIP Code: CRAFT25  ·  Valid Through Month End', footer: 'ABDFG Craft Studio  ·  420 Artisan Way  ·  (555) 014-8920',
+    },
+    {
+      id: 'monthly_cal', name: '📅 Botanical Studio Wall Calendar', format: 'calendar', border: 'botanical',
+      stamps: { waxseal: false, crest: false, watermark: false, photoframe: false, qrbox: false },
+      bg: '#fefce8', accent: '#166534', accent2: '#ca8a04', ink: '#1c2b22', font: FONTS[0].css,
+      kicker: 'SEASONAL STUDIO PLANNER  ·  300 DPI PRINT', title: 'Monthly Calendar', subtitle: 'Editable Day Grid, Notes & Studio Milestones',
+      body: 'Double-click any day box or header once placed on your PressCraft page to customize events, fonts, and colors.',
+      meta: '1st: Studio Kickoff · 15th: Gallery Night · 22nd: Press Run', footer: 'ABDFG Craft Studio  ·  Botanical Print Series',
+    },
+    {
+      id: 'gallery_pamphlet', name: '🗂️ Artisan Showcase Pamphlet', format: 'pamphlet', border: 'artdeco',
+      stamps: { waxseal: true, crest: false, watermark: false, photoframe: false, qrbox: true },
+      bg: '#fffbeb', accent: '#7c2d12', accent2: '#f59e0b', ink: '#1c1917', font: FONTS[0].css,
+      kicker: 'EXHIBITION & WORKSHOP FOLDED GUIDE', title: 'Artisan Showcase 2026', subtitle: 'Typography · Printmaking · Book Arts · Live Demos',
+      body: 'Explore custom font creation, gold-foil certificate embossing, and parametric border drafting throughout the main gallery.',
+      meta: '10 AM Calligraphy · 12 PM Foil Seals · 2:30 PM Prepress Lab', footer: '420 Artisan Way  ·  (555) 014-8920  ·  craftstudio.local',
     },
   ];
 
@@ -581,6 +668,85 @@
         <text x="64" y="556" fill="${accent}" font-family="${esc(font)}" font-size="18" font-style="italic" font-weight="700">${esc(cfg.title)}</text>
         <line x1="64" y1="${h - 86}" x2="${w - 64}" y2="${h - 86}" stroke="${accent}" stroke-width="1" opacity=".4"/>
         <text x="${w / 2}" y="${h - 62}" text-anchor="middle" fill="${ink}" opacity=".72" font-family="${esc(font)}" font-size="11">${esc(cfg.meta)} · ${esc(cfg.footer)}</text>`;
+    } else if (fmt.id === 'certificate') {
+      const bodyLines = wrapLines(cfg.body, 58).slice(0, 4);
+      inner += `<text x="${w / 2}" y="92" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="12" letter-spacing="3.5" font-weight="700">${esc(cfg.kicker)}</text>
+        <text x="${w / 2}" y="164" text-anchor="middle" fill="${headInk}" font-family="${esc(font)}" font-size="46" font-weight="700">${esc(cfg.title)}</text>
+        ${dividerSvg(w / 2, 194, 280, accent, accent2, border, spiro)}
+        <text x="${w / 2}" y="246" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="24" font-style="italic">${esc(cfg.subtitle)}</text>
+        <line x1="${w * 0.24}" y1="262" x2="${w * 0.76}" y2="262" stroke="${accent2}" stroke-width="1.2" opacity=".6"/>
+        ${bodyLines.map((ln, i) => `<text x="${w / 2}" y="${302 + i * 24}" text-anchor="middle" fill="${ink}" opacity=".88" font-family="${esc(font)}" font-size="14">${esc(ln)}</text>`).join('')}
+        <rect x="${w * 0.2}" y="${h - 210}" width="${w * 0.6}" height="40" rx="6" fill="${surf}" stroke="${accent2}" stroke-width="1"/>
+        <text x="${w / 2}" y="${h - 185}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="12.5" font-weight="600">${esc(cfg.meta)}</text>
+        <line x1="96" y1="${h - 102}" x2="290" y2="${h - 102}" stroke="${accent}" stroke-width="1.3"/>
+        <line x1="${w - 290}" y1="${h - 102}" x2="${w - 96}" y2="${h - 102}" stroke="${accent}" stroke-width="1.3"/>
+        <text x="${w / 2}" y="${h - 74}" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="11.5" font-weight="700">${esc(cfg.footer)}</text>`;
+    } else if (fmt.id === 'forms') {
+      const bInk = th.badgeInk || '#ffffff';
+      const rows = [
+        ['Custom Typography & Vector Layout', '1', '$450.00', '$450.00'],
+        ['300 DPI Print Production & Proofing', '250', '$2.40', '$600.00'],
+        ['Foil Seal & Bindery Finishing', '1', '$180.00', '$180.00'],
+        ['TOTAL DUE', '', '', '$1,230.00'],
+      ];
+      inner += `<rect x="28" y="28" width="${w - 56}" height="84" rx="4" fill="${accent}"/>
+        <text x="48" y="64" fill="${bInk}" font-family="${esc(font)}" font-size="24" font-weight="700">${esc(cfg.title)}</text>
+        <text x="48" y="92" fill="${bInk}" opacity=".86" font-family="${esc(font)}" font-size="11" letter-spacing="1.6">${esc(cfg.kicker)}</text>
+        <rect x="28" y="128" width="${w - 56}" height="58" rx="4" fill="${surf}" stroke="${borderCol}" stroke-width="1"/>
+        <text x="44" y="152" fill="${ink}" font-family="${esc(font)}" font-size="12.5" font-weight="700">${esc(cfg.subtitle)}</text>
+        <text x="44" y="174" fill="${muted}" font-family="${esc(font)}" font-size="11">${esc(cfg.body.slice(0, 74))}</text>
+        <rect x="28" y="206" width="${w - 56}" height="34" fill="${accent}"/>
+        <text x="44" y="228" fill="${bInk}" font-family="${esc(font)}" font-size="11.5" font-weight="700">DESCRIPTION</text>
+        <text x="${w - 230}" y="228" fill="${bInk}" font-family="${esc(font)}" font-size="11.5" font-weight="700">QTY</text>
+        <text x="${w - 170}" y="228" fill="${bInk}" font-family="${esc(font)}" font-size="11.5" font-weight="700">RATE</text>
+        <text x="${w - 44}" y="228" text-anchor="end" fill="${bInk}" font-family="${esc(font)}" font-size="11.5" font-weight="700">AMOUNT</text>
+        ${rows.map((r, idx) => {
+          const ry = 240 + idx * 42;
+          const isTot = idx === rows.length - 1;
+          return `<rect x="28" y="${ry}" width="${w - 56}" height="42" fill="${isTot ? surf : (idx % 2 ? '#ffffff' : bg)}" stroke="${borderCol}" stroke-width="0.6" opacity=".95"/>
+            <text x="44" y="${ry + 26}" fill="${ink}" font-family="${esc(font)}" font-size="12" font-weight="${isTot ? '700' : '400'}">${esc(r[0])}</text>
+            <text x="${w - 230}" y="${ry + 26}" fill="${ink}" font-family="${esc(font)}" font-size="12">${r[1]}</text>
+            <text x="${w - 170}" y="${ry + 26}" fill="${ink}" font-family="${esc(font)}" font-size="12">${r[2]}</text>
+            <text x="${w - 44}" y="${ry + 26}" text-anchor="end" fill="${isTot ? accent : ink}" font-family="${esc(font)}" font-size="12" font-weight="${isTot ? '700' : '400'}">${r[3]}</text>`;
+        }).join('')}
+        <rect x="28" y="${h - 168}" width="${w - 56}" height="64" rx="5" fill="${surf}" stroke="${accent2}" stroke-width="1" stroke-dasharray="4 3"/>
+        <text x="${w / 2}" y="${h - 131}" text-anchor="middle" fill="${ink}" font-family="${esc(font)}" font-size="13" font-weight="700">${esc(cfg.meta)}</text>
+        <text x="${w / 2}" y="${h - 56}" text-anchor="middle" fill="${muted}" font-family="${esc(font)}" font-size="11">${esc(cfg.footer)}</text>`;
+    } else if (fmt.id === 'calendar') {
+      const bInk = th.badgeInk || '#ffffff';
+      const days = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'];
+      const gx = 36, gy = 148, gw = w - 72, gh = h - 226;
+      const cw = gw / 7, ch = (gh - 28) / 5;
+      let cells = `<rect x="${gx}" y="${gy}" width="${gw}" height="28" fill="${accent}"/>`;
+      days.forEach((d, i) => { cells += `<text x="${gx + i * cw + cw / 2}" y="${gy + 19}" text-anchor="middle" fill="${bInk}" font-family="${esc(font)}" font-size="11" font-weight="700">${d}</text>`; });
+      for (let r = 0; r < 5; r++) {
+        for (let c = 0; c < 7; c++) {
+          const dn = r * 7 + c + 1;
+          const cx0 = gx + c * cw, cy0 = gy + 28 + r * ch;
+          cells += `<rect x="${cx0}" y="${cy0}" width="${cw}" height="${ch}" fill="${dn <= 31 ? '#ffffff' : surf}" stroke="${borderCol}" stroke-width="0.7" opacity=".92"/>`;
+          if (dn <= 31) {
+            cells += `<text x="${cx0 + 7}" y="${cy0 + 18}" fill="${ink}" font-family="${esc(font)}" font-size="12" font-weight="700">${dn}</text>`;
+            if (dn === 1 || dn === 15 || dn === 22) {
+              const lbl = dn === 1 ? 'Kickoff' : dn === 15 ? 'Gallery' : 'Press Run';
+              cells += `<rect x="${cx0 + 5}" y="${cy0 + 26}" width="${cw - 10}" height="16" rx="3" fill="${accent2}" opacity=".22"/><text x="${cx0 + 9}" y="${cy0 + 38}" fill="${accent}" font-family="${esc(font)}" font-size="9.5" font-weight="600">${lbl}</text>`;
+            }
+          }
+        }
+      }
+      inner += `<text x="${w / 2}" y="66" text-anchor="middle" fill="${accent2}" font-family="${esc(font)}" font-size="11" letter-spacing="3" font-weight="700">${esc(cfg.kicker)}</text>
+        <text x="${w / 2}" y="114" text-anchor="middle" fill="${headInk}" font-family="${esc(font)}" font-size="36" font-weight="700">${esc(cfg.title)}</text>
+        ${cells}
+        <text x="${w / 2}" y="${h - 40}" text-anchor="middle" fill="${accent}" font-family="${esc(font)}" font-size="11" font-weight="700">${esc(cfg.footer)}</text>`;
+    } else if (fmt.id === 'letterhead') {
+      const bodyLines = wrapLines(cfg.body, 56).slice(0, 6);
+      inner += `<text x="58" y="84" fill="${accent2}" font-family="${esc(font)}" font-size="10.5" letter-spacing="2.8" font-weight="700">${esc(cfg.kicker)}</text>
+        <text x="58" y="124" fill="${headInk}" font-family="${esc(font)}" font-size="30" font-weight="700">${esc(cfg.title)}</text>
+        <text x="58" y="148" fill="${muted}" font-family="${esc(font)}" font-size="13" font-style="italic">${esc(cfg.subtitle)}</text>
+        <line x1="58" y1="166" x2="${w - 58}" y2="166" stroke="${accent}" stroke-width="2"/>
+        <text x="58" y="214" fill="${muted}" font-family="${esc(font)}" font-size="12">${esc(cfg.meta)}</text>
+        ${bodyLines.map((ln, i) => `<text x="58" y="${258 + i * 24}" fill="${ink}" font-family="${esc(font)}" font-size="13.5">${esc(ln)}</text>`).join('')}
+        <line x1="58" y1="${h - 78}" x2="${w - 58}" y2="${h - 78}" stroke="${accent2}" stroke-width="1"/>
+        <text x="${w / 2}" y="${h - 54}" text-anchor="middle" fill="${muted}" font-family="${esc(font)}" font-size="11">${esc(cfg.footer)}</text>`;
     } else {
       if (isBack && fmt.fold === 'card') {
         const bodyLines = wrapLines(cfg.body, 36).slice(0, 8);
@@ -776,7 +942,7 @@
 #craft-st-overlay{position:fixed;inset:0;z-index:2147483050;background:rgba(9,13,22,.82);backdrop-filter:blur(6px);display:flex;align-items:center;justify-content:center;padding:10px;font:12.5px/1.35 "Segoe UI Variable","Segoe UI",system-ui,sans-serif;color:#e2e8f0}
 #craft-st-win{width:98vw;height:95vh;max-width:1680px;background:#0b1120;border:1px solid #263248;border-radius:12px;box-shadow:0 28px 80px rgba(0,0,0,.65);display:flex;flex-direction:column;overflow:hidden}
 /* Compact Visio-style Top Command Ribbon */
-.cst-top{height:44px;flex:none;display:flex;align-items:center;gap:4px;padding:0 8px;background:#111827;border-bottom:1px solid #1f2937;overflow-x:auto;scrollbar-width:none}
+.cst-top{min-height:44px;flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:4px 8px;background:#111827;border-bottom:1px solid #1f2937}
 .cst-top::-webkit-scrollbar{display:none}
 .cst-brand{display:flex;align-items:center;gap:7px;font-weight:700;font-size:13.5px;color:#fff;padding-right:8px;border-right:1px solid #263248;white-space:nowrap}
 .cst-brand span.dot{width:8px;height:8px;border-radius:50%;background:#14b8a6;box-shadow:0 0 8px #14b8a6}
@@ -958,8 +1124,19 @@
     function applyPack(packId) {
       const p = PACKS.find((x) => x.id === packId);
       if (!p) return;
-      Object.assign(cfg, { pack: p.id, border: p.border, bg: p.bg, accent: p.accent, accent2: p.accent2, ink: p.ink, font: p.font, kicker: p.kicker, title: p.title, subtitle: p.subtitle, body: p.body, meta: p.meta, footer: p.footer });
-      if (p.id === 'spiro') cfg.stamps.watermark = true;
+      cfg.theme = null;
+      Object.assign(cfg, {
+        pack: p.id,
+        format: p.format || cfg.format,
+        border: p.border, bg: p.bg, accent: p.accent, accent2: p.accent2, ink: p.ink, font: p.font,
+        kicker: p.kicker, title: p.title, subtitle: p.subtitle, body: p.body, meta: p.meta, footer: p.footer,
+      });
+      if (p.stamps) {
+        cfg.stamps = Object.assign({ watermark: false, crest: false, waxseal: false, photoframe: false, qrbox: false }, p.stamps);
+      } else if (p.id === 'spiro') {
+        cfg.stamps.watermark = true;
+      }
+      ensureTheme(cfg);
       renderAll();
     }
 
@@ -1104,15 +1281,35 @@
 
         const pHdr = document.createElement('div');
         pHdr.style.cssText = 'font-size:10.5px;font-weight:700;text-transform:uppercase;color:#94a3b8;letter-spacing:.05em;margin-top:4px';
-        pHdr.textContent = 'Built-In Theme Packs';
-        lpane.appendChild(pHdr);
-        PACKS.forEach((p) => {
-          const b = document.createElement('button'); b.type = 'button';
-          b.className = 'cst-pack-card' + (cfg.pack === p.id ? ' on' : '');
-          b.innerHTML = `<span class="cst-swatches"><i style="background:${p.bg}"></i><i style="background:${p.accent}"></i><i style="background:${p.accent2}"></i></span><span>${esc(p.name)}</span>`;
-          b.onclick = () => { activeCustomTplId = null; applyPack(p.id); };
-          lpane.appendChild(b);
-        });
+        pHdr.textContent = `Built-In Templates (${PACKS.length})`;
+        const filterRow = document.createElement('div');
+        filterRow.className = 'cst-row';
+        const fInp = document.createElement('input');
+        fInp.className = 'cst-inp'; fInp.type = 'search'; fInp.placeholder = 'Filter templates…';
+        const fGo = document.createElement('button');
+        fGo.type = 'button'; fGo.className = 'cst-btn pri'; fGo.textContent = '▶ Go';
+        filterRow.append(fInp, fGo);
+        const pList = document.createElement('div');
+        pList.style.cssText = 'display:grid;gap:5px';
+        const renderPacks = () => {
+          const q = (fInp.value || '').trim().toLowerCase();
+          pList.innerHTML = '';
+          PACKS.filter((p) => !q || (p.name + ' ' + (p.format || '') + ' ' + p.title + ' ' + p.border).toLowerCase().includes(q)).forEach((p) => {
+            const pal10 = p.theme || (window.CraftPalette10 ? window.CraftPalette10.build10FromSimple(p.bg, p.accent, p.accent2, p.ink) : { paper: p.bg, surface: '#f1f5f9', heading: p.ink, body: p.ink, muted: '#64748b', primary: p.accent, secondary: p.accent2, highlight: p.accent2, border: p.accent, badgeInk: '#ffffff' });
+            const sw10 = COLOR_ROLES.map((cr) => `<i style="background:${pal10[cr.key] || '#94a3b8'};flex:1;height:10px;display:block" title="${cr.num}. ${cr.name}"></i>`).join('');
+            const b = document.createElement('button'); b.type = 'button';
+            b.className = 'cst-pack-card' + (cfg.pack === p.id ? ' on' : '');
+            b.style.cssText = 'flex-direction:column;align-items:stretch;gap:5px;padding:7px 8px';
+            b.innerHTML = `<div style="display:flex;align-items:center;justify-content:space-between;gap:6px"><span style="font-weight:700;font-size:11.5px;text-align:left">${esc(p.name)}</span></div><div style="display:flex;border-radius:3px;overflow:hidden;border:1px solid rgba(255,255,255,.15)">${sw10}</div>`;
+            b.onclick = () => { activeCustomTplId = null; applyPack(p.id); };
+            pList.appendChild(b);
+          });
+        };
+        fInp.oninput = renderPacks;
+        fInp.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); renderPacks(); } };
+        fGo.onclick = renderPacks;
+        lpane.append(pHdr, filterRow, pList);
+        renderPacks();
       }
     }
 
@@ -1193,27 +1390,130 @@
       } else if (rightTab === 'style') {
         ensureTheme(cfg);
         const fLbl = document.createElement('label'); fLbl.className = 'cst-lbl'; fLbl.textContent = 'Typography Pairing';
-        const fSel = document.createElement('select'); fSel.className = 'cst-sel';
-        FONTS.forEach((fn) => { const o = document.createElement('option'); o.value = fn.css; o.textContent = fn.name; if (cfg.font === fn.css) o.selected = true; fSel.appendChild(o); });
-        fSel.onchange = () => { cfg.font = fSel.value; renderStage(); };
-        fLbl.appendChild(fSel); rpane.appendChild(fLbl);
+        function buildFontSelect(curCss, curName, onPick) {
+          const wrap = document.createElement('div');
+          wrap.style.cssText = 'display:flex;gap:4px;align-items:center';
+          const sel = document.createElement('select');
+          sel.className = 'cst-sel';
+          sel.style.flex = '1';
+          const groups = (window.CraftFonts && typeof window.CraftFonts.groups === 'function')
+            ? window.CraftFonts.groups()
+            : (Array.isArray(window.CRAFT_FONTS) && window.CRAFT_FONTS.length
+              ? [...window.CRAFT_FONTS.reduce((m, [f, grp]) => { const k = grp || 'Fonts'; if (!m.has(k)) m.set(k, []); m.get(k).push(f); return m; }, new Map()).entries()]
+              : []);
+          let found = false;
+          const curClean = String(curName || curCss || '').split(',')[0].replace(/["']/g, '').trim();
+          const ogBase = document.createElement('optgroup'); ogBase.label = 'Quick Studio Styles';
+          FONTS.forEach((fn) => {
+            const o = document.createElement('option');
+            o.value = fn.css; o.textContent = fn.name;
+            if (curCss === fn.css) { o.selected = true; found = true; }
+            ogBase.appendChild(o);
+          });
+          sel.appendChild(ogBase);
+          groups.forEach(([grp, list]) => {
+            const og = document.createElement('optgroup'); og.label = grp;
+            list.forEach((famName) => {
+              const o = document.createElement('option');
+              o.value = `"${famName}", Georgia, serif`;
+              o.textContent = famName;
+              if (!found && (curClean.toLowerCase() === famName.toLowerCase() || curCss === o.value)) {
+                o.selected = true; found = true;
+              }
+              og.appendChild(o);
+            });
+            sel.appendChild(og);
+          });
+          if (!found && curClean) {
+            const ogSel = document.createElement('optgroup'); ogSel.label = 'Selected / Vault';
+            const o = document.createElement('option'); o.value = curCss || `"${curClean}", serif`; o.textContent = curClean; o.selected = true;
+            ogSel.appendChild(o); sel.insertBefore(ogSel, sel.firstChild);
+          }
+          sel.onchange = () => {
+            const famName = sel.options[sel.selectedIndex] ? sel.options[sel.selectedIndex].textContent : '';
+            if (window.CraftFonts && typeof window.CraftFonts.load === 'function') window.CraftFonts.load(famName).then(() => renderStage());
+            onPick(sel.value, famName);
+          };
+          wrap.appendChild(sel);
+          if (window.CraftFontPicker) {
+            const vb = document.createElement('button');
+            vb.type = 'button'; vb.className = 'cst-btn'; vb.textContent = '🔤'; vb.title = 'Pick from 208,500+ Font Vault & AI Fonts';
+            vb.onclick = () => {
+              window.CraftFontPicker.open({
+                onPick: (f) => {
+                  if (!f) return;
+                  const fam = window.CraftFontPicker.injectFontFace ? window.CraftFontPicker.injectFontFace(f) : (f.cssFamily || f.name);
+                  onPick(`"${fam}", Georgia, serif`, f.name || fam);
+                  renderRight();
+                }
+              });
+            };
+            wrap.appendChild(vb);
+          }
+          return wrap;
+        }
 
-        // 10-Color Semantic Theme Preset Selector
+        fLbl.textContent = 'Primary Font (Headings & Titles)';
+        fLbl.appendChild(buildFontSelect(cfg.font, cfg.headFont, (css, nm) => { cfg.font = css; cfg.headFont = nm; renderStage(); }));
+        rpane.appendChild(fLbl);
+
+        const f2Lbl = document.createElement('label'); f2Lbl.className = 'cst-lbl'; f2Lbl.textContent = 'Secondary Font (Body & Tables)';
+        f2Lbl.appendChild(buildFontSelect(cfg.bodyFontCss || cfg.font, cfg.bodyFont, (css, nm) => { cfg.bodyFontCss = css; cfg.bodyFont = nm; renderStage(); }));
+        rpane.appendChild(f2Lbl);
+
+        // 10-Color Semantic Theme Preset Selector (unified with CraftPalette10's 16 presets + custom palettes!)
         const tLbl = document.createElement('label'); tLbl.className = 'cst-lbl'; tLbl.textContent = '10-Color Document Theme Preset';
         const tSel = document.createElement('select'); tSel.className = 'cst-sel';
         tSel.innerHTML = '<option value="">Custom 10-Color Palette</option>';
-        THEME_PRESETS.forEach((tp) => {
+        const allPresets10 = (window.CraftPalette10 && window.CraftPalette10.PRESETS) ? window.CraftPalette10.loadCustom().concat(window.CraftPalette10.PRESETS) : THEME_PRESETS;
+        allPresets10.forEach((tp) => {
           const o = document.createElement('option'); o.value = tp.id; o.textContent = tp.name;
           tSel.appendChild(o);
         });
         tSel.onchange = () => {
-          const tp = THEME_PRESETS.find((x) => x.id === tSel.value);
+          const tp = allPresets10.find((x) => x.id === tSel.value);
           if (!tp) return;
           cfg.theme = { ...tp.colors };
+          if (tp.primaryFont) cfg.headFont = tp.primaryFont;
+          if (tp.secondaryFont) cfg.bodyFont = tp.secondaryFont;
           ensureTheme(cfg);
           renderRight(); renderStage();
         };
-        tLbl.appendChild(tSel); rpane.appendChild(tLbl);
+        const tRow = document.createElement('div');
+        tRow.style.cssText = 'display:flex;gap:4px;align-items:center';
+        const bPrevP = document.createElement('button'); bPrevP.type = 'button'; bPrevP.className = 'cst-btn'; bPrevP.textContent = '◀'; bPrevP.title = 'Previous 10-Color Palette';
+        const bNextP = document.createElement('button'); bNextP.type = 'button'; bNextP.className = 'cst-btn'; bNextP.textContent = '▶'; bNextP.title = 'Next 10-Color Palette';
+        const stepTheme = (dir) => {
+          const idx = Math.max(0, tSel.selectedIndex - 1);
+          const nextIdx = (idx + dir + allPresets10.length) % allPresets10.length;
+          tSel.selectedIndex = nextIdx + 1;
+          tSel.onchange();
+        };
+        bPrevP.onclick = () => stepTheme(-1);
+        bNextP.onclick = () => stepTheme(1);
+        tSel.style.flex = '1';
+        tRow.append(bPrevP, tSel, bNextP);
+        tLbl.appendChild(tRow); rpane.appendChild(tLbl);
+
+        if (window.CraftPalette10) {
+          const bPal = document.createElement('button');
+          bPal.type = 'button'; bPal.className = 'cst-btn pri'; bPal.style.width = '100%'; bPal.style.justifyContent = 'center';
+          bPal.textContent = '🎨 Open 10-Color Palette & Font Studio';
+          bPal.onclick = () => {
+            window.CraftPalette10.open({
+              palette: { name: cfg.pack || 'Active Theme', primaryFont: cfg.headFont || 'Playfair Display', secondaryFont: cfg.bodyFont || 'Georgia', colors: Object.assign({}, cfg.theme) },
+              onApply: (pal) => {
+                if (!pal || !pal.colors) return;
+                cfg.theme = Object.assign({}, pal.colors);
+                if (pal.primaryFont) { cfg.headFont = pal.primaryFont; cfg.font = `"${pal.primaryFont}", Georgia, serif`; }
+                if (pal.secondaryFont) { cfg.bodyFont = pal.secondaryFont; cfg.bodyFontCss = `"${pal.secondaryFont}", system-ui, sans-serif`; }
+                ensureTheme(cfg);
+                renderRight(); renderStage();
+              }
+            });
+          };
+          rpane.appendChild(bPal);
+        }
 
         // 10-Color Visual Bar Preview
         const bar10 = document.createElement('div');
@@ -1634,7 +1934,11 @@
         row: Math.max(1, Number(($('cst-cell-r') && $('cst-cell-r').value) || 2)),
         col: Math.max(1, Number(($('cst-cell-c') && $('cst-cell-c').value) || 1)),
       };
-      await options.onInsert({ svg, borderSvg, cfg: JSON.parse(JSON.stringify(cfg)), side: curSide, pngBlob: await svgToPngBlob(svg, 2.5), placeTarget, tableCell });
+      const fmtNow = FORMATS.find((f) => f.id === cfg.format) || FORMATS[0];
+      const sendCfg = JSON.parse(JSON.stringify(cfg));
+      sendCfg._fmtW = fmtNow.w;
+      sendCfg._fmtH = fmtNow.h;
+      await options.onInsert({ svg, borderSvg, cfg: sendCfg, side: curSide, pngBlob: await svgToPngBlob(svg, 2.5), placeTarget, tableCell });
       ov.remove();
     };
 

@@ -439,9 +439,15 @@
 
           // Target A: Create a brand-new PressCraft Document matched to this template's format
           if (placeTarget === 'new-doc' && PC.newDoc && PC.ui && PC.ui.openDoc) {
-            const kindMap = { postcard: 'postcard', bcard: 'businesscard', brochure: 'brochure', newsletter: 'newsletter', card: 'card', invitation: 'card', stationery: 'stationery', announcement: 'flyer' };
+            const kindMap = {
+              postcard: 'postcard', bcard: 'businesscard', brochure: 'brochure', newsletter: 'newsletter',
+              card: 'card', invitation: 'card', stationery: 'stationery', announcement: 'flyer',
+              certificate: 'certificate', forms: 'forms', letterhead: 'letterhead', poster: 'sign',
+              flyer: 'flyer', calendar: 'calendar', pamphlet: 'pamphlet',
+            };
             const k = kindMap[cfg.format] || 'flyer';
-            const doc = PC.newDoc({ kind: k, paper: (PC.doc && PC.doc.paper) || 'Letter', dpi: (PC.getDocDpi && PC.getDocDpi()) || cfg.dpi || 300 });
+            const orient = (k === 'certificate' || k === 'calendar') ? 'landscape' : 'portrait';
+            const doc = PC.newDoc({ kind: k, paper: (PC.doc && PC.doc.paper) || 'Letter', orient, dpi: (PC.getDocDpi && PC.getDocDpi()) || cfg.dpi || 300 });
             await PC.ui.openDoc(doc);
           }
           // Target B: Append a brand-new page to the current PressCraft Document and switch to it
@@ -617,13 +623,18 @@
               await placeSvgAtExactMm(borderSvg, pwMm, phMm, pwMm / 2, phMm / 2, {
                 kind: 'parametric-border', name: `Border Frame (${cfg.border})`,
                 sectionType: 'full-page-border', sourceApp: 'CraftStudio', abdCompatible: true, toBack: true,
+                craftMeta: { app: 'craftstudio', format: cfg.format || 'invitation', border: cfg.border, smartId: 'so_cst_bdr_' + Date.now().toString(36) },
               });
             }
 
-            // 5b. Individual Editable Typography & Callout Components scaled cleanly to active page W × H
-            const addText = (txt, opts) => {
+            // 5b. Individual Editable Typography & Callout Components scaled & fit cleanly to ANY active page W × H
+            const safeW = Math.max(30, pwMm * 0.78);
+            const scaleRef = Math.min(pwMm / 170, phMm / 220);
+            const isSmall = pwMm < 120 || phMm < 120;
+            const addBox = (txt, opts) => {
               if (!String(txt || '').trim()) return null;
-              const t = new window.fabric.IText(String(txt), {
+              const t = new window.fabric.Textbox(String(txt), {
+                width: px(opts.wMm || safeW),
                 originX: 'center', originY: 'center', textAlign: 'center',
                 kind: 'text', sourceApp: 'CraftStudio', wrap: false, ...opts,
               });
@@ -631,73 +642,129 @@
               return t;
             };
 
-            const scaleRef = Math.min(pwMm / 150, phMm / 200);
-            addText(cfg.kicker, {
+            const isCal = cfg.format === 'calendar';
+            const isForm = cfg.format === 'forms';
+            const isCert = cfg.format === 'certificate';
+            const topShift = (isCal || isForm) ? 0.52 : 1.0;
+
+            addBox(cfg.kicker, {
               name: 'Template: Kicker', fontFamily: fam(cfg.bodyFont || 'Oswald'),
-              fontSize: ptPx(Math.max(8, 10 * scaleRef)), charSpacing: 140, fill: accent2,
-              left: px(pwMm / 2), top: px(phMm * 0.17),
+              fontSize: ptPx(Math.max(isSmall ? 6 : 8, 10 * scaleRef)), charSpacing: 120, fill: accent2,
+              left: px(pwMm / 2), top: px(phMm * (isCal || isForm ? 0.09 : 0.16)),
             });
-            const headObj = addText(cfg.title, {
+            const headObj = addBox(cfg.title, {
               name: 'Template: Headline', fontFamily: fam(cfg.headFont || 'Playfair Display'),
-              fontSize: ptPx(Math.max(20, 32 * scaleRef)), fontWeight: 'bold', fill: ink,
-              left: px(pwMm / 2), top: px(phMm * 0.28),
+              fontSize: ptPx(Math.max(isSmall ? 12 : 18, Math.min(36, 30 * scaleRef))), fontWeight: 'bold', fill: ink,
+              left: px(pwMm / 2), top: px(phMm * (isCal || isForm ? 0.155 : 0.27)),
+              craftMeta: { app: 'wordfx', text: String(cfg.title || ''), font: cfg.headFont || 'Playfair Display', smartId: 'so_cst_head_' + Date.now().toString(36) },
             });
-            addText(cfg.subtitle, {
+            addBox(cfg.subtitle, {
               name: 'Template: Subtitle', fontFamily: fam(cfg.bodyFont || 'Libre Baskerville'),
-              fontSize: ptPx(Math.max(10, 13 * scaleRef)), fontStyle: 'italic', fill: muted,
-              left: px(pwMm / 2), top: px(phMm * 0.37),
+              fontSize: ptPx(Math.max(isSmall ? 7 : 9.5, 12.5 * scaleRef)), fontStyle: 'italic', fill: muted,
+              left: px(pwMm / 2), top: px(phMm * (isCal || isForm ? 0.215 : 0.36)),
             });
 
             // Editable ornamental rule
-            const ruleW = pwMm * 0.36;
+            const ruleW = pwMm * 0.42;
             const rule = PC.buildShape({ type: 'line', w: ruleW, h: 0, stroke: accent, sw: 0.6 });
-            rule.set({ left: px((pwMm - ruleW) / 2), top: px(phMm * 0.43), name: 'Template: Divider Rule', sourceApp: 'CraftStudio', wrap: false });
+            rule.set({ left: px((pwMm - ruleW) / 2), top: px(phMm * (isCal || isForm ? 0.255 : 0.42)), name: 'Template: Divider Rule', sourceApp: 'CraftStudio', wrap: false });
             canvas.add(rule);
 
-            // Editable body paragraph (Textbox so it wraps & resizes cleanly)
-            if (String(cfg.body || '').trim()) {
-              const bodyTb = new window.fabric.Textbox(String(cfg.body), {
-                width: px(pwMm * 0.66), fontFamily: fam(cfg.bodyFont || 'Libre Baskerville'),
-                fontSize: ptPx(Math.max(9.5, 11.5 * scaleRef)), lineHeight: 1.45,
-                fill: ink, textAlign: 'center', left: px(pwMm / 2), top: px(phMm * 0.55),
-                originX: 'center', originY: 'center', kind: 'text', name: 'Template: Body Copy',
-                sourceApp: 'CraftStudio', wrap: true,
+            // Format-specific native editable components (Calendar grid / Business Form table / Standard body)
+            if (isCal && PC.buildCalendar) {
+              const now = new Date();
+              const calW = pwMm * 0.84, calH = phMm * 0.56;
+              const calObj = PC.buildCalendar({
+                year: now.getFullYear(), month: now.getMonth(), start: 0, w: calW, h: calH,
+                font: 'Georgia', titleFont: 'Playfair Display', accent: accent,
+                notes: { 1: 'Studio Kickoff', 15: 'Gallery Night', 22: 'Press Run' },
               });
-              canvas.add(bodyTb);
+              calObj.set({ left: px((pwMm - calW) / 2), top: px(phMm * 0.29), name: 'Template: Editable Calendar Grid', sourceApp: 'CraftStudio' });
+              canvas.add(calObj);
+            } else if (isForm && PC.buildTable && PC.defaultTable) {
+              const tw = pwMm * 0.82;
+              const tb = PC.buildTable(PC.defaultTable({
+                w: tw, rowH: Math.max(7.5, 9.5 * scaleRef), font: 'Segoe UI', size: Math.max(7.5, 9 * scaleRef),
+                header: true, headFill: accent, headInk: badgeInk, stripe: surfaceCol, line: accent2, lw: 0.3,
+                cols: [48, 14, 18, 20], right: [1, 2, 3],
+                text: 'Description / Deliverable | Qty | Rate | Amount\nCustom Typography & Vector Layout | 1 | $450.00 | $450.00\n300 DPI Print Production & Proofing | 250 | $2.40 | $600.00\nFoil Seal & Finishing | 1 | $180.00 | $180.00\nTOTAL DUE | | | $1,230.00',
+              }));
+              tb.set({ left: px((pwMm - tw) / 2), top: px(phMm * 0.30), name: 'Template: Editable Form Table', sourceApp: 'CraftStudio', wrap: false });
+              canvas.add(tb);
+            } else if (String(cfg.body || '').trim()) {
+              addBox(cfg.body, {
+                wMm: pwMm * 0.68, fontFamily: fam(cfg.bodyFont || 'Libre Baskerville'),
+                fontSize: ptPx(Math.max(isSmall ? 6.5 : 9, 11 * scaleRef)), lineHeight: 1.45,
+                fill: ink, left: px(pwMm / 2), top: px(phMm * 0.54),
+                name: 'Template: Body Copy', wrap: true,
+              });
             }
 
-            // Editable Date / Venue Callout Box
-            const dateStr = String(cfg.details || cfg.date || '').trim();
-            if (dateStr) {
-              const bw = pwMm * 0.72, bh = Math.max(14, 18 * scaleRef);
+            // Editable Date / Venue / Meta Callout Box (reads cfg.meta, cfg.details, or cfg.date!)
+            const dateStr = String(cfg.meta || cfg.details || cfg.date || '').trim();
+            if (dateStr && !isCal) {
+              const bw = pwMm * 0.74, bh = Math.max(isSmall ? 10 : 14, 18 * scaleRef);
               const dateBox = PC.buildShape({
-                type: 'rect', w: bw, h: bh, round: 8,
-                fill: surfaceCol, stroke: accent2, sw: 0.45,
+                type: 'rect', w: bw, h: bh, round: 6,
+                fill: surfaceCol, stroke: accent2, sw: 0.45, dash: cfg.format === 'flyer',
                 text: dateStr, font: cfg.bodyFont || 'Libre Baskerville',
-                size: Math.max(8.5, 10.5 * scaleRef), color: ink, align: 'center', valign: 'middle', pad: 2,
+                size: Math.max(isSmall ? 6.5 : 8.5, 10 * scaleRef), color: ink, align: 'center', valign: 'middle', pad: 2,
               });
-              dateBox.set({ left: px((pwMm - bw) / 2), top: px(phMm * 0.71), name: 'Template: Date / Venue Box', sectionType: 'callout-box', sourceApp: 'CraftStudio', wrap: true });
+              dateBox.set({ left: px((pwMm - bw) / 2), top: px(phMm * (isForm ? 0.73 : 0.68)), name: 'Template: Details / Callout Box', sectionType: 'callout-box', sourceApp: 'CraftStudio', wrap: true });
               canvas.add(dateBox);
             }
 
-            addText(cfg.footer, {
+            // Certificate Dual Signature Lines
+            if (isCert) {
+              const sigY = phMm * 0.83, sigW = pwMm * 0.24;
+              const s1 = PC.buildShape({ type: 'line', w: sigW, h: 0, stroke: accent, sw: 0.55 });
+              s1.set({ left: px(pwMm * 0.14), top: px(sigY), name: 'Template: Left Signature Line', sourceApp: 'CraftStudio' });
+              const s2 = PC.buildShape({ type: 'line', w: sigW, h: 0, stroke: accent, sw: 0.55 });
+              s2.set({ left: px(pwMm * 0.62), top: px(sigY), name: 'Template: Right Signature Line', sourceApp: 'CraftStudio' });
+              canvas.add(s1, s2);
+            }
+
+            addBox(cfg.footer, {
               name: 'Template: Footer / RSVP', fontFamily: fam(cfg.bodyFont || 'Segoe UI'),
-              fontSize: ptPx(Math.max(8, 9.5 * scaleRef)), fill: accent2,
-              left: px(pwMm / 2), top: px(phMm * 0.85),
+              fontSize: ptPx(Math.max(isSmall ? 6 : 8, 9.2 * scaleRef)), fill: accent2,
+              left: px(pwMm / 2), top: px(phMm * (isCert ? 0.875 : 0.885)),
             });
 
-            // 5c. Convert any custom Craft Studio shapes/objects into individual editable PressCraft objects
+            // 5b-2. Place enabled Stamps (Wax Seal, Monogram Crest, Spiro Watermark) as individual editable 300-DPI Smart Objects!
+            const stamps = cfg.stamps || {};
+            if (window.CraftDesignKit && typeof window.CraftDesignKit.renderItem === 'function') {
+              const sealMm = Math.max(16, Math.min(34, Math.min(pwMm, phMm) * 0.16));
+              if (stamps.waxseal) {
+                const sealOut = window.CraftDesignKit.renderItem('clipart', 'wax-seal', { primary: accent2, accent: '#ffffff', width: 240, height: 240 });
+                await placeSvgAtExactMm(sealOut.svg, sealMm, sealMm, isCert ? pwMm * 0.5 : pwMm * 0.84, phMm * 0.81, {
+                  kind: 'image', name: 'Template: Wax Seal Emblem', sourceApp: 'CraftStudio',
+                  craftMeta: { app: 'designkit', tab: 'clipart', id: 'wax-seal', primary: accent2, accent: '#ffffff', strokeW: 3, smartId: 'so_seal_' + Date.now().toString(36) },
+                });
+              }
+              if (stamps.crest) {
+                const crOut = window.CraftDesignKit.renderItem('clipart', 'geo-rosette', { primary: accent, accent: accent2, width: 240, height: 240 });
+                const crX = (isForm || isCal) ? pwMm * 0.14 : pwMm * 0.5;
+                const crY = (isForm || isCal) ? phMm * 0.135 : phMm * 0.085;
+                await placeSvgAtExactMm(crOut.svg, sealMm * 0.85, sealMm * 0.85, crX, crY, {
+                  kind: 'image', name: 'Template: Crest Emblem', sourceApp: 'CraftStudio',
+                  craftMeta: { app: 'designkit', tab: 'clipart', id: 'geo-rosette', primary: accent, accent: accent2, strokeW: 2.5, smartId: 'so_crest_' + Date.now().toString(36) },
+                });
+              }
+            }
+
+            // 5c. Convert any custom Craft Studio shapes/objects using EXACT format dimensions (_fmtW × _fmtH)
+            const fW = Number(cfg._fmtW) || 500, fH = Number(cfg._fmtH) || 700;
             if (Array.isArray(cfg.objects) && cfg.objects.length) {
               cfg.objects.forEach((o, idx) => {
-                const oxMm = ((o.x || 250) / 500) * pwMm;
-                const oyMm = ((o.y || 350) / 700) * phMm;
-                const owMm = Math.max(10, ((o.w || 90) / 500) * pwMm);
-                const ohMm = Math.max(10, ((o.h || 60) / 700) * phMm);
+                const oxMm = ((o.x || fW / 2) / fW) * pwMm;
+                const oyMm = ((o.y || fH / 2) / fH) * phMm;
+                const owMm = Math.max(8, ((o.w || 90) / fW) * pwMm);
+                const ohMm = Math.max(8, ((o.h || 60) / fH) * phMm);
                 const shType = o.type === 'circle' || o.type === 'oval' ? 'ellipse' : o.type === 'star' ? 'star' : o.type === 'diamond' ? 'diamond' : 'rect';
                 const sh = PC.buildShape({
                   type: shType, w: owMm, h: ohMm, round: o.type === 'pill' ? 20 : 4,
                   fill: o.fill || accent, stroke: o.stroke || accent2, sw: 0.5,
-                  text: o.text || '', color: badgeInk, size: 10,
+                  text: o.text || '', color: badgeInk, size: Math.max(7, 10 * scaleRef),
                 });
                 sh.set({
                   left: px(oxMm), top: px(oyMm), originX: 'center', originY: 'center', angle: o.rot || 0,
@@ -1104,7 +1171,7 @@
 
     const xy = document.createElement('div');
     xy.className = 'pc-xy';
-    xy.innerHTML = '<span>X <b id="pc-mx">0.00 in</b></span><span>Y <b id="pc-my">0.00 in</b></span><span>Page <b id="pc-msz">—</b></span>';
+    xy.innerHTML = '<span>X <b id="pc-mx">0.00 in</b></span><span>Y <b id="pc-my">0.00 in</b></span>';
 
     const dpiSel = document.createElement('select');
     dpiSel.id = 'pc-dpi-sel';
@@ -1179,7 +1246,7 @@
       bRib.classList.toggle('on', c);
     };
 
-    bar.append(xy, dpiSel, sep, bTpl, bParam, b3d, bKeys, sp, bRib);
+    bar.append(xy, sep, bTpl, bParam, b3d, bKeys, sp, bRib);
     bar.addEventListener('wheel', (e) => {
       if (bar.scrollWidth > bar.clientWidth && Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
         bar.scrollLeft += e.deltaY;
@@ -1205,11 +1272,13 @@
     const msz = document.getElementById('pc-msz');
 
     const fmtMmPair = (mm) => {
-      if (window.PC && window.PC.fmtMm) {
-        const primary = window.PC.fmtMm(mm, rulerUnit);
-        return rulerUnit === 'mm' ? primary : `${primary} (${mm.toFixed(1)}mm)`;
-      }
-      return `${(mm / 25.4).toFixed(2)}" (${mm.toFixed(1)}mm)`;
+      const u = window._pcActiveUnit || rulerUnit || 'in';
+      const dpi = (window.PC && window.PC.getDocDpi ? window.PC.getDocDpi() : 300) || 300;
+      if (u === 'mm') return `${mm.toFixed(1)} mm`;
+      if (u === 'cm') return `${(mm / 10).toFixed(2)} cm`;
+      if (u === 'px') return `${Math.round((mm / 25.4) * dpi)} px`;
+      if (u === 'pt') return `${((mm / 25.4) * 72).toFixed(0)} pt`;
+      return `${(mm / 25.4).toFixed(2)} in`;
     };
 
     function updateSheetSize() {

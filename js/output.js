@@ -523,7 +523,7 @@
     window.print();
   };
   async function rasterFiles(type) {
-    const o = opts(), sheets = exportSheets(), dpi = Math.min(o.dpi, 1200);
+    const o = opts(), sheets = exportSheets(), dpi = Math.min(o.dpi, 2400);
     const out = await rasterSheets(sheets, dpi, (n, of) => { $('print-note').textContent = `Making the pictures… ${n} of ${of}`; });
     return { out, sheets, capped: sheets.some((s) => Math.min(o.dpi, maxDpi(s.w, s.h)) < o.dpi) };
   }

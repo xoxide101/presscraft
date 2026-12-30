@@ -198,7 +198,7 @@
     if (bindingId === 'saddle' || bindingId === 'spiral') return 0;
     return +((Math.ceil(p / 2) * st.mmPerSheet) + bd.coverExtraMm).toFixed(2);
   }
-  const PROPS = ['stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'wrapProp', 'wrapPropPct', 'wrapAlpha', 'trimMask', 'objId', 'revMeta', 'revLog', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode'];
+  const PROPS = ['name', 'stamp', 'kind', 'title', 'clip', 'border', 'magic', 'cal', 'art', 'wrap', 'wrapMode', 'wrapShape', 'wrapMargin', 'wrapJustify', 'wrapProp', 'wrapPropPct', 'wrapAlpha', 'trimMask', 'objId', 'revMeta', 'revLog', 'boxTag', 'masterRole', 'syncKey', 'styleSheet', 'sectionId', 'semanticRole', 'charWidth', 'slantAngle', 'baselineShift', 'superSub', 'smallCaps', 'shape', 'tb', 'tabs', 'merge', 'arc', 'fx', 'depth', 'origSrc', 'barcode', 'liveFieldTemplate', 'isLiveStampRule', 'isLegalMarginObj', 'isLegalLineNumObj'];
 
   const PC = (window.PC = {
     DPI, MM_PER_INCH, PT_PER_INCH, PC_PER_INCH, MM_PER_CICERO, UNITS, toMm, fromMm, parseToMm, fmtMm,
@@ -1236,7 +1236,7 @@
 
   // ------------------------------------------------------------------ panels
   PC.saveLive = function () {
-    if (!PC.canvas || !PC.doc) return;
+    if (!PC.canvas || !PC.doc || PC.loading) return;
     const p = PC.doc.panels[PC.cur];
     if (p) { p.json = PC.canvas.toJSON(PROPS); delete p.json.backgroundImage; slimPaints(p.json); }
   };
@@ -1250,12 +1250,14 @@
   PC.loadFonts = (list) => Promise.all(list.filter(Boolean).map((f) => (document.fonts && document.fonts.load ? document.fonts.load(`20px ${fam(f)}`).catch(() => {}) : null)));
   PC.loadPanel = async function (i) {
     const cv = PC.canvas, p = PC.doc.panels[i];
+    if (!cv || !p) return;
+    PC.loading = true;
     PC.cur = i;
     await PC.loadFonts(PC.fontsUsed(p.json));
     await new Promise((res) => {
-      PC.loading = true;
       cv.discardActiveObject();
-      if (p.json) cv.loadFromJSON(p.json, res); else { cv.clear(); res(); }
+      cv.clear();
+      if (p.json) cv.loadFromJSON(p.json, res); else res();
     });
     PC.refreshStamps(cv);
     cv.backgroundColor = p.bg || '#ffffff';
